@@ -63,7 +63,7 @@ CLAIM_RE = re.compile(r"\b(abri|abrindo|fechei|fechando|enviei|enviada|enviado|m
                       r"lembrar|avisar|agendar|anotar|criar|marcar|pedir|passar|aumentar|diminuir|tocar|colocar))\b")
 # cada tipo de afirmacao exige a ferramenta certa: "abri o Spotify" so vale se 'abrir' rodou nesta vez
 CLAIM_TOOL = [
-    (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela")),
+    (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela", "ler_whatsapp", "ler_tela")),
     (re.compile(r"\b(fechei|fechad[oa]|fechando)\b"), ("fechar_app", "janela")),
     (re.compile(r"\b(lembrete (criado|agendado|marcado)|vou te lembrar|vou te avisar)\b"), ("criar_lembrete",)),
     (re.compile(r"\b(anotei|anotad[oa])\b"), ("anotar",)),
@@ -75,16 +75,47 @@ CLAIM_TOOL = [
 # pedido que claramente e de uma ferramenta: se ela nao foi usada, ele confere antes de responder
 TOOL_HINTS = [
     ("ler_copiado", re.compile(r"\b(copiei|copiado|copiou|ctrl c|area de transferencia)\b")),
-    ("tempo", re.compile(r"\b(chov\w*|chuva|clima|temperatura|previsao do tempo|frio|calor)\b")),
+    ("tempo", re.compile(r"\b(chov\w*|chuva|clima|temperatura|previsao do tempo|frio|calor|"
+                         r"tempo (em|no|na|hoje|agora|amanha|ai|la|de))\b")),
     ("delegar", re.compile(r"\b(claude|codex)\b")),
+    # ler antes de mandar: "ve se tem mensagem importante no whats" e leitura, nao envio
+    ("ler_whatsapp", re.compile(r"\b(whats\w*|zap)\b.*\b(ve|ver|veja|checa\w*|cheque|olha\w*|ler|le|leia|tem|chegou|"
+                                r"nova\w*|importante\w*|nao lida\w*|o que (falaram|mandaram))\b|"
+                                r"\b(ve|ver|veja|checa\w*|cheque|olha\w*|ler|le|leia|tem|chegou|novas?|importante\w*)\b"
+                                r".*\b(whats\w*|zap)\b")),
     ("whatsapp", re.compile(r"\b(whats\w*|zap)\b")),
+    ("buscar_web", re.compile(r"\b(dolar|euro|bitcoin|cotacao|preco\w*|quanto custa|quanto (ta|esta) (o|a)|"
+                              r"na internet|na web|pesquis\w*|procura\w* (na|no|sobre)|noticia\w*|quem ganhou|"
+                              r"resultado d[oa])\b")),
+    ("ler_tela", re.compile(r"\b(minha tela|na tela|aberto aqui|essa janela|nessa janela|nessa pagina|nessa aba|"
+                            r"o que (ta|esta) aberto|o que (ta|esta) escrito)\b")),
     ("midia", re.compile(r"\b(volume|musica|proxima musica|pausa a)\b")),
     ("criar_lembrete", re.compile(r"\b(me lembr\w*|me avis\w*|lembrete|timer|alarme)\b")),
 ]
 # ferramentas so de leitura que o proprio Donnie chama se o modelo insistir em nao chamar
-FORCEABLE = {"ler_copiado", "tempo"}
+FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "buscar_web", "ler_tela"}
+
+
+def force_args(name: str, text: str) -> dict:
+    """Argumentos de uma chamada feita pelo proprio Donnie, tirados do que o usuario falou."""
+    if name == "buscar_web":
+        return {"pergunta": text}
+    if name == "tempo":  # "tempo em Maceio", "chover em Belo Horizonte amanha"
+        m = re.search(r"\b(?:em|no|na|de)\s+((?:[A-ZÀ-Ú][\w'-]+)(?:\s+(?:(?:d[oae]s?|del)\b|[A-ZÀ-Ú][\w'-]+))*)", text)
+        args = {"cidade": re.sub(r"\s+(d[oae]s?|del)$", "", m.group(1).strip())} if m and normalize(m.group(1)) not in ("hoje", "amanha") else {}
+        if re.search(r"\bdepois de amanh", normalize(text)):
+            args["quando"] = "depois_de_amanha"
+        elif "amanh" in normalize(text):
+            args["quando"] = "amanha"
+        return args
+    return {}
 # argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade ou um contato)
-GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino",), "delegar": ("projeto",), "fechar_app": ("nome",)}
+GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino",), "delegar": ("projeto",), "fechar_app": ("nome",),
+            "criar_lembrete": ("em_minutos", "horario")}
+# horario/minutos so valem se o usuario falou algum tempo (o modelo inventava "daqui a 10 minutos")
+TIME_SAID_RE = re.compile(r"\d|\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|"
+                          r"trinta|quarenta|cinquenta|meia|meio dia|meia noite|minuto\w*|hora\w*|manha|tarde|noite|"
+                          r"amanha|depois)\b")
 # "nao tenho acesso", "nao consigo": recusa que pode ser falta de atencao as ferramentas que ele TEM
 REFUSAL_RE = re.compile(r"\b(nao (tenho|tem) (acesso|como)|nao (consigo|posso|sei) (fazer|acessar|abrir|ler|ver|"
                         r"mandar|enviar|pedir|usar|controlar|criar|agendar)|ainda nao consigo|nao e possivel|"
@@ -1328,7 +1359,8 @@ class Assistant:
             if not calls and flags.get("force") and flags["force"] not in state["tools"]:
                 # avisado, ainda assim nao chamou a ferramenta de leitura obvia: o Donnie chama por ele
                 log.warning("chamando %s pelo modelo (ele insistiu em nao chamar)", flags["force"])
-                calls = [{"function": {"name": flags.pop("force"), "arguments": {}}}]
+                forced = flags.pop("force")
+                calls = [{"function": {"name": forced, "arguments": force_args(forced, text)}}]
                 msg = {"role": "assistant", "content": ""}
                 if sp is not None:
                     sp.drop_held()
@@ -1360,7 +1392,7 @@ class Assistant:
                         sp.say(answer)
                     break
                 names = {(t.get("function") or {}).get("name") for t in tools}
-                hint = next((h for h, rx in TOOL_HINTS if h in names and h not in state["tools"]
+                hint = next((h for h, rx in TOOL_HINTS if h in names and not state["used"]
                              and rx.search(normalize(text))), None)
                 refused = not state["used"] and REFUSAL_RE.search(normalize(answer))
                 if tools and not flags["refusal"] and (refused or hint):
@@ -1411,6 +1443,13 @@ class Assistant:
                         "Se nao era uma acao, repita sua resposta.")})
                     think = True
                     continue
+                if lie and hint in FORCEABLE and hint not in state["tools"] and not flags.get("forced_once"):
+                    # prometeu ("vou ver o tempo") e nao chamou, mas a ferramenta de leitura e obvia: o Donnie chama
+                    flags["force"], flags["forced_once"] = hint, True
+                    log.warning("prometeu sem chamar; chamando %s por ele", hint)
+                    if sp is not None:
+                        sp.drop_held()
+                    continue
                 if lie:  # insistiu na mentira: troca por uma frase honesta
                     log.warning("segunda resposta ainda afirmava uma acao nao feita: %r", answer)
                     real = [re.sub(r"^(ERRO|PRECISA ENTRAR|ENVIADA):\s*", "", s) for s in says if s]
@@ -1445,7 +1484,12 @@ class Assistant:
                         args = {}
                 log.info("acao: %s %s", name, args)
                 for key in GROUNDED.get(name, ()):
-                    if args.get(key) and not self._grounded(str(args[key]), messages):
+                    # so a fala de agora: a mensagem do usuario tambem leva o contexto (data e hora atuais)
+                    said_time = key in ("em_minutos", "horario") and TIME_SAID_RE.search(normalize(text))
+                    if key in ("em_minutos", "horario") and args.get(key) and not said_time:
+                        log.warning("%s=%r sem nenhum horario dito pelo usuario: ignorado", key, args[key])
+                        args = {k: v for k, v in args.items() if k != key}
+                    elif key not in ("em_minutos", "horario") and args.get(key) and not self._grounded(str(args[key]), messages):
                         log.warning("%s=%r nao apareceu na conversa: ignorado (inventado?)", key, args[key])
                         args = {k: v for k, v in args.items() if k != key}
                 sig = self._call_sig(name, args)

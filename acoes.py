@@ -78,7 +78,27 @@ TOOLS = [
                                                     "Use so quando nenhuma outra ferramenta servir."),
         "parameters": {"type": "object", "properties": {"comando": {"type": "string"}}, "required": ["comando"]}}},
     {"type": "function", "function": {
-        "name": "pesquisar", "description": "Pesquisa algo na internet no navegador.",
+        "name": "buscar_web", "description": ("Voce CONSEGUE consultar a internet agora e receber a resposta: cotacao do"
+                                              " dolar/euro/bitcoin, preco de produto, noticias, resultados de jogos,"
+                                              " qualquer fato atual. Use sempre que a resposta depender de algo de hoje"
+                                              " ou que voce nao sabe com certeza."),
+        "parameters": {"type": "object", "properties": {"pergunta": {"type": "string", "description": (
+            "o que pesquisar, com as palavras do usuario (ex.: 'preco RTX 4070 Super')")}}, "required": ["pergunta"]}}},
+    {"type": "function", "function": {
+        "name": "ler_whatsapp", "description": ("Le as conversas mais recentes do WhatsApp Web aberto no navegador do"
+                                                " usuario (nome, hora, previa e total de nao lidas), sem abrir nenhuma."
+                                                " Use para 've meu WhatsApp', 'tem mensagem importante?', 'quem me"
+                                                " mandou mensagem?'."),
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
+        "name": "ler_tela", "description": ("Le o texto de uma janela aberta no PC (ou da janela da frente): pagina do"
+                                            " navegador, e-mail, documento, chat. Use quando ele falar do que esta na"
+                                            " tela ou numa janela/aba aberta."),
+        "parameters": {"type": "object", "properties": {"janela": {"type": "string", "description": (
+            "parte do nome da janela ou aba (ex.: 'Gmail', 'YouTube'); vazio = a janela da frente")}}}}},
+    {"type": "function", "function": {
+        "name": "pesquisar", "description": ("Abre uma pesquisa no navegador para o usuario VER (so quando ele pedir"
+                                             " para abrir). Para saber a resposta, use buscar_web."),
         "parameters": {"type": "object", "properties": {"consulta": {"type": "string"}}, "required": ["consulta"]}}},
     {"type": "function", "function": {
         "name": "delegar", "description": ("Voce CONSEGUE pedir tarefas ao Claude Code ou ao Codex por aqui: use quando"
@@ -127,10 +147,10 @@ TOOLS = [
 CATEGORY = {"criar_lembrete": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
             "anotar": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
-            "ler_copiado": "ler", "tempo": "ler", "energia": "energia", "whatsapp": "abrir"}
+            "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_tela": "ler", "energia": "energia", "whatsapp": "abrir"}
 CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas e tarefas", "abrir": "Abrir apps, sites e projetos",
                   "fechar": "Fechar programas", "midia": "Música, vídeo e volume", "janela": "Mexer nas janelas",
-                  "ler": "Ler o que você copiou e o tempo", "pesquisar": "Pesquisar na internet",
+                  "ler": "Ler (copiado, tempo, internet, WhatsApp e janelas)", "pesquisar": "Pesquisar na internet",
                   "mensagem": "Mandar mensagens no WhatsApp",
                   "delegar": "Mandar tarefa para agentes", "comando": "Rodar comandos no PowerShell",
                   "energia": "Bloquear, suspender, reiniciar e desligar", "mcp": "Ferramentas MCP (Desigma e outros)"}
@@ -1000,6 +1020,28 @@ class Actions:
         if r.returncode != 0:
             text = f"ERRO ({r.returncode}): {(err or out)[:1200]}"
         return text
+
+    def _do_buscar_web(self, pergunta: str = "") -> str:
+        import web
+
+        if not pergunta.strip():
+            return "FALTA pergunta: chame buscar_web de novo com pergunta=<o que o usuario quer saber>."
+        out = web.buscar(pergunta)
+        self.a.events.add("acao", f"Consultei na internet: {pergunta[:90]}", out[:400])
+        return out
+
+    def _do_ler_whatsapp(self) -> str:
+        import tela
+
+        out = tela.ler_whatsapp()
+        if out.startswith("NAO ACHEI") and self.settings.get("jarvis_browser", True):
+            return out + " (O navegador proprio do Donnie tambem pode ser usado, mas precisa do QR code uma vez.)"
+        return out
+
+    def _do_ler_tela(self, janela: str = "") -> str:
+        import tela
+
+        return tela.ler_tela(janela.strip())
 
     def _do_pesquisar(self, consulta: str) -> str:
         url = "https://www.google.com/search?q=" + urllib.parse.quote(consulta)

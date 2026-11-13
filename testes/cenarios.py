@@ -69,6 +69,11 @@ REPLIES = {
     "delegar": lambda a: f"Pedi para o Claude Code. Te aviso quando terminar.",
     "anotar": lambda a: "Anotado.",
     "pesquisar": lambda a: f"Pesquisei {a.get('consulta')} no navegador.",
+    "buscar_web": lambda a: ("COTACAO AGORA: Dolar Americano/Real Brasileiro: R$ 5,6468" if "dolar" in norm(a.get("pergunta"))
+                             else "RESULTADOS DA INTERNET: [1] RTX 4070 Super menor preco (zoom.com.br) R$ 3.254,40"),
+    "ler_whatsapp": lambda a: ("WHATSAPP (conversas mais recentes). 3 mensagens nao lidas no total:\n"
+                               "- Mae 15:40: me liga quando puder, e urgente\n- Grupo Futebol (silenciada) 14:20: bom dia"),
+    "ler_tela": lambda a: "TEXTO DA JANELA 'Gmail - Brave': Reuniao amanha as 10h com o cliente Vynco",
 }
 
 
@@ -129,6 +134,21 @@ SCENARIOS = [
     {"nome": "tempo duas vezes seguidas", "limpo": True,
      "falas": ["Vai chover hoje em Itabira?", "E amanhã, vai chover?"],
      "ok": lambda c, r: called(c, "tempo", cidade="itabira") and called(c, "tempo", quando="amanha")},
+    {"nome": "tempo em outra cidade sem mudar a salva",
+     "falas": ["Qual que é o tempo agora em Maceió?"],
+     "ok": lambda c, r: called(c, "tempo", cidade="maceio")},
+    {"nome": "cotacao do dolar",
+     "falas": ["Como que tá o preço do dólar atualmente?"],
+     "ok": lambda c, r: called(c, "buscar_web") and "5,6" in r[-1].replace(".", ",")},
+    {"nome": "preco de produto na internet",
+     "falas": ["Faz uma checagem para mim do preço da placa de vídeo RTX 4070 Super na internet"],
+     "ok": lambda c, r: called(c, "buscar_web", pergunta="4070")},
+    {"nome": "ler o whatsapp",
+     "falas": ["Consegue checar meu WhatsApp? Só entra na aba dele e vê se tem alguma mensagem importante pra eu responder."],
+     "ok": lambda c, r: called(c, "ler_whatsapp") and not called(c, "whatsapp") and "mae" in norm(r[-1])},
+    {"nome": "ler o que esta na tela",
+     "falas": ["O que tá escrito nessa janela aberta aqui?"],
+     "ok": lambda c, r: called(c, "ler_tela")},
     {"nome": "volume duas vezes",
      "falas": ["Aumenta o volume", "Aumenta mais um pouco"],
      "ok": lambda c, r: sum(n == "midia" for n, _ in c) >= 2},

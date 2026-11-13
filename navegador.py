@@ -159,7 +159,7 @@ def whatsapp(b: Browser, destino: str = "", mensagem: str = "") -> str:
     state = ""
     for _ in range(60):  # espera carregar (ate ~30 s na primeira vez)
         state = b.js(tab, """(() => document.querySelector('#pane-side') ? 'ok'
-            : (document.querySelector('canvas[aria-label], div[data-ref] canvas') ? 'qr' : 'carregando'))()""") or ""
+            : (document.querySelector('canvas[aria-label], div[data-ref] canvas, #link-device-instructions-list') ? 'qr' : 'carregando'))()""") or ""
         if state in ("ok", "qr"):
             break
         time.sleep(0.5)

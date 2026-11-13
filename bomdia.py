@@ -714,20 +714,43 @@ def geocode(city: str) -> dict | None:
                                     timeout=8) as r:
             return json.load(r).get("results") or []
 
+    def norm(s: str) -> str:
+        return "".join(c for c in unicodedata.normalize("NFKD", (s or "").lower()) if not unicodedata.combining(c))
+
+    def in_place(words: str, cand: dict) -> bool:
+        place = norm(f"{cand.get('admin1', '')} {cand.get('country', '')} {cand.get('country_code', '')}")
+        w = norm(words)
+        return bool(w) and (w in place or any(x in place for x in w.split() if len(x) > 3))
+
     results = search(parts[0])
     words = parts[0].split()
-    # pela voz vem sem virgula ("itabira minas gerais"): tenta menos palavras e usa o resto como estado
+    # pela voz vem sem virgula ("itabira minas gerais"): tenta menos palavras, mas so aceita se o resto
+    # for o estado/pais de algum resultado (senao "joao molevarde" viraria uma cidade "Joao" qualquer)
     for n in range(len(words) - 1, 0, -1):
         if results:
             break
-        results = search(" ".join(words[:n]))
-        if results:
-            parts = [" ".join(words[:n]), " ".join(words[n:])] + parts[1:]
+        rest = " ".join(words[n:])
+        found = [c for c in search(" ".join(words[:n])) if in_place(rest, c)]
+        if found:
+            results = found
+            parts = [" ".join(words[:n]), rest] + parts[1:]
+    # nome mal ouvido ("Joao Molevarde"): a busca so acha pelo comeco do nome, entao encurta letra a letra
+    # e fica com o resultado mais parecido com o que foi dito
+    if not results:
+        import difflib
+
+        q = norm(parts[0])
+        for cut in range(len(q) - 1, max(3, len(q) // 2) - 1, -1):
+            found = search(q[:cut])
+            if not found:
+                continue
+            score = lambda c: difflib.SequenceMatcher(None, norm(c["name"]), q).ratio()  # noqa: E731
+            best = max(found, key=lambda c: (score(c), in_place(" ".join(parts[1:]), c)))
+            if score(best) >= 0.72:
+                results = [c for c in found if score(c) >= score(best) - 0.02]
+            break
     if not results:
         return None
-
-    def norm(s: str) -> str:
-        return "".join(c for c in unicodedata.normalize("NFKD", (s or "").lower()) if not unicodedata.combining(c))
 
     hint = norm(" ".join(parts[1:]))
     res = next((c for c in results if c.get("country_code") == "BR"), results[0])  # sem estado dito: Brasil
