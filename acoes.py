@@ -104,11 +104,17 @@ TOOLS = [
                                                 " mandou mensagem?'."),
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
+        "name": "ler_email", "description": ("Le os e-mails mais recentes da caixa de entrada do Gmail/Outlook aberto"
+                                             " no navegador do usuario (remetente, assunto, previa e total de nao"
+                                             " lidos), sem abrir nenhum. Use para 'tenho e-mail novo?', 've meus"
+                                             " e-mails', 'chegou e-mail do banco?', 'algum e-mail importante?'."),
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
         "name": "ler_tela", "description": ("Le o texto de uma janela aberta no PC (ou da janela da frente): pagina do"
-                                            " navegador, e-mail, documento, chat. Use quando ele falar do que esta na"
+                                            " navegador, documento, chat. Use quando ele falar do que esta na"
                                             " tela ou numa janela/aba aberta."),
         "parameters": {"type": "object", "properties": {"janela": {"type": "string", "description": (
-            "parte do nome da janela ou aba (ex.: 'Gmail', 'YouTube'); vazio = a janela da frente")}}}}},
+            "parte do nome da janela ou aba (ex.: 'YouTube', 'Word'); vazio = a janela da frente")}}}}},
     {"type": "function", "function": {
         "name": "pesquisar", "description": ("Abre uma pesquisa no navegador para o usuario VER (so quando ele pedir"
                                              " para abrir). Para saber a resposta, use buscar_web."),
@@ -179,10 +185,10 @@ TOOLS = [
 CATEGORY = {"criar_lembrete": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
             "anotar": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
-            "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
+            "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_email": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
 CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas e tarefas", "abrir": "Abrir apps, sites, projetos e arquivos",
                   "fechar": "Fechar programas", "midia": "Música, vídeo e volume", "janela": "Mexer nas janelas",
-                  "ler": "Ler (copiado, tempo, agenda, internet, WhatsApp e janelas)", "pesquisar": "Pesquisar na internet",
+                  "ler": "Ler (copiado, tempo, agenda, internet, WhatsApp, e-mail e janelas)", "pesquisar": "Pesquisar na internet",
                   "mensagem": "Mandar mensagens no WhatsApp",
                   "delegar": "Mandar tarefa para agentes", "comando": "Rodar comandos no PowerShell",
                   "energia": "Bloquear, suspender, reiniciar e desligar", "mcp": "Ferramentas MCP (Desigma e outros)"}
@@ -1290,9 +1296,19 @@ class Actions:
             return out + " (O navegador proprio do Donnie tambem pode ser usado, mas precisa do QR code uma vez.)"
         return out
 
+    def _do_ler_email(self) -> str:
+        import tela
+
+        return tela.ler_email()  # como o ler_whatsapp: nao guarda o conteudo no Feed
+
+    # "le a janela do Gmail": a caixa de entrada vira lista de remetente/assunto (e um e-mail aberto, o texto dele)
+    MAIL_WINDOW_RE = re.compile(r"^(o |a |meu |minha )?(gmail|outlook|e[- ]?mails?|caixa de entrada|inbox)$")
+
     def _do_ler_tela(self, janela: str = "") -> str:
         import tela
 
+        if self.MAIL_WINDOW_RE.match(_norm(janela)):
+            return self._do_ler_email()
         return tela.ler_tela(janela.strip())
 
     def _do_pesquisar(self, consulta: str) -> str:

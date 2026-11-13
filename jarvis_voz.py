@@ -65,7 +65,7 @@ CLAIM_RE = re.compile(r"\b(abri|abrindo|fechei|fechando|enviei|enviada|enviado|m
                       r"lembrar|avisar|agendar|anotar|criar|marcar|pedir|passar|aumentar|diminuir|tocar|colocar))\b")
 # cada tipo de afirmacao exige a ferramenta certa: "abri o Spotify" so vale se 'abrir' rodou nesta vez
 CLAIM_TOOL = [
-    (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela", "ler_whatsapp", "ler_tela", "arquivos")),
+    (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela", "ler_whatsapp", "ler_email", "ler_tela", "arquivos")),
     (re.compile(r"\b(fechei|fechad[oa]|fechando)\b"), ("fechar_app", "janela")),
     (re.compile(r"\b(lembrete (criado|agendado|marcado)|vou te lembrar|vou te avisar)\b"), ("criar_lembrete", "criar_rotina")),
     (re.compile(r"\b(anotei|anotad[oa])\b"), ("anotar",)),
@@ -87,6 +87,10 @@ class _RoutineRx:
 
 
 ROUTINE_RX = _RoutineRx()
+# e-mail depois do normalize ("e-mail" vira "e mail") e os verbos de leitura
+MAIL_WORDS = r"(e ?mails?|gmail|outlook|caixa de entrada|inbox)"
+MAIL_READ = (r"(ve|ver|veja|checa\w*|cheque|confer\w*|olha\w*|ler|le|leia|tem|tenho|chegou|chegaram|novos?|"
+             r"importantes?|nao lidos?|recebi|quem (me )?mandou|resum\w*)")
 # pedido que claramente e de uma ferramenta: se ela nao foi usada, ele confere antes de responder
 TOOL_HINTS = [
     ("criar_rotina", ROUTINE_RX),  # antes de todas: "todo dia as 8h me fala o dolar" nao e buscar o dolar agora
@@ -100,6 +104,9 @@ TOOL_HINTS = [
                                 r"\b(ve|ver|veja|checa\w*|cheque|olha\w*|ler|le|leia|tem|chegou|novas?|importante\w*)\b"
                                 r".*\b(whats\w*|zap)\b")),
     ("whatsapp", re.compile(r"\b(whats\w*|zap)\b")),
+    # ler a caixa de entrada: "tenho e-mail novo?", "chegou e-mail do banco?" (escrever/mandar e-mail nao e isso)
+    ("ler_email", re.compile(rf"^(?!.*\b(mand(a|e|ar)|envi(a|e|ar)|escrev(e|a|er)|respond(e|a)|encaminh(a|e|ar))\b)"
+                             rf"(.*\b{MAIL_WORDS}\b.*\b{MAIL_READ}\b|.*\b{MAIL_READ}\b.*\b{MAIL_WORDS}\b)")),
     ("buscar_web", re.compile(r"\b(dolar(es)?|euros?|bitcoins?|cotacao|preco\w*|quanto custa|quanto (ta|esta) (o|a)|"
                               r"na internet|na web|pesquis\w*|procura\w* (na|no|sobre)|noticia\w*|quem ganhou|"
                               r"resultado d[oa])\b|"
@@ -122,7 +129,7 @@ TOOL_HINTS = [
 ]
 # ferramentas so de leitura que o proprio Donnie chama se o modelo insistir em nao chamar (e a rotina, que so
 # agenda o que o usuario disse com todas as letras e pode ser cancelada)
-FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "buscar_web", "ler_tela", "agenda", "arquivos", "criar_rotina"}
+FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "ler_email", "buscar_web", "ler_tela", "agenda", "arquivos", "criar_rotina"}
 
 
 def force_args(name: str, text: str) -> dict:

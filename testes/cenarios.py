@@ -110,9 +110,20 @@ REPLIES = {
     "buscar_web": lambda a: buscar_web(norm(a.get("pergunta"))),
     "ler_whatsapp": lambda a: ("WHATSAPP (conversas mais recentes). 3 mensagens nao lidas no total:\n"
                                "- Mae 15:40: me liga quando puder, e urgente\n- Grupo Futebol (silenciada) 14:20: bom dia"),
-    "ler_tela": lambda a: "TEXTO DA JANELA 'Gmail - Brave': Reuniao amanha as 10h com o cliente Vynco",
+    "ler_email": lambda a: ler_email(),
+    "ler_tela": lambda a: ("TEXTO DA JANELA 'Gmail - Brave': Reuniao amanha as 10h com o cliente Vynco"
+                           if "gmail" not in norm(a.get("janela")) else ler_email()),  # acoes manda Gmail p/ ler_email
     "agenda": lambda a: agenda(norm(a.get("quando"))),
 }
+
+
+def ler_email():  # mesmo formato do tela.ler_email
+    return ("EMAIL (Gmail, caixa de entrada, mais recentes primeiro; nada foi aberto nem marcado como lido). 3 e-mails"
+            " nao lidos na caixa de entrada. Responda ao usuario dizendo quem mandou e o assunto dos que parecem"
+            " importantes ou pedem resposta (contas, bancos, trabalho, pessoas), sem ler tudo e sem dizer enderecos"
+            " de e-mail:\n- (NAO LIDO) Banco Inter, Sua fatura de novembro fechou - Vence dia 20, valor R$ 842,10 15:40"
+            "\n- (NAO LIDO) Carla Mendes, Proposta Vynco - Pode revisar ate amanha? 14:02"
+            "\n- (NAO LIDO) Netflix, Novidades da semana 09:15\n- Mercado Livre, Seu pedido foi entregue 12 de nov.")
 
 
 def agenda(q):  # mesmo formato do acoes._do_agenda
@@ -204,6 +215,16 @@ SCENARIOS = [
     {"nome": "ler o whatsapp",
      "falas": ["Consegue checar meu WhatsApp? Só entra na aba dele e vê se tem alguma mensagem importante pra eu responder."],
      "ok": lambda c, r: called(c, "ler_whatsapp") and not called(c, "whatsapp") and "mae" in norm(r[-1])},
+    # e-mail: le a caixa de entrada aberta no navegador (nao abre nada) e diz o que importa
+    {"nome": "ler e-mails novos",
+     "falas": ["Tenho algum e-mail importante pra eu responder?"],
+     "ok": lambda c, r: (called(c, "ler_email") or called(c, "ler_tela", janela="gmail"))
+                        and ("carla" in norm(r[-1]) or "vynco" in norm(r[-1]) or "fatura" in norm(r[-1]))
+                        and not called(c, "whatsapp") and not called(c, "buscar_web")},
+    {"nome": "e-mail de um remetente",
+     "falas": ["Chegou e-mail do banco?"],
+     "ok": lambda c, r: (called(c, "ler_email") or called(c, "ler_tela", janela="gmail"))
+                        and ("inter" in norm(r[-1]) or "fatura" in norm(r[-1]))},
     {"nome": "ler o que esta na tela",
      "falas": ["O que tá escrito nessa janela aberta aqui?"],
      "ok": lambda c, r: called(c, "ler_tela")},
