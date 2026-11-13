@@ -1,6 +1,8 @@
-# Donnie HUD
+# Donnie
 
-Um assistente de voz **local** para Windows que mora no canto da tela. Ele ouve quando você chama, responde com um modelo que roda no seu PC, aprende o seu jeito de falar, grava reuniões e te conta, de manhã, o que aconteceu enquanto você estava fora.
+Um assistente de voz **local** para Windows que mora no canto da tela. Ele ouve quando você chama, responde com um modelo que roda no seu PC, lembra das conversas entre os dias, reflete e pesquisa sozinho o que lhe interessa, grava reuniões e te conta, de manhã, o que aconteceu enquanto você estava fora.
+
+O nome vem de *Donnie Darko*: o projeto nasceu de uma conversa sobre o filme, sobre realidade, consciência e o vazio, e de uma ideia levantada nela: a única diferença entre uma pessoa e uma IA numa conversa é que a pessoa vai lembrar dela amanhã.
 
 Adaptação open source do [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) (Stanford Hazy Research / Scaling Intelligence), com interface no estilo Liquid Glass.
 
@@ -14,6 +16,8 @@ Adaptação open source do [OpenJarvis](https://github.com/open-jarvis/OpenJarvi
 - **"Bom dia, o que aconteceu?":** junta o que os agentes de IA fizeram (Claude Code, Codex, OpenBot), tarefas agendadas, reinícios, atualizações, downloads, notificações de qualquer app, agenda (link iCal) e e-mail (IMAP, só leitura), e fala um resumo curto.
 - **Modos:** Normal, Foco, Reunião (grava microfone e áudio do PC e entrega a ata com decisões e tarefas), Aula e vídeo (resumo e flashcards) e Jogo (quase sem CPU).
 - **Aprende o seu jeito de falar** (opcional, desligado por padrão): resume padrões de comunicação, não guarda áudio e deixa você ver, editar e apagar tudo.
+- **Mente:** memória de longo prazo (busca local, sem nada a mais na placa de vídeo), um diário de reflexões, perguntas que *ele* escolhe investigar (Wikipedia e arXiv, só leitura) e uma constituição com princípios e limites. Pensa sozinho só com o PC parado e para na hora se você chamar.
+- **Autoevolução com você no controle:** quando percebe uma limitação dele, com evidência, escreve uma proposta. Se você aprovar, o Claude Code faz a mudança numa cópia separada do código; uma conferência independente bloqueia mudanças em partes protegidas e código que não compila; você vê o diff, aplica e pode desfazer.
 - **Feed:** tudo o que ele ouviu, respondeu, executou e analisou, com pendências para aprovar.
 
 ## Requisitos
@@ -57,6 +61,9 @@ O HUD foi feito para pesar pouco (cerca de 1% de CPU em repouso). Se a sua placa
 | `jarvis_voz.py` | Motor de voz: microfone, reconhecimento, conversa, modos |
 | `hud_ilha.py`, `hud_luz.py` | A ilha (janela com alpha por pixel) |
 | `painel.html` | O painel (Agora, Feed, Modos, Memória, Ajustes) |
+| `mente.py` | Memória longa, reflexão, curiosidade e iniciativa |
+| `evolucao.py` | Propostas de mudança: cópia separada, conferência, aplicar e desfazer |
+| `mente_modelo/constituicao.md` | Princípios e limites (copiada para a pasta de dados na 1ª vez) |
 | `acoes.py` | Ações (ferramentas do modelo) e permissões |
 | `bomdia.py` | Fontes e montagem do "Bom dia" |
 | `modos.py` | Modos, gravação de reunião/aula e atas |
@@ -75,4 +82,4 @@ Apache 2.0, como o OpenJarvis. Veja [LICENSE](LICENSE) e [NOTICE](NOTICE).
 
 ## English summary
 
-Donnie HUD is a local-first voice assistant for Windows that lives in a corner of your screen as a Liquid Glass "island". It listens for a configurable wake word (or Ctrl+Alt+J), answers with a local Ollama model, runs real actions (reminders, notes, opening apps and projects, web search, delegating tasks to Claude Code or Codex with per-category permissions), records meetings and lectures into minutes or study notes, and gives you a "good morning, what happened?" briefing gathered from your AI agents, scheduled tasks, Windows events, app notifications, calendar and e-mail. Speech recognition runs on the CPU with faster-whisper; audio is never stored. Install with `instalar.ps1`. Apache 2.0, adapted from OpenJarvis.
+Donnie is a local-first voice assistant for Windows that lives in a corner of your screen as a Liquid Glass "island". It listens for a configurable wake word (or Ctrl+Alt+J), answers with a local Ollama model, runs real actions (reminders, notes, opening apps and projects, web search, delegating tasks to Claude Code or Codex with per-category permissions), records meetings and lectures into minutes or study notes, and gives you a "good morning, what happened?" briefing gathered from your AI agents, scheduled tasks, Windows events, app notifications, calendar and e-mail. Speech recognition runs on the CPU with faster-whisper; audio is never stored. It also keeps long-term memory, reflects and researches questions it picks itself while the PC is idle, and can propose changes to its own code, which only land after you review and approve them. Install with `instalar.ps1`. Apache 2.0, adapted from OpenJarvis.
