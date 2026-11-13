@@ -46,10 +46,21 @@ TOOLS = [
             "horario": {"type": "string", "description": "HH:MM em 24h para um horario especifico (seis da tarde = 18:00)"},
             "data": {"type": "string", "description": "AAAA-MM-DD se nao for hoje"}}, "required": ["texto"]}}},
     {"type": "function", "function": {
-        "name": "listar_lembretes", "description": "Diz quais lembretes estao agendados.",
+        "name": "criar_rotina", "description": ("Agenda algo que se REPETE: todo dia, dias uteis ou certos dias da"
+                                                " semana, num horario. Na hora voce mesmo faz o pedido (ex.: 'todo dia"
+                                                " as 8h me fala o tempo e o dolar', 'toda segunda as 9h me lembra de"
+                                                " pagar o aluguel')."),
+        "parameters": {"type": "object", "properties": {
+            "pedido": {"type": "string", "description": "o que fazer na hora, com as palavras do usuario, sem o horario"},
+            "horario": {"type": "string", "description": "HH:MM em 24h"},
+            "dias": {"type": "string", "description": ("todo_dia, dias_uteis, fim_de_semana ou dias da semana separados"
+                                                       " por virgula (ex.: 'segunda,quarta')")}},
+            "required": ["pedido"]}}},
+    {"type": "function", "function": {
+        "name": "listar_lembretes", "description": "Diz quais lembretes e rotinas estao agendados.",
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
-        "name": "cancelar_lembrete", "description": "Cancela um lembrete agendado.",
+        "name": "cancelar_lembrete", "description": "Cancela um lembrete ou uma rotina agendada.",
         "parameters": {"type": "object", "properties": {"texto": {"type": "string", "description": "parte do texto do lembrete"}},
                        "required": ["texto"]}}},
     {"type": "function", "function": {
@@ -165,7 +176,7 @@ TOOLS = [
             "required": ["destino"]}}},
 ]
 
-CATEGORY = {"criar_lembrete": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
+CATEGORY = {"criar_lembrete": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
             "anotar": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
             "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
@@ -300,6 +311,9 @@ class Actions:
             c.execute("""CREATE TABLE IF NOT EXISTS jarvis_reminders (
                 id INTEGER PRIMARY KEY, due REAL NOT NULL, text TEXT NOT NULL, created REAL,
                 fired INTEGER DEFAULT 0, cancelled INTEGER DEFAULT 0)""")
+            c.execute("""CREATE TABLE IF NOT EXISTS jarvis_routines (
+                id INTEGER PRIMARY KEY, pedido TEXT NOT NULL, hh INTEGER NOT NULL, mm INTEGER NOT NULL,
+                dias TEXT NOT NULL, created REAL, last_run REAL DEFAULT 0, cancelled INTEGER DEFAULT 0)""")
 
     @contextmanager
     def _db(self):
@@ -377,6 +391,8 @@ class Actions:
             return f"criar o lembrete \u201c{args.get('texto', '')}\u201d"
         if name == "cancelar_lembrete":
             return f"cancelar o lembrete \u201c{args.get('texto', '')}\u201d"
+        if name == "criar_rotina":
+            return f"criar a rotina \u201c{args.get('pedido', '')}\u201d"
         return name
 
     def approve(self, eid: int, ok: bool) -> str:
@@ -481,21 +497,110 @@ class Actions:
 
     def _do_listar_lembretes(self) -> str:
         items = self.reminders()
-        if not items:
-            return "Você não tem lembretes agendados."
-        parts = [f"{r['text']} {self._when(dt.datetime.fromtimestamp(r['due']))}" for r in items[:4]]
-        extra = f" e mais {len(items) - 4}" if len(items) > 4 else ""
-        return f"Você tem {len(items)} lembrete{'s' if len(items) > 1 else ''}: " + "; ".join(parts) + extra + "."
+        routines = self.routines()
+        if not items and not routines:
+            return "Você não tem lembretes nem rotinas agendados."
+        out = []
+        if items:
+            parts = [f"{r['text']} {self._when(dt.datetime.fromtimestamp(r['due']))}" for r in items[:4]]
+            extra = f" e mais {len(items) - 4}" if len(items) > 4 else ""
+            out.append(f"Você tem {len(items)} lembrete{'s' if len(items) > 1 else ''}: " + "; ".join(parts) + extra + ".")
+        if routines:
+            import rotinas
+
+            parts = [f"{rotinas.falado(r['pedido'])} {rotinas.dias_falado(r['dias'])} às {r['hh']:02d}:{r['mm']:02d}" for r in routines[:4]]
+            extra = f" e mais {len(routines) - 4}" if len(routines) > 4 else ""
+            out.append(f"Rotina{'s' if len(routines) > 1 else ''}: " + "; ".join(parts) + extra + ".")
+        return " ".join(out)
 
     def _do_cancelar_lembrete(self, texto: str) -> str:
         items = self.reminders()
-        best = _best(texto, [r["text"] for r in items], cutoff=0.4)
+        routines = self.routines()
+        names = [r["text"] for r in items] + [r["pedido"] for r in routines]
+        best = _best(re.sub(r"^(a |o )?(rotina|lembrete)\s+(de |do |da |que )?", "", _norm(texto)) or texto, names,
+                     cutoff=0.4) or _best(texto, names, cutoff=0.4)
         if not best:
-            return "Não achei esse lembrete."
+            return "Não achei esse lembrete nem rotina."
+        rot = next((r for r in routines if r["pedido"] == best), None)
+        if rot and not any(r["text"] == best for r in items):
+            with self._db() as c:
+                c.execute("UPDATE jarvis_routines SET cancelled=1 WHERE id=?", (rot["id"],))
+            self.a.events.add("acao", f"Rotina cancelada: {best}")
+            return f"Cancelei a rotina {__import__('rotinas').falado(best)}."
         rid = next(r["id"] for r in items if r["text"] == best)
         self.cancel(rid)
         self.a.events.add("acao", f"Lembrete cancelado: {best}")
         return f"Cancelei o lembrete {best}."
+
+    # ------------------------------------------------ rotinas (pedido que roda sozinho no horario)
+    def routines(self) -> list[dict]:
+        with self._db() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM jarvis_routines WHERE cancelled=0 ORDER BY hh, mm")]
+
+    def _do_criar_rotina(self, pedido: str, horario: str | None = None, dias: str | None = None) -> str:
+        import rotinas
+
+        hm = rotinas.hora(horario or "") or rotinas.hora(pedido)
+        codigo = rotinas.dias(dias or "") or rotinas.dias(rotinas.RECUR_RE.search(rotinas.fold(pedido)).group(0)
+                                                          if rotinas.RECUR_RE.search(rotinas.fold(pedido)) else "")
+        what = rotinas.limpar(pedido) or pedido.strip()
+        if not hm:
+            return ("FALTA horario: pergunte ao usuario a que horas fazer isso e chame criar_rotina de novo com o mesmo"
+                    " pedido e horario=HH:MM.")
+        if not codigo:
+            return ("FALTA dias: pergunte se e todo dia, de segunda a sexta ou em que dia da semana, e chame criar_rotina"
+                    " de novo com o mesmo pedido e dias=<todo_dia, dias_uteis, fim_de_semana ou o dia>.")
+        hh, mm = (int(x) for x in hm.split(":"))
+        with self._db() as c:
+            same = c.execute("SELECT id FROM jarvis_routines WHERE cancelled=0 AND pedido=? AND hh=? AND mm=? AND dias=?",
+                             (what, hh, mm, codigo)).fetchone()
+            if not same:
+                c.execute("INSERT INTO jarvis_routines(pedido, hh, mm, dias, created) VALUES (?,?,?,?,?)",
+                          (what, hh, mm, codigo, time.time()))
+        first = rotinas.proxima(hh, mm, codigo, dt.datetime.now())
+        quando = f"{rotinas.dias_falado(codigo)} às {hm}"
+        self.a.events.add("acao", f"Rotina criada: {what}", f"{quando[:1].upper() + quando[1:]}.")
+        note = rotinas.lembrete(what)
+        fazer = f"te lembrar de {note}" if note else f"fazer isto: {what}"
+        prox = f" A primeira vez é {self._when(first)}." if first else ""
+        return f"Rotina criada. {quando[:1].upper() + quando[1:]} eu vou {fazer}.{prox} Diga isso ao usuario."
+
+    def _run_routines(self, now: float) -> None:
+        import rotinas
+
+        agora = dt.datetime.fromtimestamp(now)
+        for r in self.routines():
+            sched = dt.datetime.combine(agora.date(), dt.time(r["hh"], r["mm"])).timestamp()
+            if (agora.weekday() not in rotinas.dias_set(r["dias"]) or now < sched or (r["last_run"] or 0) >= sched
+                    or (r["created"] or 0) >= sched):
+                continue
+            with self._db() as c:
+                c.execute("UPDATE jarvis_routines SET last_run=?, cancelled=? WHERE id=?",
+                          (now, 1 if r["dias"] == "uma_vez" else 0, r["id"]))
+            if now - sched > 2 * 3600:
+                continue  # o PC estava desligado na hora: nao roda atrasado demais
+            threading.Thread(target=self._fire_routine, args=(r,), name="rotina", daemon=True).start()
+
+    def _fire_routine(self, r: dict) -> None:
+        """Na hora: 'me lembra de X' so avisa; qualquer outro pedido roda pelo cerebro, com as ferramentas."""
+        import rotinas
+
+        quiet = self.a.mode in ("reuniao", "aula", "jogo", "foco") or self.a.settings.get("muted")
+        note = rotinas.lembrete(r["pedido"])
+        if note:
+            self.a.events.add("acao", f"Lembrete: {note}", "Rotina.", pending=True, source="lembrete")
+            toast("Lembrete do Donnie", note)
+            self.a.sound("lembrete")
+            if not quiet:
+                self.a.say_async(f"Lembrete: {note}.")
+            return
+        try:
+            self.a.sound("lembrete")
+            answer = self.a.ask_text(r["pedido"], speak=not quiet)
+            if quiet:
+                toast("Rotina do Donnie", answer[:240])
+        except Exception:
+            log.exception("rotina %s", r.get("pedido"))
 
     def run_reminders(self) -> None:
         """Thread: dispara os lembretes na hora (voz, som, notificacao do Windows e Feed)."""
@@ -516,6 +621,7 @@ class Actions:
                     quiet = self.a.mode in ("reuniao", "aula", "jogo", "foco") or self.a.settings.get("muted")
                     if not quiet:
                         self.a.say_async(f"Lembrete: {r['text']}.")
+                self._run_routines(now)
             except Exception:
                 log.exception("lembretes")
             self.a._stop.wait(5)

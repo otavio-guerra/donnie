@@ -35,6 +35,8 @@ from typing import Callable
 import numpy as np
 import sounddevice as sd
 
+import rotinas
+
 HERE = Path(__file__).resolve().parent
 LOG_FILE = HERE / "jarvis_voz.log"
 STOP_FILE = HERE / "PARAR"
@@ -65,7 +67,7 @@ CLAIM_RE = re.compile(r"\b(abri|abrindo|fechei|fechando|enviei|enviada|enviado|m
 CLAIM_TOOL = [
     (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela", "ler_whatsapp", "ler_tela", "arquivos")),
     (re.compile(r"\b(fechei|fechad[oa]|fechando)\b"), ("fechar_app", "janela")),
-    (re.compile(r"\b(lembrete (criado|agendado|marcado)|vou te lembrar|vou te avisar)\b"), ("criar_lembrete",)),
+    (re.compile(r"\b(lembrete (criado|agendado|marcado)|vou te lembrar|vou te avisar)\b"), ("criar_lembrete", "criar_rotina")),
     (re.compile(r"\b(anotei|anotad[oa])\b"), ("anotar",)),
     (re.compile(r"\b(volume (foi )?(aumentado|diminuido|no maximo)|aumentei|diminui o volume|pausei|tocando)\b"),
      ("midia",)),
@@ -76,8 +78,18 @@ CLAIM_TOOL = [
 CONV_UNITS = (r"(reais|real|dolar(es)?|euros?|libras?|ienes?|bitcoins?|pesos?|francos?|yuans?|km/h|km|quilometros?|"
               r"milhas?|metros?|centimetros?|polegadas?|jardas?|pes|kg|quilos?|gramas?|toneladas?|litros?|ml|"
               r"mililitros?|galao|galoes|mph|graus|celsius|fahrenheit|kelvin)")
+class _RoutineRx:
+    """Repeticao + horario na mesma fala ('todo dia as 8h ...'): e uma rotina, nao um pedido para agora."""
+
+    @staticmethod
+    def search(text: str):
+        return rotinas.do_texto(text)
+
+
+ROUTINE_RX = _RoutineRx()
 # pedido que claramente e de uma ferramenta: se ela nao foi usada, ele confere antes de responder
 TOOL_HINTS = [
+    ("criar_rotina", ROUTINE_RX),  # antes de todas: "todo dia as 8h me fala o dolar" nao e buscar o dolar agora
     ("ler_copiado", re.compile(r"\b(copiei|copiado|copiou|ctrl c|area de transferencia)\b")),
     ("tempo", re.compile(r"\b(chov\w*|chuva|clima|temperatura|previsao do tempo|frio|calor|"
                          r"tempo (em|no|na|hoje|agora|amanha|ai|la|de))\b")),
@@ -108,8 +120,9 @@ TOOL_HINTS = [
                           r"na|no|de)|tenho (algo|alguma coisa|algum evento) (marcad\w*|agendad\w*|hoje|amanha)|"
                           r"como (ta|esta|vai ser) (o meu dia|meu dia|minha semana|a minha semana))\b")),
 ]
-# ferramentas so de leitura que o proprio Donnie chama se o modelo insistir em nao chamar
-FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "buscar_web", "ler_tela", "agenda", "arquivos"}
+# ferramentas so de leitura que o proprio Donnie chama se o modelo insistir em nao chamar (e a rotina, que so
+# agenda o que o usuario disse com todas as letras e pode ser cancelada)
+FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "buscar_web", "ler_tela", "agenda", "arquivos", "criar_rotina"}
 
 
 def force_args(name: str, text: str) -> dict:
@@ -128,10 +141,12 @@ def force_args(name: str, text: str) -> dict:
         return {"quando": text}
     if name == "arquivos":  # o arquivos.entender tira tipo, data e nome da frase inteira (nunca abre programa)
         return {"busca": text, "abrir": bool(re.search(r"\babr(e|a|ir)\b", normalize(text)))}
+    if name == "criar_rotina":  # "todo dia as 8h me fala o tempo" -> pedido, horario e dias tirados da frase
+        return rotinas.do_texto(text) or {"pedido": text}
     return {}
 # argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade ou um contato)
 GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino",), "delegar": ("projeto",), "fechar_app": ("nome",),
-            "criar_lembrete": ("em_minutos", "horario")}
+            "criar_lembrete": ("em_minutos", "horario"), "criar_rotina": ("horario",)}
 # horario/minutos so valem se o usuario falou algum tempo (o modelo inventava "daqui a 10 minutos")
 TIME_SAID_RE = re.compile(r"\d|\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|"
                           r"trinta|quarenta|cinquenta|meia|meio dia|meia noite|minuto\w*|hora\w*|manha|tarde|noite|"
@@ -1313,6 +1328,33 @@ class Assistant:
             msgs[0]["content"] = text  # sem a linha de contexto (hora velha confundiria depois)
         self.brain.add_turn(turn, [*msgs, {"role": "assistant", "content": answer}])
 
+    @staticmethod
+    def _as_routine(text: str, calls: list[dict], tools: list[dict], state: dict) -> list[dict]:
+        """'todo dia as 8h me fala o tempo e o dolar': o modelo pequeno chama tempo/buscar_web (ou um lembrete
+        de uma vez so) para agora. Repeticao + horario na fala viram uma chamada de criar_rotina."""
+        names = {(t.get("function") or {}).get("name") for t in tools}
+        got = [(c.get("function") or {}).get("name", "") for c in calls]
+        if ("criar_rotina" not in names or "criar_rotina" in state["tools"] or "criar_rotina" in got
+                or not set(got) - {"listar_lembretes", "cancelar_lembrete"}):
+            return calls
+        args = rotinas.do_texto(text)
+        if not args:
+            return calls
+        for c in calls:
+            fn = c.get("function") or {}
+            a = fn.get("arguments") or {}
+            if isinstance(a, str):
+                try:
+                    a = json.loads(a)
+                except Exception:
+                    a = {}
+            if fn.get("name") == "criar_lembrete" and str(a.get("texto") or "").strip():
+                note = str(a["texto"]).strip()
+                args["pedido"] = note if rotinas.lembrete(note) else "me lembra de " + note
+                args.setdefault("horario", a.get("horario"))
+        log.warning("repeticao + horario na fala: %s virou criar_rotina %s", ",".join(got), args)
+        return [{"function": {"name": "criar_rotina", "arguments": {k: v for k, v in args.items() if v}}}]
+
     def _agent_loop(self, text: str, model: str, messages: list[dict], tools: list[dict], max_tokens: int,
                     says: list[str] | None = None, start: int = 1, turn: str = "", think: bool = False) -> str:
         """Pensa -> usa ferramentas -> le os resultados -> repete (ate 6 rodadas) -> responde.
@@ -1434,7 +1476,7 @@ class Assistant:
                          " agora. Se nenhuma faz, repita sua resposta."))})
                     think = True
                     continue
-                if multi and not flags["parts"] and state["used"]:
+                if multi and not flags["parts"] and state["used"] and "criar_rotina" not in state["tools"]:
                     done = {(m.get("tool_calls") or [{}])[0].get("function", {}).get("name") for m in messages
                             if m.get("role") == "assistant" and m.get("tool_calls")}
                     n_calls = sum(len(m.get("tool_calls") or []) for m in messages[start:] if m.get("role") == "assistant")
@@ -1480,6 +1522,7 @@ class Assistant:
                         sp.drop_held()
                         sp.say(answer)
                 break
+            calls = self._as_routine(text, calls, tools, state)
             state["used"] = True
             state["tools"].update((c.get("function") or {}).get("name", "") for c in calls)
             if any(re.search(r"(enviar|mensagem|send|message|mcp_)", (c.get("function") or {}).get("name", ""))

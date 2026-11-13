@@ -84,9 +84,19 @@ def abrir(a):  # o abrir de verdade manda pedido com cara de arquivo para o arqu
     return f"Abri {a.get('url') or a.get('alvo')}."
 
 
+def rotina(a):  # mesmo formato do acoes._do_criar_rotina
+    if not a.get("horario"):
+        return "FALTA horario: pergunte ao usuario a que horas fazer isso e chame criar_rotina de novo com horario=HH:MM."
+    if not a.get("dias"):
+        return "FALTA dias: pergunte se e todo dia, de segunda a sexta ou em que dia da semana."
+    return (f"Rotina criada. {a['dias'].replace('_', ' ')} às {a['horario']} eu vou fazer isto: {a.get('pedido')}."
+            " Diga isso ao usuario.")
+
+
 REPLIES = {
     "tempo": tempo,
     "criar_lembrete": lembrete,
+    "criar_rotina": rotina,
     "abrir": abrir,
     "arquivos": arquivos,
     "whatsapp": lambda a: (f"ENVIADA: mensagem para {a.get('destino')}." if a.get("mensagem")
@@ -214,6 +224,15 @@ SCENARIOS = [
     {"nome": "ultimo arquivo baixado sem abrir",
      "falas": ["Qual foi o último arquivo que eu baixei?"],
      "ok": lambda c, r: called(c, "arquivos") and "boleto" in norm(r[-1]) and not called(c, "buscar_web")},
+    # rotina: repete e roda sozinha no horario (nao e para buscar o dolar agora)
+    {"nome": "rotina diaria com ferramentas",
+     "falas": ["Todo dia às 8 da manhã me fala o tempo e a cotação do dólar"],
+     "ok": lambda c, r: called(c, "criar_rotina", horario="08", dias="todo", pedido="dolar")
+                        and not called(c, "buscar_web") and not called(c, "tempo")},
+    {"nome": "rotina semanal de lembrete",
+     "falas": ["Toda segunda às 9h me lembra de pagar o aluguel"],
+     "ok": lambda c, r: called(c, "criar_rotina", horario="09", dias="segunda", pedido="aluguel")
+                        and not called(c, "criar_lembrete")},
     {"nome": "volume duas vezes",
      "falas": ["Aumenta o volume", "Aumenta mais um pouco"],
      "ok": lambda c, r: sum(n == "midia" for n, _ in c) >= 2},
