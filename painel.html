@@ -458,7 +458,7 @@ body.onboarding .shell, body.onboarding nav { opacity: 0; visibility: hidden; po
         <!-- =========================== Feed =========================== -->
         <section class="page" id="p-feed">
           <div class="seg two tight" id="feedSeg"><div class="thumb"></div>
-            <button data-v="atividade">Atividade</button><button data-v="pendencias" id="pendBtn">Pendências</button></div>
+            <button data-v="atividade" class="on">Atividade</button><button data-v="pendencias" id="pendBtn">Pendências</button></div>
           <div class="chips" id="chips">
             <button class="chip on" data-k="">Tudo</button><button class="chip" data-k="conversa">Conversas</button>
             <button class="chip" data-k="briefing">Resumos</button><button class="chip" data-k="reuniao">Reuniões</button><button class="chip" data-k="aula">Aulas</button>
@@ -887,6 +887,8 @@ async function tick() {
 
 /* ---------- feed */
 let feedMode = "atividade", feedKind = "", feedKey = "";
+const feedOpen = new Set();  // ids dos itens que voce abriu: continuam abertos quando o feed e refeito
+function toggleOpen(row, id) { const open = row.classList.toggle("open"); open ? feedOpen.add(id) : feedOpen.delete(id); return open; }
 document.querySelectorAll("#feedSeg button").forEach(b => b.onclick = () => { feedMode = b.dataset.v; segTo("feedSeg", feedMode);
   $("chips").style.display = feedMode === "atividade" ? "" : "none"; loadFeed(); });
 document.querySelectorAll("#chips .chip").forEach(c => c.onclick = () => { feedKind = c.dataset.k;
@@ -912,16 +914,16 @@ function actions(ev, pendingView) {
 function evRow(ev, pendingView) {
   const [col, ico] = KIND[ev.kind] || KIND.sistema;
   const row = document.createElement("div");
-  row.className = "ev"; row.style.setProperty("--k", col);
+  row.className = "ev" + (feedOpen.has(ev.id) ? " open" : ""); row.style.setProperty("--k", col);
   let sub = ev.detail || "";
   if (ev.kind === "briefing" && ev.meta) {  // resumo: texto falado + secoes ao abrir
     row.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ico}</svg></span>
       <div><div class="tt">${esc(ev.title)}</div><div class="sub">${esc(ev.meta.spoken || "")}</div>
-      <div class="bsecs" style="display:none">${briefSections(ev.meta)}</div>
+      <div class="bsecs"${feedOpen.has(ev.id) ? "" : ' style="display:none"'}>${briefSections(ev.meta)}</div>
       <div class="act"><button class="mini" data-a="hear">Ouvir</button></div></div><span class="when">${hm(ev.ts)}</span>`;
     row.onclick = e => {
       if (e.target.closest("[data-a=hear]")) { e.stopPropagation(); return api("speak_text", ev.meta.spoken || ""); }
-      row.classList.toggle("open"); row.querySelector(".bsecs").style.display = row.classList.contains("open") ? "" : "none";
+      row.querySelector(".bsecs").style.display = toggleOpen(row, ev.id) ? "" : "none";
     };
     return row;
   }
@@ -941,7 +943,8 @@ function evRow(ev, pendingView) {
       api("resolve", ev.id).then(() => { feedKey = ""; loadFeed(); });
       return;
     }
-    row.classList.toggle("open");
+    if (String(getSelection()).length) return;  // selecionando texto: nao abre/fecha
+    toggleOpen(row, ev.id);
   };
   return row;
 }

@@ -216,6 +216,10 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .entry .top { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
 .entry .q { font-weight: 600; }
 .entry .tx { color: var(--soft); font-size: 13px; line-height: 1.55; margin-top: 6px; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.clamp.open { display: block; }
+.morebtn { border: 0; background: none; padding: 0; margin-top: 4px; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+.morebtn:hover { text-decoration: underline; }
 .entry .src { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .entry .src a { font-size: 11.5px; color: var(--blue); text-decoration: none; padding: 3px 9px; border-radius: 99px; background: rgba(90,169,255,.1); cursor: pointer; }
 .entry .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
@@ -515,6 +519,26 @@ const dayLabel = ts => { const d = new Date(ts * 1000), n = new Date(); if (d.to
   const y = new Date(n); y.setDate(n.getDate() - 1); if (d.toDateString() === y.toDateString()) return "Ontem";
   return d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }); };
 
+/* Paginas que atualizam sozinhas (Mente, Agentes): o que voce abriu continua aberto quando a lista e refeita.
+   longTx: textos longos mostram 4 linhas e "Mostrar tudo". openAttr: <details> que voce abriu. */
+const clampOpen = new Set(), detailsOpen = new Set();
+function longTx(text, key, style = "") {
+  const t = String(text || ""), st = style ? ` style="${style}"` : "";
+  if (t.length <= 320 && t.split("\n").length <= 5) return `<div class="tx"${st}>${esc(t)}</div>`;
+  const open = clampOpen.has(key);
+  return `<div class="tx clamp${open ? " open" : ""}"${st}>${esc(t)}</div><button class="morebtn" data-ck="${esc(key)}" aria-expanded="${open}">${open ? "Mostrar menos" : "Mostrar tudo"}</button>`;
+}
+const openAttr = key => `data-dk="${esc(key)}"${detailsOpen.has(key) ? " open" : ""}`;
+document.addEventListener("click", ev => {
+  const b = ev.target.closest(".morebtn[data-ck]"); if (!b) return;
+  const k = b.dataset.ck, open = !clampOpen.has(k);
+  open ? clampOpen.add(k) : clampOpen.delete(k);
+  b.previousElementSibling.classList.toggle("open", open);
+  b.textContent = open ? "Mostrar menos" : "Mostrar tudo"; b.setAttribute("aria-expanded", open);
+});
+document.addEventListener("toggle", ev => { const d = ev.target;  // toggle nao borbulha: escuta na captura
+  if (d.dataset && d.dataset.dk) d.open ? detailsOpen.add(d.dataset.dk) : detailsOpen.delete(d.dataset.dk); }, true);
+
 /* ---------------------------------------------------------------- navegacao */
 let page = "conversa";
 function go(p) {
@@ -677,8 +701,9 @@ async function loadTasks() {
   const notes = await api("files", "notas") || [];
   const find = n => notes.find(f => f.name.toLowerCase() === n);
   const tf = find("tarefas"), inbox = find("caixa de entrada");
-  $("taskMd").innerHTML = tf ? md((await api("read_file", tf.path)).replace(/^# .*\n/, "")) || '<p class="muted">Vazio.</p>' : '<p class="muted">Nenhuma tarefa anotada ainda.</p>';
-  $("inboxMd").innerHTML = inbox ? md((await api("read_file", inbox.path)).replace(/^# .*\n/, "")) || '<p class="muted">Vazio.</p>' : '<p class="muted">Nenhuma nota ainda. Diga “Donnie, anota…”.</p>';
+  const body = async f => md(String(await api("read_file", f.path) || "").replace(/^# .*\n/, ""));  // sem o titulo; null nao quebra a pagina
+  $("taskMd").innerHTML = (tf && await body(tf)) || '<p class="muted">Nenhuma tarefa anotada ainda. Diga “Donnie, anota uma tarefa…”.</p>';
+  $("inboxMd").innerHTML = (inbox && await body(inbox)) || '<p class="muted">Nenhuma nota ainda. Diga “Donnie, anota…”.</p>';
 }
 
 /* ---------------------------------------------------------------- memoria */
@@ -711,9 +736,11 @@ document.querySelectorAll("#mindTabs .chip").forEach(c => c.onclick = () => {
 const ago = ts => ts ? when(ts) : "nunca";
 const mdel = id => `<button class="btn bad" data-mdel="${id}">Apagar</button>`;
 const origin = q => q.source.startsWith("fundacao") ? "da conversa fundadora" : q.source === "usuario" ? "sugerida por você" : "dele";
-let openDiff = {};
+let openDiff = {}, mindSig = "";
 async function loadMind() {
   const m = await api("mind_info"); if (!m) return;
+  // atualiza a cada 5 s: so refaz a tela se algo mudou (senao apagava a selecao de texto a toa)
+  const sig = JSON.stringify(m); if (sig === mindSig) return; mindSig = sig;
   $("mindOn").checked = !!m.enabled; $("mindTell").checked = !!m.initiative;
   $("mindStatus").innerHTML = m.busy ? `<span class="mbusy"><i></i>Agora: ${esc(m.busy)}</span>`
     : `Última reflexão: <b>${ago(m.last_reflection)}</b> · última pesquisa: <b>${ago(m.last_research)}</b> · ${m.counts.conversa || 0} conversas na memória longa`;
@@ -721,11 +748,11 @@ async function loadMind() {
   $("whoMeta").textContent = m.who_versions ? `${m.who_versions} versão(ões) anterior(es) guardada(s).` : "";
   $("changeList").innerHTML = m.changes.length ? m.changes.map(c => `<div class="entry"><div class="top"><span class="tx" style="margin:0">${esc(c.text)}</span><span class="w">${when(c.ts)}</span></div></div>`).join("")
     : '<div class="muted">Nenhuma ainda.</div>';
-  $("diaryList").innerHTML = m.reflections.length ? m.reflections.map(r => `<div class="entry"><div class="top"><span class="q">${dayLabel(r.ts)}</span><span class="w">${when(r.ts)}</span></div><div class="tx">${esc(r.text)}</div></div>`).join("")
+  $("diaryList").innerHTML = m.reflections.length ? m.reflections.map(r => `<div class="entry"><div class="top"><span class="q">${dayLabel(r.ts)}</span><span class="w">${when(r.ts)}</span></div>${longTx(r.text, "r" + r.ts)}</div>`).join("")
     : '<div class="empty">Ele ainda não refletiu. Deixe o PC parado um tempo ou clique em “Pensar agora”.</div>';
   $("discList").innerHTML = m.discoveries.length ? m.discoveries.map(d => `<div class="entry"><div class="top"><span class="q">${esc(d.meta.pergunta || d.source)}</span><span class="w">${when(d.ts)}</span></div>
     ${d.meta.motivo ? `<div class="muted" style="font-size:12px;margin-top:4px">Por que escolheu: ${esc(d.meta.motivo)}</div>` : ""}
-    <div class="tx">${esc(d.text)}</div><div class="src">${(d.meta.fontes || []).map(f => `<a data-url="${esc(f.url)}">${esc(f.site)} · ${esc(f.title)}</a>`).join("")}</div>
+    ${longTx(d.text, "d" + d.id)}<div class="src">${(d.meta.fontes || []).map(f => `<a data-url="${esc(f.url)}">${esc(f.site)} · ${esc(f.title)}</a>`).join("")}</div>
     <div class="acts">${d.status === "contar" ? '<span class="stat wait">Vai te contar</span>' : ""}${mdel(d.id)}</div></div>`).join("")
     : '<div class="empty">Nenhuma pesquisa ainda.</div>';
   $("discList").querySelectorAll("[data-url]").forEach(a => a.onclick = () => api("open_url", a.dataset.url));
@@ -741,8 +768,8 @@ async function loadMind() {
     pronta: [["ver", "Ver o que mudou", ""], ["aplicar", "Aplicar", "pri"], ["descartar", "Descartar", "bad"]], aplicada: [["desfazer", "Desfazer", "bad"]] };
   $("propList").innerHTML = m.proposals.length ? m.proposals.map(p => { const [lab, cls] = PSTATUS[p.status] || [p.status, ""];
     return `<div class="entry" id="prop${p.id}"><div class="top"><span class="q">${esc(p.meta.problema || "Proposta")}</span><span class="stat ${cls}">${lab}</span></div>
-      <div class="tx">${esc(p.text)}</div>${p.meta.motivo ? `<div class="ask">${esc(p.meta.motivo)}</div>` : ""}
-      ${p.meta.resumo && p.status !== "nova" ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:12.5px">O que o Claude Code disse</summary><div class="tx">${esc(p.meta.resumo)}</div></details>` : ""}
+      ${longTx(p.text, "p" + p.id)}${p.meta.motivo ? `<div class="ask">${esc(p.meta.motivo)}</div>` : ""}
+      ${p.meta.resumo && p.status !== "nova" ? `<details ${openAttr("p" + p.id)} style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:12.5px">O que o Claude Code disse</summary><div class="tx">${esc(p.meta.resumo)}</div></details>` : ""}
       ${p.meta.stat ? `<div class="diff">${esc(p.meta.stat)}</div>` : ""}
       <div class="acts">${(BTN[p.status] || []).map(([a, l, c]) => `<button class="btn ${c}" data-pa="${a}" data-pid="${p.id}">${l}</button>`).join("")}<span class="w" style="margin-left:auto">${when(p.ts)}</span></div>
       <div class="pdiff">${openDiff[p.id] || ""}</div></div>`; }).join("")
@@ -774,16 +801,20 @@ $("qIn").addEventListener("keydown", e => { if (e.key === "Enter") $("qAdd").cli
 setInterval(() => { if (page === "mente") loadMind(); }, 5000);
 
 /* ---------------------------------------------------------------- arquivos (gravacoes / agentes) */
+const NOFILES = {
+  reunioes: "Nenhuma ata ainda. Ligue o modo Reunião no painel; ao encerrar, a ata aparece aqui.",
+  aulas: "Nenhuma aula ainda. Ligue o modo Aula no painel; ao encerrar, o resumo aparece aqui.",
+  agentes: "Nenhum resultado ainda. Peça: “Donnie, pede pro Claude…” e a resposta aparece aqui." };
 async function fileList(kind, listId, viewId) {
   const files = await api("files", kind) || [];
   const list = $(listId);
-  list.innerHTML = files.length ? files.map((f, i) => `<div class="fl" data-i="${i}"><div class="n">${esc(f.name)}</div><div class="w">${when(f.ts)}</div></div>`).join("")
-    : '<div class="empty">Nada ainda.</div>';
+  list.innerHTML = files.length ? files.map((f, i) => `<div class="fl" data-i="${i}" title="${esc(f.name)}"><div class="n">${esc(f.name)}</div><div class="w">${when(f.ts)}</div></div>`).join("")
+    : `<div class="empty">${esc(NOFILES[kind] || "Nada ainda.")}</div>`;
   list.querySelectorAll(".fl").forEach(el => el.onclick = async () => {
     list.querySelectorAll(".fl").forEach(x => x.classList.toggle("on", x === el));
     $(viewId).innerHTML = md(await api("read_file", files[+el.dataset.i].path)) || '<div class="empty">Arquivo vazio.</div>';
   });
-  if (files.length) list.querySelector(".fl").click(); else $(viewId).innerHTML = '<div class="empty">Nada para mostrar.</div>';
+  if (files.length) list.querySelector(".fl").click(); else $(viewId).innerHTML = '<div class="empty">Quando houver um arquivo, ele abre aqui.</div>';
 }
 let recKind = "reunioes";
 document.querySelectorAll("#recTabs .chip").forEach(c => c.onclick = () => {
@@ -801,16 +832,17 @@ async function loadAgents() {
 }
 const CSTATUS = { trabalhando: ["Agente trabalhando…", ""], pronta: ["Pronta para revisar", "wait"], pronta_com_erro: ["Pronta (o agente relatou erro)", "wait"],
   aplicada: ["Aplicada", ""], descartada: ["Descartada", "bad"], desfeita: ["Desfeita", "bad"], sem_mudanca: ["Sem mudanças", "bad"], falhou: ["Falhou", "bad"] };
-let chgDiff = {};
+let chgDiff = {}, chgSig = null;
 async function loadChanges() {
   const list = await api("agent_changes") || [];
+  const sig = JSON.stringify(list); if (sig === chgSig) return; chgSig = sig;  // atualiza a cada 6 s: so refaz se mudou
   const BTN = { pronta: [["ver", "Ver o que mudou", ""], ["aplicar", "Aplicar no projeto", "pri"], ["descartar", "Descartar", "bad"]],
     aplicada: [["ver", "Ver o que mudou", ""], ["desfazer", "Desfazer", "bad"]] };
   BTN.pronta_com_erro = BTN.pronta;
   $("chgList").innerHTML = list.length ? list.map(c => { const [lab, cls] = CSTATUS[c.status] || [c.status, ""];
     return `<div class="entry" id="chg${c.id}"><div class="top"><span class="q">${esc(c.project)} · ${esc(c.agent)}</span><span class="stat ${cls}">${lab}</span></div>
-      <div class="tx">${esc(c.task)}</div>${c.note ? `<div class="ask">${esc(c.note)}</div>` : ""}
-      ${c.summary ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:12.5px">O que o agente disse</summary><div class="tx">${esc(c.summary)}</div></details>` : ""}
+      ${longTx(c.task, "c" + c.id)}${c.note ? `<div class="ask">${esc(c.note)}</div>` : ""}
+      ${c.summary ? `<details ${openAttr("c" + c.id)} style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:12.5px">O que o agente disse</summary><div class="tx">${esc(c.summary)}</div></details>` : ""}
       ${c.stat ? `<div class="diff">${esc(c.stat)}</div>` : ""}
       <div class="acts">${(BTN[c.status] || []).map(([a, l, k]) => `<button class="btn ${k}" data-ca="${a}" data-cid="${c.id}">${l}</button>`).join("")}<span class="w" style="margin-left:auto">${when(c.ts)}</span></div>
       <div class="cdiff">${chgDiff[c.id] || ""}</div></div>`; }).join("")
