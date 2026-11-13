@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Donnie</title>
 <style>
 /* Donnie · Liquid Glass (Apple 2025) com tokens do Vynco Design System 1.0.
@@ -25,7 +26,8 @@ button, select, input { font: inherit; color: inherit; }
 svg { display: block; }
 
 /* ---------------------------------------------------------------- cartao de vidro */
-.stage { position: absolute; right: 40px; bottom: 44px; width: 340px; height: 520px; }
+.stage { position: absolute; left: 50%; margin-left: -170px; bottom: 34px; width: 340px; height: 548px; }
+body.dock-top .stage { top: 22px; bottom: auto; }  /* ilha no alto: o cartao nasce dela, para baixo */
 .shadow { position: absolute; inset: 0; border-radius: var(--r); box-shadow: 0 12px 28px rgba(0,0,0,.32), 0 1px 4px rgba(0,0,0,.18); }
 .glowring { position: absolute; inset: -1.5px; border-radius: calc(var(--r) + 1.5px); opacity: 0; transition: opacity .9s ease;
   background: conic-gradient(from var(--a), var(--s1), var(--s2), var(--pink), var(--s1));
@@ -47,12 +49,20 @@ body.glow .glowring.blur { opacity: .35; }
 .rim2 { position: absolute; inset: 1px; border-radius: calc(var(--r) - 1px); pointer-events: none; z-index: 9;
   box-shadow: inset 0 1px 1px rgba(255,255,255,.18), inset 0 -10px 24px rgba(255,255,255,.035); }
 
-.stage { transform-origin: calc(100% - 20px) calc(100% + 28px); }
-body.opening .stage { animation: grow .46s var(--spring) both; }
-body.closing .stage { animation: shrink .18s cubic-bezier(.4,0,.6,1) both; }
-@keyframes grow { from { transform: translateY(10px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes shrink { to { transform: translateY(6px) scale(.97); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { body.opening .stage, body.closing .stage { animation-duration: .01s; } .glowring, .orb { animation: none; } }
+/* abrir = a pilula da ilha se estica ate virar o cartao (Dynamic Island). --il/--ir: onde a ilha fica
+   sobre o cartao, em %, definido por setDock(). Sem "forwards": no fim o clip some e o brilho volta. */
+:root { --il: 36%; --ir: 36%; }
+body.opening .stage { animation: morphUp .52s var(--spring) backwards; }
+body.dock-top.opening .stage { animation-name: morphDown; }
+body.closing .stage { animation: unmorphUp .2s cubic-bezier(.4,0,.8,.4) forwards; }
+body.dock-top.closing .stage { animation-name: unmorphDown; }
+body.opening .shell, body.opening nav { animation: fadeIn .34s .1s ease-out backwards; }
+@keyframes morphDown { from { clip-path: inset(0 var(--ir) calc(100% - 34px) var(--il) round 17px); transform: translateY(-10px); } }
+@keyframes morphUp { from { clip-path: inset(calc(100% - 34px) var(--ir) 0 var(--il) round 17px); transform: translateY(10px); } }
+@keyframes unmorphDown { to { clip-path: inset(0 var(--ir) calc(100% - 34px) var(--il) round 17px); transform: translateY(-8px); opacity: 0; } }
+@keyframes unmorphUp { to { clip-path: inset(calc(100% - 34px) var(--ir) 0 var(--il) round 17px); transform: translateY(8px); opacity: 0; } }
+@keyframes fadeIn { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { body.opening .stage, body.closing .stage, body.opening .shell, body.opening nav { animation-duration: .01s; animation-delay: 0s; } .glowring, .orb { animation: none; } }
 
 /* ---------------------------------------------------------------- estrutura */
 .shell { position: absolute; inset: 0; display: flex; flex-direction: column; }
@@ -78,6 +88,7 @@ body.closing .stage { animation: shrink .18s cubic-bezier(.4,0,.6,1) both; }
   pointer-events: none; transition: opacity .25s ease, transform .35s var(--spring); }
 .page.on { opacity: 1; transform: none; pointer-events: auto; }
 .page::-webkit-scrollbar { width: 0; }
+.page { -webkit-mask-image: linear-gradient(#000 calc(100% - 84px), transparent calc(100% - 58px)); }
 .page.flex { display: flex; flex-direction: column; }
 .page.flex > * { flex-shrink: 0; }  /* nada e espremido: se faltar altura, a pagina rola */
 .page.flex > .convo { flex: 1 0 80px; }
@@ -102,9 +113,9 @@ nav button.on svg { color: var(--s1); filter: drop-shadow(0 0 5px color-mix(in s
 .badge.show { transform: scale(1); }
 
 /* ---------------------------------------------------------------- controles (Control Center) */
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tile { position: relative; border: 0; border-radius: 22px; background: var(--tile); cursor: pointer; text-align: left;
-  padding: 12px; height: 88px; display: flex; flex-direction: column; justify-content: space-between; color: var(--text);
+  padding: 11px 12px; height: 80px; display: flex; flex-direction: column; justify-content: space-between; color: var(--text);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 .5px rgba(255,255,255,.06);
   transition: transform .3s var(--spring), background .3s ease, color .3s ease; }
 .tile:hover { background: rgba(255,255,255,.15); }
@@ -122,7 +133,7 @@ nav button.on svg { color: var(--s1); filter: drop-shadow(0 0 5px color-mix(in s
 .tile.primary .ic { background: rgba(255,255,255,.22); }
 .tile.primary small { color: rgba(255,255,255,.75); }
 
-.slider { position: relative; height: 44px; border-radius: 22px; background: var(--tile); overflow: hidden; margin-top: 10px; cursor: pointer;
+.slider { position: relative; height: 40px; border-radius: 20px; background: var(--tile); overflow: hidden; margin-top: 8px; cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22); touch-action: none; }
 .slider .fill { position: absolute; inset: 0 auto 0 0; width: 50%; background: rgba(255,255,255,.88); transition: width .18s ease-out; }
 .slider .lbl { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; pointer-events: none;
@@ -141,7 +152,7 @@ nav button.on svg { color: var(--s1); filter: drop-shadow(0 0 5px color-mix(in s
 .seg.four { grid-template-columns: repeat(4, 1fr); } .seg.four .thumb { width: calc((100% - 6px) / 4); }
 .seg.tight { margin-top: 0; }
 
-.convo { margin-top: 10px; border-radius: 22px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.14);
+.convo { margin-top: 8px; -webkit-mask-image: linear-gradient(transparent, #000 26px); border-radius: 22px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.14);
   padding: 10px; flex: 1; min-height: 70px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; justify-content: flex-end; }
 .bubble { max-width: 86%; padding: 7px 11px; border-radius: 17px; font-size: 12.5px; line-height: 1.38; animation: pop .35s var(--spring);
   -webkit-user-select: text; user-select: text; }
@@ -284,11 +295,15 @@ details[open] .chev { transform: rotate(90deg); }
 @keyframes rot { to { transform: rotate(360deg); } }
 
 /* resumo "bom dia" */
-.brief { border-radius: 22px; padding: 12px 14px; margin-top: 10px; background: linear-gradient(150deg, rgba(255,181,71,.16), rgba(140,133,255,.10));
+.brief { border-radius: 20px; padding: 10px 10px 10px 14px; margin-top: 8px; background: linear-gradient(150deg, rgba(255,181,71,.16), rgba(140,133,255,.10));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.2); cursor: pointer; }
 .brief .bt { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12.5px; }
+.brief .bt span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brief .x { width: 24px; height: 24px; border: 0; border-radius: 12px; background: none; color: var(--faint); cursor: pointer; display: grid; place-items: center; }
+.brief .x:hover { background: rgba(255,255,255,.12); color: var(--text); }
+.brief .bt .x svg { width: 12px; height: 12px; color: inherit; }
 .brief .bt svg { width: 16px; height: 16px; color: var(--amber); }
-.brief .bx { color: var(--soft); font-size: 12.5px; line-height: 1.45; margin-top: 6px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.brief .bx { color: var(--soft); font-size: 12.5px; line-height: 1.45; margin-top: 4px; padding-right: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .brief .bb { display: flex; gap: 6px; margin-top: 8px; }
 .bsec { margin-top: 10px; }
 .bsec h4 { font-size: 11.5px; font-weight: 600; color: var(--soft); margin-bottom: 4px; }
@@ -421,9 +436,10 @@ body.onboarding .shell, body.onboarding nav { opacity: 0; visibility: hidden; po
           <div class="seg" id="lenSeg" aria-label="Tamanho da resposta"><div class="thumb"></div>
             <button data-v="curta">Curtas</button><button data-v="media">Médias</button><button data-v="longa">Longas</button></div>
           <div class="brief" id="briefCard" style="display:none">
-            <div class="bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span id="briefTitle">Seu resumo</span></div>
+            <div class="bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span id="briefTitle">Seu resumo</span>
+              <button class="mini" id="briefHear">Ouvir</button><button class="mini" id="briefAll">Ver tudo</button>
+              <button class="x" id="briefX" title="Esconder até o próximo resumo" aria-label="Esconder o resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
             <div class="bx" id="briefText"></div>
-            <div class="bb"><button class="mini" id="briefHear">Ouvir</button><button class="mini" id="briefAll">Ver tudo</button></div>
           </div>
           <div class="convo" id="chat"><div class="empty">Sua conversa aparece aqui.</div></div>
           <div class="foot">
@@ -713,10 +729,20 @@ function buildLensMap() {
   const fe = $("lensMap"); fe.setAttribute("href", c.toDataURL()); fe.setAttribute("width", w); fe.setAttribute("height", h);
 }
 window.setBackdrop = url => {
-  const bd = $("bd"), st = $("stage").getBoundingClientRect();
+  const bd = $("bd"), s = $("stage"), st = { left: s.offsetLeft, top: s.offsetTop };  // sem a transformacao da animacao
   bd.style.backgroundImage = `url(${url})`;
   bd.style.backgroundSize = `${innerWidth}px ${innerHeight}px`;
   bd.style.backgroundPosition = `${-(st.left - PAD)}px ${-(st.top - PAD)}px`;
+};
+/* encaixe na ilha: o Python diz onde a ilha esta (topo/baixo, esquerda/centro/direita) e pergunta
+   onde o cartao ficou na janela, em pixels reais (nada de adivinhar margens e escala) */
+window.setDock = (top, align) => {
+  document.body.classList.toggle("dock-top", !!top);
+  const side = { esquerda: ["0%", "73%"], direita: ["73%", "0%"] }[align] || ["36.5%", "36.5%"];
+  document.documentElement.style.setProperty("--il", side[0]);
+  document.documentElement.style.setProperty("--ir", side[1]);
+  const s = $("stage"), k = devicePixelRatio || 1;
+  return [s.offsetLeft * k, s.offsetTop * k, s.offsetWidth * k, s.offsetHeight * k];
 };
 window.openAnim = () => { document.body.classList.remove("closing", "opening"); void document.body.offsetWidth; document.body.classList.add("opening"); refreshPage(); };
 window.closeAnim = () => { document.body.classList.remove("opening"); document.body.classList.add("closing"); };
@@ -1085,13 +1111,15 @@ async function loadBriefCard() {
   const b = await api("latest_briefing");
   const card = $("briefCard");
   const today = b && b.ts && new Date(b.ts * 1000).toDateString() === new Date().toDateString();
-  if (!today) { card.style.display = "none"; return; }
+  let hidden = ""; try { hidden = localStorage.getItem("briefHidden") || ""; } catch (e) {}
+  if (!today || String(b.id) === hidden) { card.style.display = "none"; return; }
   card.style.display = "";
   if (b.id === briefId) return; briefId = b.id;
-  $("briefTitle").textContent = b.title.split(":")[0] + ": seu resumo";
+  $("briefTitle").textContent = b.title.split(":")[0] || "Seu resumo";
   $("briefText").textContent = (b.meta && b.meta.spoken) || "";
   $("briefHear").onclick = e => { e.stopPropagation(); api("speak_text", (b.meta && b.meta.spoken) || ""); };
   $("briefAll").onclick = e => { e.stopPropagation(); go("p-feed"); document.querySelector('#chips .chip[data-k="briefing"]').click(); };
+  $("briefX").onclick = e => { e.stopPropagation(); try { localStorage.setItem("briefHidden", String(b.id)); } catch (_) {} card.style.display = "none"; };
   card.onclick = () => $("briefAll").click();
 }
 setInterval(() => { if (page === "p-agora") loadBriefCard(); }, 4000);

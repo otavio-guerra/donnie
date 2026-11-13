@@ -152,12 +152,20 @@ select option { background: #151a30; }
 
 /* ---------------------------------------------------------------- listas */
 .feed { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; max-width: 900px; }
-.fi { display: flex; gap: 14px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); }
+.fi { display: flex; gap: 14px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); transition: background .2s, border-color .2s; }
+.fi.long { cursor: pointer; }
+.fi.long:hover { background: var(--panel2); }
+.fi.pend { border-color: color-mix(in srgb, var(--amber) 35%, transparent); background: color-mix(in srgb, var(--amber) 6%, var(--panel)); }
+.fday { font-size: 11.5px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; padding: 12px 4px 2px; }
+.fday:first-child { padding-top: 0; }
+.fi .more { color: var(--accent); font-size: 12px; font-weight: 600; margin-top: 4px; }
 .fi .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--panel2); }
 .fi .ic svg { width: 16px; height: 16px; }
 .fi .b { flex: 1; min-width: 0; }
 .fi .t { font-weight: 500; }
-.fi .d { color: var(--soft); font-size: 12.5px; margin-top: 2px; white-space: pre-wrap; word-wrap: break-word; -webkit-user-select: text; user-select: text; max-height: 120px; overflow: hidden; }
+.fi .d { color: var(--soft); font-size: 12.5px; margin-top: 2px; white-space: pre-wrap; word-wrap: break-word; -webkit-user-select: text; user-select: text;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.fi.open .d { -webkit-line-clamp: unset; display: block; }
 .fi .w { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
 .split { display: grid; grid-template-columns: 300px 1fr; gap: 14px; margin-top: 18px; height: calc(100% - 90px); min-height: 380px; }
 .flist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
@@ -608,15 +616,37 @@ $("micBtn").onclick = () => api("listen_now");
 /* ---------------------------------------------------------------- atividade */
 const ICON = { conversa: "chat", acao: "ok", erro: "err", tarefa: "task", modo: "rec", sistema: "sys", agente: "bot", mente: "spark" };
 let feedKind = "";
+const feedOpen = new Set();  // itens longos que voce abriu
 document.querySelectorAll("#feedFilters .chip").forEach(c => c.onclick = () => {
   feedKind = c.dataset.k; document.querySelectorAll("#feedFilters .chip").forEach(x => x.classList.toggle("on", x === c)); loadFeed(); });
 async function loadFeed() {
   const items = await api("feed", feedKind, 150) || [];
   items.sort((a, b) => (b.pending && !b.resolved_at) - (a.pending && !a.resolved_at) || b.ts - a.ts);
-  $("feedList").innerHTML = items.length ? items.map(e => `<div class="fi"><div class="ic" style="color:${e.kind === "erro" ? "var(--red)" : e.pending && !e.resolved_at ? "var(--amber)" : "var(--soft)"}"><svg><use href="#i-${ICON[e.kind] || "sys"}"/></svg></div>
-    <div class="b"><div class="t">${esc(e.title)}</div>${e.detail ? `<div class="d">${esc(e.detail)}</div>` : ""}</div><div class="w">${when(e.ts)}</div></div>`).join("")
-    : '<div class="empty">Nada por aqui ainda.</div>';
+  // pendencias primeiro; o resto agrupado por dia. Textos longos mostram 3 linhas e abrem no clique
+  // (o que voce abriu continua aberto quando a lista atualiza sozinha)
+  const day = ts => { const d = new Date(ts * 1000), n = new Date(), y = new Date(n - 864e5);
+    return d.toDateString() === n.toDateString() ? "Hoje" : d.toDateString() === y.toDateString() ? "Ontem"
+      : d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); };
+  let last = null;
+  const html = items.map(e => {
+    const pend = e.pending && !e.resolved_at, key = `${e.ts}|${e.title}`, long = (e.detail || "").length > 260;
+    const head = pend ? (last === "pend" ? "" : "Esperando você") : (day(e.ts) === last ? "" : day(e.ts));
+    last = pend ? "pend" : day(e.ts);
+    return (head ? `<div class="fday">${esc(head)}</div>` : "") +
+      `<div class="fi${pend ? " pend" : ""}${long ? " long" : ""}${feedOpen.has(key) ? " open" : ""}" data-key="${esc(key)}"><div class="ic" style="color:${e.kind === "erro" ? "var(--red)" : pend ? "var(--amber)" : "var(--soft)"}"><svg><use href="#i-${ICON[e.kind] || "sys"}"/></svg></div>
+    <div class="b"><div class="t">${esc(e.title)}</div>${e.detail ? `<div class="d">${esc(e.detail)}</div>` : ""}${long ? `<div class="more">${feedOpen.has(key) ? "Mostrar menos" : "Mostrar tudo"}</div>` : ""}</div><div class="w">${when(e.ts)}</div></div>`;
+  }).join("");
+  $("feedList").innerHTML = html || '<div class="empty">Nada por aqui ainda.</div>';
 }
+
+$("feedList").addEventListener("click", ev => {
+  const fi = ev.target.closest(".fi.long");
+  if (!fi || String(getSelection()).length) return;  // selecionando texto: nao abre/fecha
+  const k = fi.dataset.key, open = !feedOpen.has(k);
+  open ? feedOpen.add(k) : feedOpen.delete(k);
+  fi.classList.toggle("open", open);
+  fi.querySelector(".more").textContent = open ? "Mostrar menos" : "Mostrar tudo";
+});
 
 /* ---------------------------------------------------------------- markdown simples */
 function md(text) {

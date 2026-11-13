@@ -35,9 +35,8 @@ import hud_luz  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-CARD_W, CARD_H = 340, 520
-PANEL_W, PANEL_H = 420, 604  # janela (o cartao + margem para sombra e brilho)
-CARD_RIGHT, CARD_BOTTOM = 40, 44  # px CSS entre o cartao e a borda da janela (igual ao CSS)
+PANEL_W, PANEL_H = 420, 660  # janela pedida (cartao 340x548 + margem para sombra e brilho); o Windows
+# desconta a borda, entao a posicao do cartao e perguntada a pagina (setDock) em vez de calculada
 DOCK_GAP = 8  # px entre o cartao e a ilha
 VISIBLE = os.environ.get("JARVIS_HUD_VISIBLE") == "1"
 
@@ -147,20 +146,25 @@ class App:
         except Exception:
             jv.log.exception("janela do painel")
 
-    def _place_panel(self) -> None:
-        """Cartao colado na ilha: borda direita alinhada e logo acima (ou abaixo)."""
-        wl, wt, wr, wb = hud_luz.work_area()
+    def _card_in_window(self) -> tuple[int, int, int, int]:
+        """Onde o cartao esta dentro da janela (px reais). A pagina se arruma para o canto da ilha
+        (cresce para baixo no topo, para cima embaixo) e responde a posicao exata."""
+        align, top = self.luz.halign, self.luz.top
         try:
-            l, t, r, b = self._rect()
-            pw, ph = r - l, b - t
+            r = self.panel.evaluate_js(f"setDock({'true' if top else 'false'}, {align!r})")
+            if r and len(r) == 4:
+                return tuple(int(round(v)) for v in r)
         except Exception:
-            pw, ph = PANEL_W, PANEL_H
+            jv.log.exception("encaixe do painel")
+        sc = self._scale  # reserva: valores do CSS
+        return int(40 * sc), int((22 if top else 78) * sc), int(340 * sc), int(548 * sc)
+
+    def _place_panel(self) -> None:
+        """Cartao colado na ilha: alinhado a ela e logo abaixo (ilha no topo) ou acima (ilha embaixo)."""
+        wl, wt, wr, wb = hud_luz.work_area()
         sc = self._scale
         il, it, ir, ib = self.luz.island_rect()
-        mr, mb = int(CARD_RIGHT * sc), int(CARD_BOTTOM * sc)
-        cw, ch = int(CARD_W * sc), int(CARD_H * sc)
-        card_dx = pw - mr - cw  # onde o cartao comeca dentro da janela do painel
-        card_dy = ph - mb - ch
+        card_dx, card_dy, cw, ch = self._card_in_window()
         align = self.luz.halign  # o cartao se alinha a ilha: pela esquerda, pelo centro ou pela direita
         card_x = il if align == "esquerda" else ir - cw if align == "direita" else (il + ir) // 2 - cw // 2
         if self.luz.top:  # ilha no alto: o cartao desce logo abaixo dela
