@@ -63,7 +63,7 @@ CLAIM_RE = re.compile(r"\b(abri|abrindo|fechei|fechando|enviei|enviada|enviado|m
                       r"lembrar|avisar|agendar|anotar|criar|marcar|pedir|passar|aumentar|diminuir|tocar|colocar))\b")
 # cada tipo de afirmacao exige a ferramenta certa: "abri o Spotify" so vale se 'abrir' rodou nesta vez
 CLAIM_TOOL = [
-    (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela", "ler_whatsapp", "ler_tela")),
+    (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela", "ler_whatsapp", "ler_tela", "arquivos")),
     (re.compile(r"\b(fechei|fechad[oa]|fechando)\b"), ("fechar_app", "janela")),
     (re.compile(r"\b(lembrete (criado|agendado|marcado)|vou te lembrar|vou te avisar)\b"), ("criar_lembrete",)),
     (re.compile(r"\b(anotei|anotad[oa])\b"), ("anotar",)),
@@ -96,6 +96,10 @@ TOOL_HINTS = [
                               rf"{CONV_UNITS}\b|\bquant[oa]s? (reais|dolares|euros|libras|ienes|bitcoins?)\b.*\d")),
     ("ler_tela", re.compile(r"\b(minha tela|na tela|aberto aqui|essa janela|nessa janela|nessa pagina|nessa aba|"
                             r"o que (ta|esta) aberto|o que (ta|esta) escrito)\b")),
+    # arquivo do PC: "abre aquele PDF que baixei hoje", "qual o ultimo arquivo que baixei?"
+    ("arquivos", re.compile(r"\b(pdfs?|planilhas?|arquivos?|boletos?|comprovantes?|curriculos?|que (eu )?(baixei|salvei)|"
+                            r"ultimo download|meus downloads|pasta (de |dos? |das? |minha |meus |minhas )?(downloads?|"
+                            r"documentos|imagens|fotos|videos|musicas|area de trabalho))\b")),
     ("midia", re.compile(r"\b(volume|musica|proxima musica|pausa a)\b")),
     ("criar_lembrete", re.compile(r"\b(me lembr\w*|me avis\w*|lembrete|timer|alarme)\b")),
     # depois do lembrete: "me lembra da reuniao" e lembrete; "tenho reuniao amanha?" e leitura da agenda
@@ -105,7 +109,7 @@ TOOL_HINTS = [
                           r"como (ta|esta|vai ser) (o meu dia|meu dia|minha semana|a minha semana))\b")),
 ]
 # ferramentas so de leitura que o proprio Donnie chama se o modelo insistir em nao chamar
-FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "buscar_web", "ler_tela", "agenda"}
+FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "buscar_web", "ler_tela", "agenda", "arquivos"}
 
 
 def force_args(name: str, text: str) -> dict:
@@ -122,6 +126,8 @@ def force_args(name: str, text: str) -> dict:
         return args
     if name == "agenda":  # o acoes.agenda_range entende a frase inteira ("tenho reuniao na sexta?")
         return {"quando": text}
+    if name == "arquivos":  # o arquivos.entender tira tipo, data e nome da frase inteira (nunca abre programa)
+        return {"busca": text, "abrir": bool(re.search(r"\babr(e|a|ir)\b", normalize(text)))}
     return {}
 # argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade ou um contato)
 GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino",), "delegar": ("projeto",), "fechar_app": ("nome",),

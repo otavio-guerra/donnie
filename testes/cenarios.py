@@ -68,10 +68,27 @@ def buscar_web(p):
     return "RESULTADOS DA INTERNET: [1] RTX 4070 Super menor preco (zoom.com.br) R$ 3.254,40"
 
 
+def arquivos(a):  # mesmo formato do acoes._do_arquivos
+    if a.get("abrir") is True or str(a.get("abrir")).lower() == "true" or "abr" in norm(a.get("busca")):
+        return ("Abri Boleto_Luz_Novembro.pdf (Downloads, hoje 15:12). Diga ao usuario o nome do arquivo que abriu.")
+    return ("ARQUIVOS ACHADOS (recente), o mais provavel primeiro:\n- Boleto_Luz_Novembro.pdf (Downloads, hoje 15:12)"
+            "\n- gastos 2026.xlsx (Downloads, ontem 10:03)\nDiga ao usuario o nome do primeiro (e onde esta) e pergunte"
+            " se quer abrir.")
+
+
+def abrir(a):  # o abrir de verdade manda pedido com cara de arquivo para o arquivos (acoes.FILE_REQ_RE)
+    import acoes
+
+    if not a.get("url") and acoes.FILE_REQ_RE.search(norm(a.get("alvo"))):
+        return arquivos({"busca": a.get("alvo"), "abrir": True})
+    return f"Abri {a.get('url') or a.get('alvo')}."
+
+
 REPLIES = {
     "tempo": tempo,
     "criar_lembrete": lembrete,
-    "abrir": lambda a: f"Abri {a.get('url') or a.get('alvo')}.",
+    "abrir": abrir,
+    "arquivos": arquivos,
     "whatsapp": lambda a: (f"ENVIADA: mensagem para {a.get('destino')}." if a.get("mensagem")
                            else f"Abri a conversa {a.get('destino')}."),
     "midia": lambda a: "Feito.",
@@ -190,6 +207,13 @@ SCENARIOS = [
     {"nome": "agenda da semana",
      "falas": ["Como tá a minha semana?"],
      "ok": lambda c, r: called(c, "agenda", quando="semana") and "ingles" in norm(r[-1])},
+    {"nome": "abrir o pdf que baixou hoje",
+     "falas": ["Abre aquele PDF que eu baixei hoje"],
+     "ok": lambda c, r: (called(c, "arquivos") or called(c, "abrir", alvo="pdf")) and "boleto" in norm(r[-1])
+                        and not called(c, "pesquisar")},
+    {"nome": "ultimo arquivo baixado sem abrir",
+     "falas": ["Qual foi o último arquivo que eu baixei?"],
+     "ok": lambda c, r: called(c, "arquivos") and "boleto" in norm(r[-1]) and not called(c, "buscar_web")},
     {"nome": "volume duas vezes",
      "falas": ["Aumenta o volume", "Aumenta mais um pouco"],
      "ok": lambda c, r: sum(n == "midia" for n, _ in c) >= 2},

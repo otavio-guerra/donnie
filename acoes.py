@@ -139,6 +139,18 @@ TOOLS = [
             "'hoje', 'amanha', 'depois de amanha', 'semana', 'proxima semana', um dia da semana ('sexta') ou uma"
             " data ('20/11'), como o usuario falou. Vazio = hoje.")}}}}},
     {"type": "function", "function": {
+        "name": "arquivos", "description": ("Acha arquivos do usuario no PC (Downloads, Documentos, Area de Trabalho,"
+                                            " Imagens, abertos recentemente) pelo nome, tipo e data e abre se ele pedir."
+                                            " Use para 'abre aquele PDF que baixei hoje', 'qual o ultimo arquivo que"
+                                            " baixei?', 'acha a planilha de gastos', 'abre a pasta Downloads'."),
+        "parameters": {"type": "object", "properties": {
+            "busca": {"type": "string", "description": ("o que o usuario falou do arquivo, com as palavras dele (ex.:"
+                                                        " 'pdf que baixei hoje', 'planilha de gastos'); vazio = o mais recente")},
+            "tipo": {"type": "string", "enum": ["pdf", "imagem", "video", "audio", "planilha", "documento",
+                                                 "apresentacao", "compactado", "instalador", "pasta", "qualquer"]},
+            "quando": {"type": "string", "description": "'hoje', 'ontem', 'semana' ou 'mes' se ele disser; vazio = qualquer data"},
+            "abrir": {"type": "boolean", "description": "true se ele pediu para abrir; false para so dizer quais sao"}}}}},
+    {"type": "function", "function": {
         "name": "energia", "description": "Bloqueia a tela, suspende, reinicia ou desliga o PC.",
         "parameters": {"type": "object", "properties": {
             "acao": {"type": "string", "enum": ["bloquear", "suspender", "reiniciar", "desligar"]}},
@@ -156,8 +168,8 @@ TOOLS = [
 CATEGORY = {"criar_lembrete": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
             "anotar": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
-            "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_tela": "ler", "agenda": "ler", "energia": "energia", "whatsapp": "abrir"}
-CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas e tarefas", "abrir": "Abrir apps, sites e projetos",
+            "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
+CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas e tarefas", "abrir": "Abrir apps, sites, projetos e arquivos",
                   "fechar": "Fechar programas", "midia": "Música, vídeo e volume", "janela": "Mexer nas janelas",
                   "ler": "Ler (copiado, tempo, agenda, internet, WhatsApp e janelas)", "pesquisar": "Pesquisar na internet",
                   "mensagem": "Mandar mensagens no WhatsApp",
@@ -192,6 +204,11 @@ SITES = {"youtube": "https://www.youtube.com", "gmail": "https://mail.google.com
          "instagram": "https://www.instagram.com", "spotify": "https://open.spotify.com",
          "twitch": "https://www.twitch.tv", "kick": "https://kick.com", "x": "https://x.com", "twitter": "https://x.com"}
 AGENT_NAME = {"claude": "Claude Code", "codex": "Codex"}
+# "abrir" com cara de arquivo do PC (o modelo as vezes manda para abrir em vez de arquivos)
+FILE_REQ_RE = re.compile(r"\b(pdfs?|arquivos?|planilhas?|boletos?|comprovantes?|curriculos?|que (eu )?(baixei|salvei|recebi)"
+                         r"|baixad[oa]s?|downloads?|pasta (de |dos? |das? |minha |meus |minhas )?(downloads?|documentos|"
+                         r"imagens|fotos|videos|musicas|area de trabalho))\b|\.(pdf|docx?|xlsx?|pptx?|txt|csv|zip|rar|png|"
+                         r"jpe?g|mp4|mp3)$")
 APP_ALIASES = {"vs code": "visual studio code", "vscode": "visual studio code", "code": "visual studio code",
                "word": "word", "excel": "excel", "powerpoint": "powerpoint", "explorador": "explorador de arquivos",
                "calculadora": "calculadora", "bloco de notas": "bloco de notas", "terminal": "terminal",
@@ -350,6 +367,8 @@ class Actions:
             return f"pedir para o {AGENT_NAME.get(args.get('agente'), 'agente')} {_task(args.get('tarefa', 'fazer a tarefa'))}{proj}"
         if name == "abrir":
             return f"abrir {args.get('alvo', '')}"
+        if name == "arquivos":
+            return f"{'abrir' if args.get('abrir') else 'procurar'} o arquivo {args.get('busca') or args.get('tipo') or ''}".strip()
         if name == "pesquisar":
             return f"pesquisar {args.get('consulta', '')}"
         if name == "anotar":
@@ -688,6 +707,8 @@ class Actions:
         browser = self._browser_key(navegador) if navegador else None
         if not browser and (url or re.search(r"(?i)\b(live|canal|stream)\b", alvo)):
             browser = self._browser_key(alvo)
+        if not url and tipo != "site" and FILE_REQ_RE.search(_norm(alvo)):
+            return self._do_arquivos(busca=alvo, abrir=True)  # "abre o pdf que baixei hoje" e arquivo, nao app
         if not url:  # "live do fubgun" sem endereco: Twitch (ou YouTube, se ele disser)
             m = re.search(r"(?i)\b(?:live|canal|stream|twitch)\s+(?:d[oae]s?\s+)?@?([\w.-]+)", alvo)
             if m and _norm(m.group(1)) not in ("youtube", "twitch", "kick"):
@@ -1081,6 +1102,43 @@ class Actions:
         return (f"{head}. {n} compromisso{'s' if n > 1 else ''}:\n" + "\n".join(lines)
                 + ("\n(" + "; ".join(errors) + ")" if errors else "")
                 + "\nDiga ao usuario os compromissos com os horarios, curto, sem inventar nenhum.")
+
+    # ------------------------------------------------ arquivos do PC
+    def _do_arquivos(self, busca: str = "", tipo: str = "", quando: str = "", abrir: bool = False) -> str:
+        import arquivos
+
+        tipo = "" if tipo == "qualquer" else _norm(str(tipo or ""))
+        abrir = abrir is True or _norm(str(abrir)) in ("true", "sim", "1") or bool(re.search(r"\babr(e|a|ir)\b", _norm(busca)))
+        e = arquivos.entender(busca)
+        named_folder = tipo == "pasta" or re.search(r"\b(pasta|downloads?|area de trabalho|desktop)\b", _norm(busca))
+        if named_folder and not (e["palavras"] or e["tipo"] or e["quando"] or tipo in arquivos.TIPOS):
+            label = e["pasta"] or "Downloads"  # "abre a pasta Downloads"
+            path = next((p for lb, p in arquivos.pastas() if lb == label), None)
+            if not path:
+                return f"NAO ACHEI a pasta {label} neste PC."
+            if abrir or tipo == "pasta":
+                os.startfile(str(path))
+                self.a.events.add("acao", f"Abri a pasta {label}", str(path))
+                return f"Abri a pasta {label}."
+        found = arquivos.buscar(busca, "" if tipo == "pasta" else tipo, quando)
+        what = " ".join(x for x in (tipo if tipo in arquivos.TIPOS else e["tipo"], quando or e["quando"],
+                                     " ".join(e["palavras"])) if x) or "recente"
+        if not found:
+            return (f"NAO ACHEI nenhum arquivo ({what}) em Downloads, Documentos, Area de Trabalho, Imagens, Videos,"
+                    " Musicas nem nos recentes. Diga isso ao usuario e pergunte o nome do arquivo ou quando ele salvou.")
+        lines = [f"- {f['nome']} ({f['pasta']}, {arquivos.quando_falado(f['data'])})" for f in found[:5]]
+        if not abrir:
+            return (f"ARQUIVOS ACHADOS ({what}), o mais provavel primeiro:\n" + "\n".join(lines)
+                    + "\nDiga ao usuario o nome do primeiro (e onde esta) e pergunte se quer abrir.")
+        top = found[0]
+        if arquivos.perigoso(top["nome"]):
+            return (f"ACHEI {top['nome']} ({top['pasta']}), mas e um programa ou instalador: por seguranca nao abro"
+                    " isso sozinho. Diga ao usuario onde ele esta para ele abrir se confiar no arquivo.")
+        os.startfile(top["caminho"])
+        self.a.events.add("acao", f"Abri o arquivo {top['nome']}", top["caminho"], meta={"path": top["caminho"]})
+        others = ("\nOutros parecidos (se ele disser que nao era esse):\n" + "\n".join(lines[1:])) if len(lines) > 1 else ""
+        return (f"Abri {top['nome']} ({top['pasta']}, {arquivos.quando_falado(top['data'])}). Diga ao usuario o nome"
+                f" do arquivo que abriu.{others}")
 
     def _do_energia(self, acao: str) -> str:
         cmds = {"bloquear": ["rundll32.exe", "user32.dll,LockWorkStation"],
