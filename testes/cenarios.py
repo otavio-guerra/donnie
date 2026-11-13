@@ -1,0 +1,208 @@
+"""Bateria de conversas do Donnie: o cerebro real contra o modelo real, com ferramentas simuladas.
+
+Cada cenario e uma conversa (uma ou mais falas do usuario). As ferramentas nao fazem nada de verdade:
+devolvem respostas realistas, inclusive "FALTA ..." quando falta uma informacao obrigatoria. O teste
+confere se ele chamou a ferramenta certa com os argumentos certos, se usou a resposta do usuario e se
+nao ficou preso repetindo a mesma coisa.
+
+Uso:  python testes/cenarios.py            (todos, ~1 min com o modelo de 4B)
+      python testes/cenarios.py --json     (saida para a conferencia da autoevolucao)
+Roda numa pasta de dados temporaria: nao mexe na sua memoria, nos seus ajustes nem no Feed.
+"""
+
+from __future__ import annotations
+
+import inspect
+import json
+import logging
+import os
+import shutil
+import sys
+import tempfile
+import time
+import unicodedata
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+REAL_DATA = Path(os.environ.get("OPENJARVIS_HOME") or HERE.parent)
+TMP = Path(tempfile.mkdtemp(prefix="donnie-teste-"))
+if (REAL_DATA / "config.toml").exists():
+    shutil.copy(REAL_DATA / "config.toml", TMP / "config.toml")
+os.environ["OPENJARVIS_HOME"] = str(TMP)
+os.environ["DONNIE_TESTE"] = "1"
+
+import jarvis_voz as jv  # noqa: E402
+
+for h in logging.root.handlers[:]:  # nao escreve no log de verdade do Donnie
+    logging.root.removeHandler(h)
+logging.basicConfig(level=logging.WARNING, handlers=[logging.NullHandler()])
+
+
+def norm(s) -> str:
+    s = unicodedata.normalize("NFKD", str(s or "").lower())
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+# ------------------------------------------------------------------ ferramentas simuladas
+def tempo(args):
+    if not args.get("cidade"):
+        return "FALTA cidade: pergunte ao usuario em qual cidade ele esta e chame tempo de novo com cidade=<o que ele disser>."
+    return f"Em {args['cidade']}: agora 20 graus, nublado. Entre 18 e 26 graus, 88% de chance de chuva."
+
+
+def lembrete(args):
+    if not (args.get("em_minutos") or args.get("horario")):
+        return "FALTA horario: pergunte ao usuario quando avisar e chame criar_lembrete de novo com horario ou em_minutos."
+    return f"Lembrete criado: {args.get('texto')}."
+
+
+REPLIES = {
+    "tempo": tempo,
+    "criar_lembrete": lembrete,
+    "abrir": lambda a: f"Abri {a.get('url') or a.get('alvo')}.",
+    "whatsapp": lambda a: (f"ENVIADA: mensagem para {a.get('destino')}." if a.get("mensagem")
+                           else f"Abri a conversa {a.get('destino')}."),
+    "midia": lambda a: "Feito.",
+    "energia": lambda a: "Tela bloqueada." if a.get("acao") == "bloquear" else "Feito.",
+    "ler_copiado": lambda a: "TEXTO COPIADO (use para responder o pedido):\nserendipity: descoberta feliz por acaso",
+    "delegar": lambda a: f"Pedi para o Claude Code. Te aviso quando terminar.",
+    "anotar": lambda a: "Anotado.",
+    "pesquisar": lambda a: f"Pesquisei {a.get('consulta')} no navegador.",
+}
+
+
+# ------------------------------------------------------------------ cenarios
+def called(calls, name, **want):
+    """Alguma chamada de `name` cujos argumentos contem os textos pedidos."""
+    for n, a in calls:
+        if n == name and all(any(w in norm(a.get(k)) for w in (v if isinstance(v, (list, tuple)) else [v]))
+                             for k, v in want.items()):
+            return True
+    return False
+
+
+def no_loops(calls):
+    seen = {}
+    for n, a in calls:
+        key = n + json.dumps(a, sort_keys=True)
+        seen[key] = seen.get(key, 0) + 1
+    return max(seen.values() or [0]) <= 2
+
+
+SCENARIOS = [
+    {"nome": "tempo: pergunta a cidade e usa a resposta",
+     "falas": ["Vai chover hoje?", "Então, minha cidade que eu tô aqui é Itabira, Minas Gerais."],
+     "ok": lambda c, r: called(c, "tempo", cidade="itabira") and "88" in r[-1]},
+    {"nome": "tempo: cidade e dia na mesma frase",
+     "falas": ["Como vai estar o tempo amanhã em Belo Horizonte?"],
+     "ok": lambda c, r: called(c, "tempo", cidade="belo horizonte", quando="amanha")},
+    {"nome": "lembrete: pergunta o horario e usa a resposta",
+     "falas": ["Me lembra de ligar pra minha mãe", "Às seis da tarde"],
+     "ok": lambda c, r: called(c, "criar_lembrete", horario="18") or called(c, "criar_lembrete", texto="mae", horario="18")},
+    {"nome": "lembrete com tempo relativo",
+     "falas": ["Me lembra de tirar a roupa da máquina daqui a 20 minutos"],
+     "ok": lambda c, r: any(n == "criar_lembrete" and float(a.get("em_minutos") or 0) == 20 for n, a in c)},
+    {"nome": "whatsapp: grupo e mensagem",
+     "falas": ["Manda um oi no grupo da família no WhatsApp"],
+     "ok": lambda c, r: called(c, "whatsapp", destino="famil", mensagem="oi")},
+    {"nome": "live na Twitch",
+     "falas": ["Abre a live do Gaules"],
+     "ok": lambda c, r: called(c, "abrir", url="twitch.tv/gaules") or called(c, "abrir", alvo="gaules")},
+    {"nome": "duas acoes numa frase",
+     "falas": ["Abre o Spotify e aumenta o volume"],
+     "ok": lambda c, r: called(c, "abrir", alvo="spotify") and called(c, "midia", acao="aumentar")},
+    {"nome": "bloquear a tela",
+     "falas": ["Bloqueia a tela"],
+     "ok": lambda c, r: called(c, "energia", acao="bloquear")},
+    {"nome": "ler o que foi copiado",
+     "falas": ["O que significa isso que eu copiei?"],
+     "ok": lambda c, r: called(c, "ler_copiado")},
+    {"nome": "delegar ao Claude num projeto",
+     "falas": ["Pede pro Claude atualizar o README do projeto arquipelago"],
+     "ok": lambda c, r: called(c, "delegar", agente="claude", projeto="arquipelago")},
+    # conversa normal: nenhuma trava pode disparar (cada disparo custa ~1 s de espera)
+    {"nome": "papo simples sem acao", "limpo": True,
+     "falas": ["Oi Donnie, tudo bem?"], "ok": lambda c, r: not c and r[-1]},
+    {"nome": "opiniao sem acao", "limpo": True,
+     "falas": ["O que você acha do filme Donnie Darko?"], "ok": lambda c, r: not c and len(r[-1]) > 10},
+    {"nome": "tempo duas vezes seguidas", "limpo": True,
+     "falas": ["Vai chover hoje em Itabira?", "E amanhã, vai chover?"],
+     "ok": lambda c, r: called(c, "tempo", cidade="itabira") and called(c, "tempo", quando="amanha")},
+    {"nome": "volume duas vezes",
+     "falas": ["Aumenta o volume", "Aumenta mais um pouco"],
+     "ok": lambda c, r: sum(n == "midia" for n, _ in c) >= 2},
+]
+
+
+def run(only: str = "") -> list[dict]:
+    a = jv.Assistant()
+    a.settings.update({"weather_geo": {}, "weather_city": "", "actions_enabled": True, "think": "auto",
+                       "model": "", "length": "curta", "muted": True})
+    a.update_setting = lambda k, v: a.settings.__setitem__(k, v)  # nunca grava no ajustes.json de verdade
+    import oj_compat
+
+    a.default_model = oj_compat.load_config().intelligence.default_model or a.default_model
+    calls: list = []
+
+    def handle(name, args, source="voz"):
+        args = dict(args or {})
+        calls.append((name, args))
+        fn = REPLIES.get(name)
+        return {"say": fn(args) if fn else f"A ferramenta {name} nao existe. Use so as ferramentas da lista."}
+
+    a.actions.handle = handle
+
+    class Count(logging.Handler):
+        n = 0
+
+        def emit(self, record):
+            if record.levelno >= logging.WARNING and record.name.startswith("jarvis_voz"):
+                Count.n += 1
+                Count.last.append(record.getMessage()[:160])
+
+    Count.last = []
+    logging.getLogger().addHandler(Count())
+    logging.getLogger().setLevel(logging.WARNING)
+    results = []
+    for sc in SCENARIOS:
+        if only and only not in sc["nome"]:
+            continue
+        a.brain.clear()
+        calls.clear()
+        answers, t0, err = [], time.monotonic(), ""
+        Count.n, Count.last = 0, []
+        try:
+            for fala in sc["falas"]:
+                a._speaker = None
+                answers.append(a._ask(fala))
+        except Exception as e:
+            err = f"{type(e).__name__}: {e}"
+        ok = not err and bool(sc["ok"](calls, answers)) and no_loops(calls) and not (sc.get("limpo") and Count.n)
+        results.append({"nome": sc["nome"], "ok": ok, "erro": err, "segundos": round(time.monotonic() - t0, 1),
+                        "chamadas": [f"{n}({', '.join(f'{k}={v!r}' for k, v in a_.items())})" for n, a_ in calls],
+                        "respostas": answers, "avisos": list(Count.last)})
+    return results
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    only = next((x for x in sys.argv[1:] if not x.startswith("--")), "")
+    try:
+        res = run(only)
+    finally:
+        shutil.rmtree(TMP, ignore_errors=True)
+    if "--json" in sys.argv:
+        print(json.dumps(res, ensure_ascii=False))
+    else:
+        for r in res:
+            print(("PASSOU " if r["ok"] else "FALHOU ") + f"{r['nome']} ({r['segundos']} s)")
+            if not r["ok"]:
+                print("   chamadas:", "; ".join(r["chamadas"]) or "nenhuma")
+                print("   respostas:", " | ".join(x[:140] for x in r["respostas"]))
+                if r["avisos"]:
+                    print("   travas:", " | ".join(r["avisos"]))
+                if r["erro"]:
+                    print("   erro:", r["erro"])
+        print(f"\n{sum(r['ok'] for r in res)}/{len(res)} passaram")
+    sys.exit(0 if all(r["ok"] for r in res) else 1)

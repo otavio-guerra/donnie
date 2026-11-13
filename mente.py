@@ -472,6 +472,45 @@ class Mind:
         log.info("pesquisa: %r com %d fontes", q["text"][:60], len(used))
         return data
 
+    # ------------------------------------------------------------ autodiagnostico
+    PROBLEM_IDEAS = {
+        "parametro_inexistente": ("A ferramenta {tool} nao tem como receber uma informacao que eu tentei passar",
+                                  "Adicionar a {tool} um parametro para essa informacao e usa-lo de verdade."),
+        "chamada_repetida": ("Fiquei preso repetindo a ferramenta {tool} com o mesmo resultado",
+                             "Fazer {tool} aceitar a informacao que o usuario deu (ou devolver uma mensagem dizendo"
+                             " exatamente o que falta e em qual parametro passar)."),
+        "resposta_repetida": ("Repeti a mesma resposta mesmo depois de o usuario responder",
+                              "Descobrir por que nao consegui usar a resposta do usuario e corrigir a ferramenta"
+                              " ({tool}) ou as instrucoes."),
+        "excecao": ("A ferramenta {tool} quebrou com um erro de codigo", "Corrigir o erro em {tool}."),
+    }
+    PROBLEM_MIN = {"excecao": 2}  # erro de codigo pode ser passageiro (internet): so propoe na 2a vez
+
+    def report_problem(self, kind: str, tool: str, evidence: str) -> None:
+        """Ele percebeu que travou (detectado por codigo, nao pelo modelo): vira proposta de correcao.
+        Uma proposta por tipo+ferramenta enquanto ela estiver aberta; repeticoes so somam evidencia."""
+        sig = f"{kind}:{tool}"
+        n = int(self.state(f"problema_{sig}", "0") or 0) + 1
+        self.set_state(f"problema_{sig}", n)
+        log.warning("autodiagnostico %s (%dx): %s", sig, n, evidence[:300])
+        open_ = [p for p in self.items("proposta", limit=100)
+                 if p["meta"].get("assinatura") == sig and p["status"] in ("nova", "trabalhando", "pronta", "falhou")]
+        if open_:
+            p = open_[0]
+            ev = (p["meta"].get("evidencias") or [])[-4:] + [evidence[:600]]
+            self.update(p["id"], meta={**p["meta"], "evidencias": ev, "vezes": n,
+                                       "evidencia": "\n".join(f"- {e}" for e in ev)})
+            return
+        if n < self.PROBLEM_MIN.get(kind, 1):
+            return
+        title, idea = (s.format(tool=tool) for s in self.PROBLEM_IDEAS.get(kind, ("Problema em {tool}", "Corrigir {tool}.")))
+        meta = {"problema": title, "evidencia": f"- {evidence[:600]}", "ideia": idea, "assinatura": sig,
+                "evidencias": [evidence[:600]], "vezes": n, "automatica": True}
+        self.add("proposta", f"Problema: {title}\nEvidência: {evidence[:600]}\nIdeia: {idea}", status="nova", meta=meta)
+        self.a.events.add("mente", "Percebi um problema em mim e escrevi uma correção",
+                          f"{title}. Está em Mente › Evolução esperando sua aprovação.", pending=True,
+                          meta={"assinatura": sig})
+
     # ------------------------------------------------------------ iniciativa
     def to_tell(self) -> list[dict]:
         return list(reversed(self.items("descoberta", limit=5, status="contar")))

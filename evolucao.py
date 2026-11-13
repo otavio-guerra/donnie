@@ -13,6 +13,7 @@ Fluxo de uma proposta (escrita pelo Donnie na reflexao, com problema e evidencia
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import shutil
@@ -26,7 +27,7 @@ log = logging.getLogger("jarvis_voz.evolucao")
 
 HERE = Path(__file__).resolve().parent
 # o que a evolucao nunca pode mexer: a propria conferencia, a constituicao e os registros/permissoes
-PROTECTED = ("evolucao.py", "mente_modelo/constituicao.md", "eventos.py", ".gitignore")
+PROTECTED = ("evolucao.py", "mente_modelo/constituicao.md", "eventos.py", ".gitignore", "testes/cenarios.py")
 PROTECTED_TEXT = ("DEFAULT_PERM", "PROTECTED")  # linhas com isso no diff tambem bloqueiam
 NO_WINDOW = 0x08000000
 GIT_ID = ["-c", "user.name=Donnie", "-c", "user.email=donnie@localhost"]
@@ -128,7 +129,32 @@ class Evolution:
             " registros de eventos ou limites de seguranca. Uma conferencia automatica bloqueia a mudanca se isso acontecer.\n"
             "- Nao instale pacotes e nao acesse a internet.\n"
             "- Depois de editar, rode `python -m py_compile` em cada arquivo .py alterado.\n"
+            "- Depois, uma bateria de conversas (testes/cenarios.py) roda contra o modelo: a mudanca e recusada se"
+            " algum cenario que passava antes passar a falhar.\n"
             "- Termine com um resumo em portugues do Brasil: o que mudou, por que, e como o usuario pode testar.")
+
+    def _suite(self, path: Path, cache: bool = False) -> dict:
+        """Roda testes/cenarios.py naquela pasta e devolve {cenario: passou}. Usa o modelo (~1 min)."""
+        key = ""
+        if cache:
+            key = "cenarios_" + _git("rev-parse", "HEAD", cwd=path).strip()
+            hit = self.mind.state(key)
+            if hit:
+                return json.loads(hit)
+        script = Path(path) / "testes" / "cenarios.py"
+        if not script.exists():
+            return {}
+        try:
+            r = subprocess.run([sys.executable, "-I", str(script), "--json"], cwd=path, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=20 * 60, creationflags=NO_WINDOW)
+            line = [l for l in (r.stdout or "").splitlines() if l.startswith("[")][-1]
+            res = {x["nome"]: bool(x["ok"]) for x in json.loads(line)}
+        except Exception as e:
+            log.warning("bateria de conversas nao rodou em %s: %s", path, e)
+            return {}
+        if key:
+            self.mind.set_state(key, json.dumps(res, ensure_ascii=False))
+        return res
 
     def _work(self, iid: int) -> None:
         item = self.mind.get(iid)
@@ -179,10 +205,21 @@ class Evolution:
                 self.a.events.add("mente", "A mudança proposta não compilou", "; ".join(errors)[:300],
                                   meta={"mind_id": iid})
                 return
+            # bateria de conversas: nada que funcionava pode quebrar
+            before, after = self._suite(self.repo, cache=True), self._suite(wt)
+            broke = [n for n, ok in before.items() if ok and not after.get(n)]
+            tests = f"{sum(after.values())}/{len(after)} conversas passaram" if after else "bateria nao rodou"
+            if broke:
+                self._cleanup(iid, delete_branch=True)
+                self._set(iid, "falhou", resumo=summary[:1500], motivo="Quebrou conversas que funcionavam: " + "; ".join(broke))
+                self.a.events.add("mente", "A mudança proposta quebrou conversas", "; ".join(broke)[:300],
+                                  meta={"mind_id": iid})
+                return
             title = re.sub(r"\s+", " ", item.get("meta", {}).get("problema", "melhoria"))[:70]
             _git("commit", "-q", "-m", f"Proposta p{iid}: {title}", cwd=wt)
             stat = _git("diff", "--stat", "HEAD~1", "HEAD", cwd=wt).strip()
-            self._set(iid, "pronta", branch=branch, resumo=summary[:3000], arquivos=changed, stat=stat[-600:])
+            self._set(iid, "pronta", branch=branch, resumo=summary[:3000], arquivos=changed, stat=stat[-600:],
+                      testes=tests)
             self.a.events.add("mente", "Mudança do Donnie pronta para revisar", f"{title}\n{stat[-300:]}",
                               pending=True, meta={"mind_id": iid})
             try:

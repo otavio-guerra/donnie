@@ -677,22 +677,25 @@ def power_timeline(since: float) -> dict:
     return {"events": [{"kind": k, "ts": t} for k, t in ev[-8:]], "asleep_h": round(asleep / 3600, 1)}
 
 
-def weather(settings: dict) -> dict | None:
-    """Tempo de hoje pela Open-Meteo (gratis, sem chave). So se voce escolheu uma cidade."""
+def weather(settings: dict, day_index: int = 0) -> dict | None:
+    """Tempo pela Open-Meteo (gratis, sem chave). day_index: 0 hoje, 1 amanha... ate 6."""
     geo = settings.get("weather_geo") or {}
     if not geo.get("lat"):
         return None
+    i = max(0, min(6, int(day_index or 0)))
     url = ("https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code"
-           "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1"
-           ).format(lat=geo["lat"], lon=geo["lon"])
+           "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto"
+           "&forecast_days=7").format(lat=geo["lat"], lon=geo["lon"])
     try:
         with urllib.request.urlopen(url, timeout=6) as r:
             d = json.load(r)
         cur, day = d.get("current", {}), d.get("daily", {})
+        pick = lambda k: ((day.get(k) or []) + [0] * 7)[i]
         return {"city": geo.get("name", ""), "now": round(cur.get("temperature_2m", 0)),
                 "sky": WEATHER.get(int(cur.get("weather_code", -1)), ""),
-                "max": round((day.get("temperature_2m_max") or [0])[0]), "min": round((day.get("temperature_2m_min") or [0])[0]),
-                "rain": (day.get("precipitation_probability_max") or [0])[0]}
+                "day_sky": WEATHER.get(int(pick("weather_code") or -1), ""), "date": ((day.get("time") or [""] * 7) + [""] * 7)[i],
+                "max": round(pick("temperature_2m_max")), "min": round(pick("temperature_2m_min")),
+                "rain": pick("precipitation_probability_max")}
     except Exception as e:
         log.info("tempo indisponivel: %s", e)
         return None

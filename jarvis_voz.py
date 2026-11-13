@@ -18,6 +18,7 @@ Log:     jarvis_voz.log
 from __future__ import annotations
 
 import json
+import os
 import queue
 import logging
 import re
@@ -57,7 +58,37 @@ CLAIM_RE = re.compile(r"\b(abri|abrindo|fechei|fechando|enviei|enviada|enviado|m
                       r"agendei|agendado|pesquisei|coloquei|liguei|desliguei|cancelei|salvei|apaguei|deletei|"
                       r"mudei|alterei|alterado|alterada|iniciei|tocando|pausei|lembrete criado|bloquei\w*|"
                       r"minimizei|maximizei|pausada|pausado|fechado|fechada|aberto|aberta|ajustado|ajustei|"
-                      r"vou (ler|abrir|fechar|pausar|bloquear|ver|checar|conferir|mandar|enviar|pesquisar))\b")
+                      r"aumentei|diminui|aumentado|diminuido|pedi|lembrete (agendado|marcado)|chamando a ferramenta|vou chamar|"
+                      r"vou (te )?(ler|abrir|fechar|pausar|bloquear|ver|checar|conferir|verificar|consultar|buscar|olhar|mandar|enviar|pesquisar|"
+                      r"lembrar|avisar|agendar|anotar|criar|marcar|pedir|passar|aumentar|diminuir|tocar|colocar))\b")
+# cada tipo de afirmacao exige a ferramenta certa: "abri o Spotify" so vale se 'abrir' rodou nesta vez
+CLAIM_TOOL = [
+    (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela")),
+    (re.compile(r"\b(fechei|fechad[oa]|fechando)\b"), ("fechar_app", "janela")),
+    (re.compile(r"\b(lembrete (criado|agendado|marcado)|vou te lembrar|vou te avisar)\b"), ("criar_lembrete",)),
+    (re.compile(r"\b(anotei|anotad[oa])\b"), ("anotar",)),
+    (re.compile(r"\b(volume (foi )?(aumentado|diminuido|no maximo)|aumentei|diminui o volume|pausei|tocando)\b"),
+     ("midia",)),
+    (re.compile(r"\b(tela (foi )?bloqueada|bloqueei)\b"), ("energia",)),
+    (re.compile(r"\b(pesquisei)\b"), ("pesquisar",)),
+]
+# pedido que claramente e de uma ferramenta: se ela nao foi usada, ele confere antes de responder
+TOOL_HINTS = [
+    ("ler_copiado", re.compile(r"\b(copiei|copiado|copiou|ctrl c|area de transferencia)\b")),
+    ("tempo", re.compile(r"\b(chov\w*|chuva|clima|temperatura|previsao do tempo|frio|calor)\b")),
+    ("delegar", re.compile(r"\b(claude|codex)\b")),
+    ("whatsapp", re.compile(r"\b(whats\w*|zap)\b")),
+    ("midia", re.compile(r"\b(volume|musica|proxima musica|pausa a)\b")),
+    ("criar_lembrete", re.compile(r"\b(me lembr\w*|me avis\w*|lembrete|timer|alarme)\b")),
+]
+# ferramentas so de leitura que o proprio Donnie chama se o modelo insistir em nao chamar
+FORCEABLE = {"ler_copiado", "tempo"}
+# argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade ou um contato)
+GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino",), "delegar": ("projeto",), "fechar_app": ("nome",)}
+# "nao tenho acesso", "nao consigo": recusa que pode ser falta de atencao as ferramentas que ele TEM
+REFUSAL_RE = re.compile(r"\b(nao (tenho|tem) (acesso|como)|nao (consigo|posso|sei) (fazer|acessar|abrir|ler|ver|"
+                        r"mandar|enviar|pedir|usar|controlar|criar|agendar)|ainda nao consigo|nao e possivel|"
+                        r"sem acesso|nao tenho permissao|fora do meu alcance)\b")
 # "vou fazer X" sem fazer tambem conta: o modelo pequeno as vezes promete em vez de chamar a ferramenta
 TURN_CHECK_S = 0.35  # pausa em que ele avalia se voce terminou (Smart Turn + texto parcial)
 MAX_PAUSE_S = 1.3  # se parecer que voce nao terminou, espera ate isso antes de encerrar
@@ -65,6 +96,9 @@ MAX_PAUSE_S = 1.3  # se parecer que voce nao terminou, espera ate isso antes de 
 DANGLING_RE = re.compile(r"\b(e|ou|mas|que|de|do|da|dos|das|o|a|os|as|um|uma|pra|para|pro|com|no|na|em|por|se|"
                          r"quando|porque|tipo|entao|ai|mais|meu|minha|seu|sua|esse|essa|isso|aquele|tambem|depois)$")
 # mandar mensagem: nenhuma ferramenta do Donnie envia nada (so MCP poderia)
+# resultado de ferramenta que significa "nao deu" (repetir a mesma chamada nao adianta)
+FAIL_RE = re.compile(r"^(erro|falta|nao consegui|nao achei|nao sei|ainda nao sei|cidade desconhecida|repetida|"
+                     r"precisa entrar|a ferramenta \w+ nao existe)|\bnao existe\b")
 SEND_RE = re.compile(r"\b(enviei|enviada|enviado|mandei|mensagem (foi )?(enviada|mandada)|avisei|respondi)\b")
 MAX_UTTER_S = 20
 MIN_UTTER_S = 0.35
@@ -1031,7 +1065,9 @@ class Assistant:
                 " antes de responder: voce nao enxerga a area de transferencia sem essa ferramenta."
                 "\n3. Leia o resultado de cada ferramenta. So diga que fez algo se o resultado confirmar. Se o"
                 " resultado corrigiu um nome, use o nome corrigido. Se deu erro, tente outro caminho uma vez ou"
-                " explique em uma frase o que aconteceu."
+                " explique em uma frase o que aconteceu. Se o resultado disser FALTA, pergunte isso ao usuario;"
+                " quando ele responder, chame a MESMA ferramenta de novo passando a resposta no parametro indicado."
+                " Nunca chame a mesma ferramenta com os mesmos argumentos depois de ela falhar."
                 "\n4. Se faltar uma informacao essencial ou houver duas interpretacoes fortes, pergunte em uma frase"
                 " curta em vez de chutar."
                 "\n5. Se houver uma tarefa em andamento ou esperando resposta, a fala do usuario provavelmente continua"
@@ -1098,6 +1134,8 @@ class Assistant:
         payload = {"model": model, "messages": messages, "stream": on_text is not None, "think": think,
                    "keep_alive": "2h", "options": {"temperature": 0.5, "num_ctx": ctx, "num_predict": predict,
                                "num_batch": NUM_BATCH}}
+        if os.environ.get("DONNIE_TESTE"):  # bateria de testes: sempre a mesma resposta para o mesmo pedido
+            payload["options"].update({"temperature": 0, "seed": 7})
         if tools:
             payload["tools"] = tools
         req = urllib.request.Request(f"{OLLAMA}/api/chat", data=json.dumps(payload).encode(),
@@ -1155,6 +1193,69 @@ class Assistant:
                      r"\s*(Posso|Como posso) (te )?(ajudar|suportar)[^?]*\?\s*$", "", answer, flags=re.I).strip()
         return cut or answer
 
+    @staticmethod
+    def _grounded(value: str, messages: list[dict]) -> bool:
+        """O valor (cidade, contato, projeto) apareceu no que o usuario disse ou nas memorias dele?"""
+        import difflib
+
+        said = " ".join(normalize(str(m.get("content", ""))) for m in messages
+                        if m.get("role") == "user" and not str(m.get("content", "")).startswith("[aviso"))
+        words = set(said.split())
+        toks = [w for w in normalize(value).split() if len(w) >= 3] or normalize(value).split()
+        return any(w in words or w in said or difflib.get_close_matches(w, words, n=1, cutoff=0.8) for w in toks)
+
+    @staticmethod
+    def _tool_menu(tools: list[dict]) -> str:
+        out = []
+        for t in tools:
+            f = t.get("function") or {}
+            out.append(f"{f.get('name')} ({re.sub(r'\s+', ' ', f.get('description', ''))[:90]})")
+        return "; ".join(out)
+
+    @staticmethod
+    def _call_sig(name: str, args: dict) -> str:
+        clean = {k: normalize(str(v)) for k, v in (args or {}).items() if v not in (None, "")}
+        return name + json.dumps(clean, sort_keys=True)
+
+    def _tool_results(self, messages: list[dict]) -> dict[str, str]:
+        """Chamada (ferramenta + argumentos) -> o que ela devolveu, nesta conversa e nas recentes."""
+        out: dict[str, str] = {}
+        queue: list[str] = []
+        for m in messages:
+            if m.get("role") == "assistant" and m.get("tool_calls"):
+                queue = []
+                for c in m["tool_calls"]:
+                    fn = c.get("function") or {}
+                    a = fn.get("arguments") or {}
+                    if isinstance(a, str):
+                        try:
+                            a = json.loads(a)
+                        except Exception:
+                            a = {}
+                    queue.append(self._call_sig(fn.get("name", ""), a))
+            elif m.get("role") == "tool" and queue:
+                out[queue.pop(0)] = str(m.get("content", ""))
+        return out
+
+    @staticmethod
+    def _previous_exchange(messages: list[dict]) -> tuple[str, str]:
+        """(ultima resposta do Donnie, pedido do usuario que veio antes dela), sem contar o pedido atual."""
+        answer = ""
+        for i in range(len(messages) - 2, 0, -1):
+            m = messages[i]
+            if not answer and m.get("role") == "assistant" and (m.get("content") or "").strip() and not m.get("tool_calls"):
+                answer = m["content"]
+            elif answer and m.get("role") == "user" and not str(m.get("content", "")).startswith("[aviso"):
+                return answer, str(m.get("content", ""))
+        return answer, ""
+
+    @staticmethod
+    def _last_tool(messages: list[dict]) -> str:
+        for m in reversed(messages):
+            if m.get("role") == "assistant" and m.get("tool_calls"):
+                return ((m["tool_calls"][-1].get("function") or {}).get("name")) or ""
+        return ""
+
     def _save_turn(self, turn: str, text: str, messages: list[dict], start: int, answer: str) -> None:
         msgs = [dict(m) for m in messages[start:]]
         if msgs and msgs[0].get("role") == "user":
@@ -1172,14 +1273,49 @@ class Assistant:
         used_tools = False
         retried_claim = False
         sp: Speaker | None = getattr(self, "_speaker", None)
-        state = {"used": bool(says), "sent": any(str(s).startswith("ENVIADA") for s in says)}  # retomada apos o "sim"
+        state = {"used": bool(says), "sent": any(str(s).startswith("ENVIADA") for s in says),  # retomada apos o "sim"
+                 "tools": {(c.get("function") or {}).get("name", "") for m in messages[start:]
+                           if m.get("role") == "assistant" for c in (m.get("tool_calls") or [])}}
+
+        prev_answer, prev_user = self._previous_exchange(messages)
+        # ele tinha feito uma pergunta e o usuario respondeu algo novo (a resposta nao pode ser a mesma pergunta)
+        prev_questions = [p for p in re.split(r"(?<=[.!?])\s+", prev_answer) if p.rstrip().endswith("?") and len(p) >= 20]
+        user_moved_on = bool(prev_questions) and normalize(prev_user) != normalize(text)
+
+        def repeats(s: str) -> bool:
+            """A frase repete a resposta anterior mesmo depois de o usuario ter respondido algo novo?"""
+            n = normalize(s)
+            if not user_moved_on or len(n) < 25:
+                return False
+            import difflib
+
+            return any(difflib.SequenceMatcher(None, n, normalize(p)).ratio() > 0.85 for p in prev_questions)
 
         def honest(s: str) -> bool:
-            """A frase pode ser dita? Afirmar acao exige ferramenta; afirmar envio exige ferramenta de envio."""
+            """A frase pode ser dita? Afirmar acao exige ferramenta; afirmar envio exige ferramenta de envio;
+            e nao repete a pergunta anterior quando o usuario ja respondeu."""
             n = normalize(s)
             if SEND_RE.search(n) and not state["sent"]:
                 return False
+            if repeats(s):
+                return False
+            if tools and not state["used"] and not flags["refusal"] and REFUSAL_RE.search(n):
+                return False  # "nao consigo" so sai depois de ele conferir as ferramentas
+            if state.get("blocked") and CLAIM_RE.search(n):
+                return False  # preso na mesma ferramenta: nada de "vou verificar"
+            if tools and state["used"]:
+                ran = state["tools"]
+                for rx, need in CLAIM_TOOL:  # fez uma acao, mas afirma outra que nao fez
+                    if rx.search(n) and not ran.intersection(need):
+                        return False
             return state["used"] or not tools or not CLAIM_RE.search(n)
+
+        retried_repeat = False
+        flags = {"refusal": False, "parts": False}
+        from cerebro import ACTION_RE
+
+        verbs = {m.group(0)[:4] for m in ACTION_RE.finditer(normalize(text))}
+        multi = len(verbs) >= 2 and re.search(r"\b(e|depois|tambem|e depois)\b", normalize(text)) is not None
 
         if sp is not None:  # frase dizendo que fez algo so sai da boca dele se a acao rodou mesmo
             sp.gate = honest
@@ -1189,8 +1325,77 @@ class Assistant:
             if msg.get("thinking"):
                 log.info("pensou (%.1fs): %s", time.monotonic() - t0, re.sub(r"\s+", " ", msg["thinking"])[:400])
             calls = (msg.get("tool_calls") or [])[:5]
+            if not calls and flags.get("force") and flags["force"] not in state["tools"]:
+                # avisado, ainda assim nao chamou a ferramenta de leitura obvia: o Donnie chama por ele
+                log.warning("chamando %s pelo modelo (ele insistiu em nao chamar)", flags["force"])
+                calls = [{"function": {"name": flags.pop("force"), "arguments": {}}}]
+                msg = {"role": "assistant", "content": ""}
+                if sp is not None:
+                    sp.drop_held()
             if not calls:
                 answer = self._clean(msg.get("content"))
+                rep = bool(tools) and any(repeats(s) for s in re.split(r"(?<=[.!?])\s+", answer))
+                if rep and not retried_repeat:
+                    # perguntou de novo a mesma coisa, mas o usuario ja respondeu: usa a resposta dele
+                    retried_repeat = True
+                    log.warning("resposta repetida depois de o usuario responder: %r", answer[:120])
+                    if sp is not None:
+                        sp.drop_held()
+                    messages.append({"role": "user", "content": (
+                        f"[aviso do sistema] (Sua resposta seria: \"{answer[:200]}\" e NAO foi dita.) " f"Voce repetiu a resposta anterior, mas o usuario JA respondeu: \"{text}\". "
+                        "Use essa resposta: se e a informacao que faltava, chame a ferramenta de novo passando-a no "
+                        "parametro certo. Se a ferramenta nao tem como receber essa informacao, diga com sinceridade, "
+                        "em uma frase, que essa parte voce ainda nao consegue fazer.")})
+                    think = True
+                    continue
+                if rep:
+                    tool = self._last_tool(messages) or "conversa"
+                    self.mind.report_problem("resposta_repetida", tool, (
+                        f"Eu perguntei: \"{prev_answer[:200]}\". O usuario respondeu: \"{text[:200]}\". "
+                        f"Mesmo assim respondi de novo: \"{answer[:200]}\" (ultima ferramenta: {tool})."))
+                    answer = (f"Entendi “{text[:80]}”, mas não estou conseguindo usar essa informação aqui. "
+                              "Anotei isso como um problema meu e já deixei uma correção pronta para você aprovar.")
+                    if sp is not None:
+                        sp.drop_held()
+                        sp.say(answer)
+                    break
+                names = {(t.get("function") or {}).get("name") for t in tools}
+                hint = next((h for h, rx in TOOL_HINTS if h in names and h not in state["tools"]
+                             and rx.search(normalize(text))), None)
+                refused = not state["used"] and REFUSAL_RE.search(normalize(answer))
+                if tools and not flags["refusal"] and (refused or hint):
+                    # disse que nao consegue, ou o pedido e claramente de uma ferramenta que ele nao usou
+                    flags["refusal"] = True
+                    if hint in FORCEABLE:
+                        flags["force"] = hint
+                    log.warning("conferindo ferramentas (%s): %r", hint or "recusa", answer[:120])
+                    if sp is not None:
+                        sp.drop_held()
+                    messages.append({"role": "user", "content": (
+                        f"[aviso do sistema] (Sua resposta seria: \"{answer[:200]}\" e NAO foi dita.) " +
+                        (f"Esse pedido parece ser para a ferramenta {hint}"
+                         f" ({self._tool_menu([t for t in tools if (t.get('function') or {}).get('name') == hint])})."
+                         " Se for, chame-a agora em vez de pedir algo ao usuario. Se nao for, repita sua resposta.")
+                        if hint else
+                        ("Antes de dizer que nao consegue, confira suas ferramentas: "
+                         + self._tool_menu(tools) + ". Se alguma faz o que o usuario pediu, mesmo que em parte, chame"
+                         " agora. Se nenhuma faz, repita sua resposta."))})
+                    think = True
+                    continue
+                if multi and not flags["parts"] and state["used"]:
+                    done = {(m.get("tool_calls") or [{}])[0].get("function", {}).get("name") for m in messages
+                            if m.get("role") == "assistant" and m.get("tool_calls")}
+                    n_calls = sum(len(m.get("tool_calls") or []) for m in messages[start:] if m.get("role") == "assistant")
+                    if n_calls < len(verbs):
+                        # "abre o Spotify E aumenta o volume": fez menos acoes do que o pedido tinha
+                        flags["parts"] = True
+                        if sp is not None:
+                            sp.drop_held()
+                        messages.append({"role": "user", "content": (
+                            f"[aviso do sistema] (Sua resposta seria: \"{answer[:200]}\" e NAO foi dita.) " f"O pedido tinha mais de uma parte: \"{text}\". Voce ja usou: "
+                            f"{', '.join(sorted(x for x in done if x))}. Se faltou alguma parte, chame a ferramenta"
+                            " dela agora. Se nao faltou nada, repita sua resposta final.")})
+                        continue
                 lie = bool(tools) and not honest(answer)
                 if lie and not retried_claim:
                     # disse que fez algo sem chamar nenhuma ferramenta (ex.: "mensagem enviada"): corrige
@@ -1198,12 +1403,13 @@ class Assistant:
                     log.warning("resposta afirmou uma acao sem ferramenta: %r", answer)
                     if sp is not None:
                         sp.drop_held()
-                    messages.append({"role": "assistant", "content": answer})
                     messages.append({"role": "user", "content": (
-                        "[aviso do sistema] Voce disse que fez uma acao, mas nao chamou nenhuma ferramenta, entao "
-                        "NADA foi feito. Se o pedido era uma acao que as ferramentas cobrem, chame a ferramenta agora. "
+                        f"[aviso do sistema] (Sua resposta seria: \"{answer[:200]}\" e NAO foi dita.) " "Voce disse que fez uma acao, mas nao chamou nenhuma ferramenta, entao "
+                        "NADA foi feito. Suas ferramentas: " + self._tool_menu(tools) + ". Se uma delas faz o que o"
+                        " usuario pediu, chame agora (se faltar uma informacao obrigatoria, pergunte). "
                         "Se nao existe ferramenta para isso, diga com sinceridade que ainda nao consegue fazer isso. "
                         "Se nao era uma acao, repita sua resposta.")})
+                    think = True
                     continue
                 if lie:  # insistiu na mentira: troca por uma frase honesta
                     log.warning("segunda resposta ainda afirmava uma acao nao feita: %r", answer)
@@ -1216,6 +1422,7 @@ class Assistant:
                         sp.say(answer)
                 break
             state["used"] = True
+            state["tools"].update((c.get("function") or {}).get("name", "") for c in calls)
             if any(re.search(r"(enviar|mensagem|send|message|mcp_)", (c.get("function") or {}).get("name", ""))
                    for c in calls):
                 state["sent"] = True
@@ -1225,6 +1432,7 @@ class Assistant:
                 used_tools = True
                 self.brain.start_task(text)
             think = False  # so pensa de novo se algo der errado
+            earlier = self._tool_results(messages)  # o que cada chamada (ferramenta + argumentos) ja devolveu
             messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
             for i, call in enumerate(calls):
                 fn = call.get("function") or {}
@@ -1236,6 +1444,25 @@ class Assistant:
                     except Exception:
                         args = {}
                 log.info("acao: %s %s", name, args)
+                for key in GROUNDED.get(name, ()):
+                    if args.get(key) and not self._grounded(str(args[key]), messages):
+                        log.warning("%s=%r nao apareceu na conversa: ignorado (inventado?)", key, args[key])
+                        args = {k: v for k, v in args.items() if k != key}
+                sig = self._call_sig(name, args)
+                before = earlier.get(sig)
+                if before is not None and FAIL_RE.search(normalize(before)):
+                    # mesma chamada, mesmos argumentos, ja falhou: repetir nao muda nada
+                    self.mind.report_problem("chamada_repetida", name, (
+                        f"Pedido do usuario: \"{text[:200]}\". Chamei {name}({args}) de novo e ela ja tinha devolvido: "
+                        f"\"{before[:200]}\"."))
+                    result = (f"REPETIDA: voce ja chamou {name} com esses mesmos argumentos e o resultado foi: "
+                              f"\"{before[:300]}\". Repetir nao muda nada. Se o usuario ja deu a informacao que faltava,"
+                              " passe-a nos argumentos. Se nao ha como, diga ao usuario com sinceridade o que falta.")
+                    says.append("(" + result[:60])
+                    messages.append({"role": "tool", "tool_name": name, "content": result})
+                    state["blocked"] = name
+                    think = True
+                    continue
                 res = self.actions.handle(name, args)
                 if res.get("confirm"):
                     # para aqui: pergunta "Posso ...?" e guarda a conversa para continuar depois do sim/nao
@@ -1259,13 +1486,21 @@ class Assistant:
                 says.append(result)
                 self.brain.log_action(name, args, result)
                 messages.append({"role": "tool", "tool_name": name, "content": result[:3000]})
-                if re.match(r"(?i)(erro|nao consegui|não consegui|não achei|nao achei|a ferramenta)", result):
+                if FAIL_RE.search(normalize(result)):
                     think = True  # deu errado: pondera antes da proxima tentativa
         else:
             answer = ""
         if not answer:  # sem frase final do modelo: fala os resultados das acoes
             answer = (" ".join(s for s in says if not s.startswith(("ERRO", "(")))
                       or "Não entendi direito. Pode falar de outro jeito?")  # nunca finge que fez
+        if state.get("blocked") and (CLAIM_RE.search(normalize(answer)) or repeats(answer)):
+            # ficou preso na mesma ferramenta e ainda promete: fala a verdade (a correcao ja esta proposta)
+            answer = (f"Entendi “{text[:80]}”, mas não estou conseguindo usar isso na ferramenta "
+                      f"{state['blocked']}. Anotei como um problema meu e deixei uma correção pronta para você "
+                      "aprovar em Mente, Evolução.")
+            if sp is not None:
+                sp.drop_held()
+                sp.say(answer)
         log.info("modelo %s respondeu em %.1fs", model, time.monotonic() - t0)
         if used_tools or self.brain.waiting:
             self.brain.end_task(answer, waiting=False)

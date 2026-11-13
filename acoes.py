@@ -38,11 +38,12 @@ HOME = Path(os.path.expanduser("~"))
 
 TOOLS = [
     {"type": "function", "function": {
-        "name": "criar_lembrete", "description": "Cria um lembrete ou timer para avisar o usuario depois.",
+        "name": "criar_lembrete", "description": ("Cria um lembrete ou timer ('me lembra de...', 'me avisa daqui a...')."
+                                                  " Se o usuario nao disse quando, chame mesmo assim so com o texto."),
         "parameters": {"type": "object", "properties": {
             "texto": {"type": "string", "description": "do que lembrar"},
             "em_minutos": {"type": "number", "description": "daqui a quantos minutos (para 'daqui a X')"},
-            "horario": {"type": "string", "description": "HH:MM para um horario especifico"},
+            "horario": {"type": "string", "description": "HH:MM em 24h para um horario especifico (seis da tarde = 18:00)"},
             "data": {"type": "string", "description": "AAAA-MM-DD se nao for hoje"}}, "required": ["texto"]}}},
     {"type": "function", "function": {
         "name": "listar_lembretes", "description": "Diz quais lembretes estao agendados.",
@@ -80,7 +81,9 @@ TOOLS = [
         "name": "pesquisar", "description": "Pesquisa algo na internet no navegador.",
         "parameters": {"type": "object", "properties": {"consulta": {"type": "string"}}, "required": ["consulta"]}}},
     {"type": "function", "function": {
-        "name": "delegar", "description": "Pede para um agente de IA (Claude Code ou Codex) fazer uma tarefa num projeto.",
+        "name": "delegar", "description": ("Voce CONSEGUE pedir tarefas ao Claude Code ou ao Codex por aqui: use quando"
+                                           " o usuario disser 'pede pro Claude/Codex...', 'manda o Claude...'. Eles"
+                                           " trabalham num projeto (pasta) do usuario."),
         "parameters": {"type": "object", "properties": {"agente": {"type": "string", "enum": ["claude", "codex"]},
                                                         "projeto": {"type": "string"}, "tarefa": {"type": "string"}},
                        "required": ["agente", "tarefa"]}}},
@@ -96,14 +99,16 @@ TOOLS = [
             "nome": {"type": "string"}, "acao": {"type": "string", "enum": ["focar", "minimizar", "maximizar"]}},
             "required": ["nome", "acao"]}}},
     {"type": "function", "function": {
-        "name": "ler_copiado", "description": "Le o texto que o usuario copiou (area de transferencia), para resumir, "
-                                              "traduzir ou explicar.",
+        "name": "ler_copiado", "description": ("Le o que o usuario copiou (Ctrl+C). Use SEMPRE que ele falar de algo que"
+                                               " copiou: 'isso que eu copiei', 'o que ta no ctrl c', 'traduz/resume/"
+                                               "explica isso que copiei'. Sem ela voce nao ve o texto."),
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
-        "name": "tempo", "description": "Previsao do tempo de hoje (temperatura e chance de chuva).",
+        "name": "tempo", "description": "Previsao do tempo (temperatura e chance de chuva) de hoje, amanha ou depois.",
         "parameters": {"type": "object", "properties": {
             "cidade": {"type": "string", "description": "Cidade que o usuario falou, com o estado se ele disse"
-                       " (ex.: 'Itabira, Minas Gerais'). Vazio = a cidade salva do usuario."}}}}},
+                       " (ex.: 'Itabira, Minas Gerais'). Vazio = a cidade salva do usuario."},
+            "quando": {"type": "string", "enum": ["hoje", "amanha", "depois_de_amanha"]}}}}},
     {"type": "function", "function": {
         "name": "energia", "description": "Bloqueia a tela, suspende, reinicia ou desliga o PC.",
         "parameters": {"type": "object", "properties": {
@@ -354,13 +359,35 @@ class Actions:
             import inspect
 
             fn = getattr(self, "_do_" + name)
-            accepted = inspect.signature(fn).parameters  # o modelo as vezes inventa argumentos extras
-            say = fn(**{k: v for k, v in (args or {}).items() if v not in (None, "") and k in accepted})
+            accepted = inspect.signature(fn).parameters
+            given = {k: v for k, v in (args or {}).items() if v not in (None, "")}
+            dropped = {k: v for k, v in given.items() if k not in accepted}
+            missing = [p.name for p in accepted.values()
+                       if p.default is inspect.Parameter.empty and p.name not in given and p.name != "self"]
+            if dropped:
+                # o modelo quis passar algo que a ferramenta nao recebe: sinal de ferramenta incompleta
+                self._report("parametro_inexistente", name,
+                             f"O modelo chamou {name} com {dropped}, mas {name} nao tem parametro para isso "
+                             f"(aceita: {', '.join(accepted) or 'nada'}). A informacao foi perdida.")
+            if missing:
+                return (f"FALTA {', '.join(missing)}: pergunte ao usuario em uma frase e, quando ele responder,"
+                        f" chame {name} de novo passando {missing[0]}=<a resposta dele>.")
+            say = fn(**{k: v for k, v in given.items() if k in accepted})
         except Exception as e:
             log.exception("acao %s", name)
             self.a.events.add("erro", f"Não consegui {self.describe(name, args)}", str(e))
-            return "Não consegui fazer isso agora. Os detalhes estão no Feed."
+            self._report("excecao", name, f"{name}({args}) levantou {type(e).__name__}: {e}")
+            return (f"ERRO ao executar {name}: {type(e).__name__}: {str(e)[:200]}. Explique ao usuario em uma frase"
+                    " o que deu errado; nao repita a mesma chamada.")
         return say
+
+    def _report(self, kind: str, tool: str, evidence: str) -> None:
+        mind = getattr(self.a, "mind", None)
+        if mind is not None:
+            try:
+                mind.report_problem(kind, tool, evidence)
+            except Exception:
+                log.exception("autodiagnostico")
 
     # ------------------------------------------------ lembretes
     def _do_criar_lembrete(self, texto: str, em_minutos: float | None = None, horario: str | None = None,
@@ -368,14 +395,16 @@ class Actions:
         now = dt.datetime.now()
         if em_minutos:
             due = now + dt.timedelta(minutes=float(em_minutos))
-        elif horario and re.match(r"^\d{1,2}(:\d{2})?$", horario.strip()):
-            hh, mm = (horario.strip().split(":") + ["0"])[:2]
+        elif horario and re.match(r"^\d{1,2}\s*([:h]\s*(\d{2})?)?\s*(h|hs|horas)?$", horario.strip().lower()):
+            hm = re.match(r"^(\d{1,2})\s*(?:[:h]\s*(\d{2})?)?", horario.strip().lower())
+            hh, mm = hm.group(1), hm.group(2) or "0"
             day = dt.date.fromisoformat(data) if data and re.match(r"^\d{4}-\d{2}-\d{2}$", data) else now.date()
             due = dt.datetime.combine(day, dt.time(int(hh) % 24, int(mm) % 60))
             if due <= now and not data:
                 due += dt.timedelta(days=1)  # "as 9h" ja passou hoje: amanha
         else:
-            return "Para quando é o lembrete?"
+            return ("FALTA horario: pergunte ao usuario quando avisar e chame criar_lembrete de novo com o mesmo"
+                    " texto e horario=HH:MM (ou em_minutos).")
         with self._db() as c:
             c.execute("INSERT INTO jarvis_reminders(due, text, created) VALUES (?,?,?)", (due.timestamp(), texto, time.time()))
         when = self._when(due)
@@ -915,7 +944,7 @@ class Actions:
             return "Não tem texto copiado agora."
         return "TEXTO COPIADO (use para responder o pedido, sem ler tudo em voz alta):\n" + text[:4000]
 
-    def _do_tempo(self, cidade: str = "") -> str:
+    def _do_tempo(self, cidade: str = "", quando: str = "hoje") -> str:
         import bomdia
 
         cidade = (cidade or "").strip()
@@ -932,13 +961,18 @@ class Actions:
                 # a 1a cidade que voce fala vira a sua cidade (Bom dia e proximas perguntas); muda em Conexoes
                 self.a.update_setting("weather_city", cidade)
                 self.a.update_setting("weather_geo", geo)
-        w = bomdia.weather(settings)
+        days = {"hoje": 0, "amanha": 1, "depois_de_amanha": 2}
+        idx = days.get(_norm(str(quando or "hoje")).replace(" ", "_"), 0)
+        w = bomdia.weather(settings, idx)
         if not w:
-            return ("CIDADE DESCONHECIDA: pergunte ao usuario em qual cidade ele esta e chame tempo de novo com"
+            return ("FALTA cidade: pergunte ao usuario em qual cidade ele esta e chame tempo de novo com"
                     " cidade=<o que ele disser>." if not settings.get("weather_geo")
                     else "Não consegui ver o tempo agora (sem internet?).")
-        return (f"Em {w['city']}: {w['now']} graus, {w['sky']}. Hoje entre {w['min']} e {w['max']} graus"
-                + (f", {w['rain']}% de chance de chuva." if w["rain"] else ", sem chuva prevista."))
+        rain = f", {w['rain']}% de chance de chuva." if w["rain"] else ", sem chuva prevista."
+        if idx == 0:
+            return f"Em {w['city']}: agora {w['now']} graus, {w['sky']}. Hoje entre {w['min']} e {w['max']} graus" + rain
+        label = {1: "Amanhã", 2: "Depois de amanhã"}[idx]
+        return f"Em {w['city']}: {label} {w['day_sky']}, entre {w['min']} e {w['max']} graus" + rain
 
     def _do_energia(self, acao: str) -> str:
         cmds = {"bloquear": ["rundll32.exe", "user32.dll,LockWorkStation"],
