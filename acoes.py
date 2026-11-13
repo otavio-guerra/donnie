@@ -100,8 +100,10 @@ TOOLS = [
                                               "traduzir ou explicar.",
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
-        "name": "tempo", "description": "Previsao do tempo de hoje na cidade do usuario.",
-        "parameters": {"type": "object", "properties": {}}}},
+        "name": "tempo", "description": "Previsao do tempo de hoje (temperatura e chance de chuva).",
+        "parameters": {"type": "object", "properties": {
+            "cidade": {"type": "string", "description": "Cidade que o usuario falou, com o estado se ele disse"
+                       " (ex.: 'Itabira, Minas Gerais'). Vazio = a cidade salva do usuario."}}}}},
     {"type": "function", "function": {
         "name": "energia", "description": "Bloqueia a tela, suspende, reinicia ou desliga o PC.",
         "parameters": {"type": "object", "properties": {
@@ -913,12 +915,27 @@ class Actions:
             return "Não tem texto copiado agora."
         return "TEXTO COPIADO (use para responder o pedido, sem ler tudo em voz alta):\n" + text[:4000]
 
-    def _do_tempo(self) -> str:
+    def _do_tempo(self, cidade: str = "") -> str:
         import bomdia
 
-        w = bomdia.weather(self.settings)
+        cidade = (cidade or "").strip()
+        settings = self.settings
+        if cidade:
+            try:
+                geo = bomdia.geocode(cidade)
+            except Exception:
+                return "Não consegui ver o tempo agora (sem internet?)."
+            if not geo:
+                return f"Não achei a cidade '{cidade}'. Pergunte o nome de novo, com o estado."
+            settings = {"weather_geo": geo}
+            if not self.settings.get("weather_geo"):
+                # a 1a cidade que voce fala vira a sua cidade (Bom dia e proximas perguntas); muda em Conexoes
+                self.a.update_setting("weather_city", cidade)
+                self.a.update_setting("weather_geo", geo)
+        w = bomdia.weather(settings)
         if not w:
-            return ("Ainda não sei sua cidade. Coloque em Conexões, no app." if not self.settings.get("weather_geo")
+            return ("CIDADE DESCONHECIDA: pergunte ao usuario em qual cidade ele esta e chame tempo de novo com"
+                    " cidade=<o que ele disser>." if not settings.get("weather_geo")
                     else "Não consegui ver o tempo agora (sem internet?).")
         return (f"Em {w['city']}: {w['now']} graus, {w['sky']}. Hoje entre {w['min']} e {w['max']} graus"
                 + (f", {w['rain']}% de chance de chuva." if w["rain"] else ", sem chuva prevista."))

@@ -699,12 +699,41 @@ def weather(settings: dict) -> dict | None:
 
 
 def geocode(city: str) -> dict | None:
-    q = urllib.request.quote(city.strip())
-    with urllib.request.urlopen(f"https://geocoding-api.open-meteo.com/v1/search?name={q}&count=1&language=pt",
-                                timeout=8) as r:
-        res = (json.load(r).get("results") or [None])[0]
-    if not res:
+    """'Itabira, Minas Gerais' -> busca 'Itabira' e prefere o resultado do estado/pais citado."""
+    import unicodedata
+
+    parts = [p.strip() for p in re.split(r"[,\-–]| em | no | na ", city.strip()) if p.strip()]
+    if not parts:
         return None
+    def search(name: str) -> list:
+        q = urllib.request.quote(name)
+        with urllib.request.urlopen(f"https://geocoding-api.open-meteo.com/v1/search?name={q}&count=10&language=pt",
+                                    timeout=8) as r:
+            return json.load(r).get("results") or []
+
+    results = search(parts[0])
+    words = parts[0].split()
+    # pela voz vem sem virgula ("itabira minas gerais"): tenta menos palavras e usa o resto como estado
+    for n in range(len(words) - 1, 0, -1):
+        if results:
+            break
+        results = search(" ".join(words[:n]))
+        if results:
+            parts = [" ".join(words[:n]), " ".join(words[n:])] + parts[1:]
+    if not results:
+        return None
+
+    def norm(s: str) -> str:
+        return "".join(c for c in unicodedata.normalize("NFKD", (s or "").lower()) if not unicodedata.combining(c))
+
+    hint = norm(" ".join(parts[1:]))
+    res = next((c for c in results if c.get("country_code") == "BR"), results[0])  # sem estado dito: Brasil
+    if hint:
+        for cand in results:
+            place = norm(f"{cand.get('admin1', '')} {cand.get('country', '')} {cand.get('country_code', '')}")
+            if hint in place or any(w in place for w in hint.split() if len(w) > 3):
+                res = cand
+                break
     return {"name": f"{res['name']}, {res.get('admin1') or res.get('country', '')}".strip(", "),
             "lat": res["latitude"], "lon": res["longitude"]}
 
