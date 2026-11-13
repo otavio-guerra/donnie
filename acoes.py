@@ -1,4 +1,4 @@
-"""Acoes reais do Jarvis. O modelo local escolhe a ferramenta (tool calling do Ollama) e
+"""Acoes reais do Donnie. O modelo local escolhe a ferramenta (tool calling do Ollama) e
 este modulo executa, com niveis de permissao e registro de tudo no Feed.
 
 Ferramentas:
@@ -132,7 +132,7 @@ DEFAULT_PERM = {"lembrete": "auto", "nota": "auto", "abrir": "auto", "fechar": "
                 "delegar": "perguntar", "comando": "perguntar", "mcp": "perguntar"}
 VK = {"tocar_pausar": 0xB3, "proxima": 0xB0, "anterior": 0xB1, "aumentar_volume": 0xAF, "diminuir_volume": 0xAE,
       "mudo": 0xAD}
-# processos que o Jarvis nunca fecha (o Windows, o proprio Jarvis e o modelo)
+# processos que o Donnie nunca fecha (o Windows, o proprio Donnie e o modelo)
 PROTECTED = {"system", "idle", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "svchost",
              "dwm", "explorer", "fontdrvhost", "sihost", "ctfmon", "taskhostw", "runtimebroker", "conhost",
              "audiodg", "searchhost", "startmenuexperiencehost", "shellexperiencehost", "textinputhost",
@@ -333,7 +333,7 @@ class Actions:
             return "Tudo bem, não vou fazer."
         mcp = self.mcp_target(meta["action"])
         if mcp:
-            self.a.mcp.approved.add(mcp[0])  # um "sim" libera o servidor ate o Jarvis fechar
+            self.a.mcp.approved.add(mcp[0])  # um "sim" libera o servidor ate o Donnie fechar
         return self.execute(meta["action"], meta.get("args") or {}, "aprovado")
 
     def execute(self, name: str, args: dict, source: str = "voz") -> str:
@@ -432,7 +432,7 @@ class Actions:
                     late = now - r["due"] > 120
                     self.a.events.add("acao", f"Lembrete: {r['text']}", "Atrasado: o PC estava desligado na hora." if late else "",
                                       pending=True, source="lembrete")
-                    toast("Lembrete do Jarvis", r["text"])
+                    toast("Lembrete do Donnie", r["text"])
                     self.a.sound("lembrete")
                     quiet = self.a.mode in ("reuniao", "aula", "jogo", "foco") or self.a.settings.get("muted")
                     if not quiet:
@@ -599,7 +599,7 @@ class Actions:
         self.a.events.add("acao", "Abri um site", url)
         return "Abrindo."
 
-    # ------------------------------------------------ navegador do Jarvis (WhatsApp)
+    # ------------------------------------------------ navegador do Donnie (WhatsApp)
     def jarvis_browser(self):
         import navegador
 
@@ -618,13 +618,13 @@ class Actions:
         self.a.events.add(kind, out.split(":", 1)[-1].strip()[:120] if kind == "acao" else "WhatsApp: " + out[:120],
                           meta={"destino": destino})
         if out.startswith("PRECISA"):
-            toast("Jarvis: conecte o WhatsApp", "Leia o QR code no navegador do Jarvis (só uma vez).")
+            toast("Donnie: conecte o WhatsApp", "Leia o QR code no navegador do Donnie (só uma vez).")
         return out
 
     def _do_abrir(self, alvo: str = "", tipo: str = "", url: str = "", navegador: str = "") -> str:
         alvo = (alvo or "").strip()
         if "whatsapp" in _norm(alvo + " " + url) and self.settings.get("jarvis_browser", True):
-            return self._do_whatsapp()  # usa o navegador do Jarvis e a aba que ja estiver aberta
+            return self._do_whatsapp()  # usa o navegador do Donnie e a aba que ja estiver aberta
         browser = self._browser_key(navegador) if navegador else None
         if not browser and (url or re.search(r"(?i)\b(live|canal|stream)\b", alvo)):
             browser = self._browser_key(alvo)
@@ -698,7 +698,7 @@ class Actions:
                     tmp.unlink(missing_ok=True)
                 except Exception as e:
                     log.info("historico %s: %s", hist, e)
-        # paginas que o proprio Jarvis abriu por palpite nao provam nada (ex.: "fobigan" ouvido errado)
+        # paginas que o proprio Donnie abriu por palpite nao provam nada (ex.: "fobigan" ouvido errado)
         try:
             with self._db() as c:
                 for (detail,) in c.execute("SELECT detail FROM jarvis_events WHERE detail LIKE ?", (f"%{host}/%",)):
@@ -926,8 +926,8 @@ class Actions:
     def _do_energia(self, acao: str) -> str:
         cmds = {"bloquear": ["rundll32.exe", "user32.dll,LockWorkStation"],
                 "suspender": ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"],
-                "reiniciar": ["shutdown", "/r", "/t", "15", "/c", "Jarvis: reiniciando em 15 segundos"],
-                "desligar": ["shutdown", "/s", "/t", "15", "/c", "Jarvis: desligando em 15 segundos"]}
+                "reiniciar": ["shutdown", "/r", "/t", "15", "/c", "Donnie: reiniciando em 15 segundos"],
+                "desligar": ["shutdown", "/s", "/t", "15", "/c", "Donnie: desligando em 15 segundos"]}
         if acao not in cmds:
             return "Não sei fazer isso."
         self.a.events.add("acao", f"Energia: {acao}")

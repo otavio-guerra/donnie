@@ -1,6 +1,6 @@
-"""Ilha do Jarvis: uma Dynamic Island grudada no canto da tela que voce escolher.
+"""Ilha do Donnie: uma Dynamic Island grudada no canto da tela que voce escolher.
 
-Pilula preta no estilo Apple (sem texto): a luz do Jarvis na esquerda e, quando ele ouve,
+Pilula preta no estilo Apple (sem texto): a luz do Donnie na esquerda e, quando ele ouve,
 pensa ou fala, a pilula se estica com uma mola e mostra a onda de audio na direita, com o
 brilho de borda do Apple Intelligence em volta. Alpha por pixel (UpdateLayeredWindow): bordas
 suaves e os cliques passam pelo vazio. Nao captura a tela (mais leve e mais estavel).
@@ -338,7 +338,7 @@ class Ilha(base.Luz):
         out_rgb = body * inside[..., None] + out_rgb * (1 - inside[..., None])
         out_a = inside + out_a * (1 - inside)
 
-        # luz do Jarvis na ponta esquerda
+        # luz do Donnie na ponta esquerda
         ox, oy = cx - hw + hh, cy
         orb_r = hh * 0.52
         reach = orb_r * 2.6 + 10

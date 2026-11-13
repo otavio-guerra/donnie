@@ -1,4 +1,4 @@
-"""Conexoes do Jarvis: contas de e-mail (varios provedores) e outras coisas para sincronizar.
+"""Conexoes do Donnie: contas de e-mail (varios provedores) e outras coisas para sincronizar.
 
 E-mail e sempre SO LEITURA (nada e marcado como lido, nada e enviado). Senhas e tokens ficam
 criptografados com a sua conta do Windows (DPAPI): so este usuario, neste PC, consegue abrir.

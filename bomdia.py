@@ -439,7 +439,7 @@ def collect_calendar(since: float, settings: dict) -> list[dict]:
     found = []
     for url in urls:
         try:
-            req = urllib.request.Request(url.replace("webcal://", "https://"), headers={"User-Agent": "Jarvis-local"})
+            req = urllib.request.Request(url.replace("webcal://", "https://"), headers={"User-Agent": "Donnie-local"})
             with urllib.request.urlopen(req, timeout=20) as r:
                 text = r.read().decode("utf-8", "ignore")
             for ev in _ics_events(text):
@@ -583,7 +583,7 @@ def collect_github(since: float, settings: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- registro de fontes
 SOURCES = {
-    "jarvis": ("O próprio Jarvis", "Conversas, atas e tarefas em aberto.", collect_jarvis),
+    "jarvis": ("O próprio Donnie", "Conversas, atas e tarefas em aberto.", collect_jarvis),
     "claude_code": ("Claude Code", "O que as sessões fizeram e em quais projetos.", collect_claude_code),
     "codex": ("Codex", "Sessões do Codex CLI.", collect_codex),
     "openbot": ("OpenBot", "Tarefas e rotinas dos agentes: concluídas, falhas e em espera.", collect_openbot),
@@ -603,7 +603,7 @@ SECTIONS = [  # (titulo da secao, ids das fontes)
     ("Código", ("github",)),
     ("Avisos dos apps", ("notificacoes",)),
     ("Hoje", ("agenda", "email")),
-    ("Jarvis", ("jarvis",)),
+    ("Donnie", ("jarvis",)),
 ]
 
 
@@ -756,7 +756,7 @@ def build(since: float, settings: dict, model: str, events=None) -> dict:
     greet = "Bom dia" if 5 <= hour < 12 else "Boa tarde" if hour < 18 else "Boa noite"
     spoken = ""
     if facts:
-        prompt = f"""Voce e o Jarvis. Escreva um resumo FALADO, em portugues do Brasil, do que aconteceu nas ultimas {hours} horas
+        prompt = f"""Voce e o Donnie. Escreva um resumo FALADO, em portugues do Brasil, do que aconteceu nas ultimas {hours} horas
 no computador do usuario, usando SOMENTE os fatos da lista abaixo.
 
 Regras:

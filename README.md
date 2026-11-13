@@ -1,4 +1,4 @@
-# Jarvis HUD
+# Donnie HUD
 
 Um assistente de voz **local** para Windows que mora no canto da tela. Ele ouve quando você chama, responde com um modelo que roda no seu PC, aprende o seu jeito de falar, grava reuniões e te conta, de manhã, o que aconteceu enquanto você estava fora.
 
@@ -27,7 +27,7 @@ Adaptação open source do [OpenJarvis](https://github.com/open-jarvis/OpenJarvi
 
 ```powershell
 # na pasta do projeto
-powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Pasta "D:\Jarvis" -LigarComWindows
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Pasta "D:\Donnie" -LigarComWindows
 ```
 
 O instalador confere Python e Ollama (instala pelo winget se faltar), baixa o modelo, cria um ambiente Python só do app, instala as dependências (nada é compilado) e cria atalhos no Menu Iniciar. Na primeira vez, um passo a passo configura nome, microfone e voz.
@@ -75,4 +75,4 @@ Apache 2.0, como o OpenJarvis. Veja [LICENSE](LICENSE) e [NOTICE](NOTICE).
 
 ## English summary
 
-Jarvis HUD is a local-first voice assistant for Windows that lives in a corner of your screen as a Liquid Glass "island". It listens for a configurable wake word (or Ctrl+Alt+J), answers with a local Ollama model, runs real actions (reminders, notes, opening apps and projects, web search, delegating tasks to Claude Code or Codex with per-category permissions), records meetings and lectures into minutes or study notes, and gives you a "good morning, what happened?" briefing gathered from your AI agents, scheduled tasks, Windows events, app notifications, calendar and e-mail. Speech recognition runs on the CPU with faster-whisper; audio is never stored. Install with `instalar.ps1`. Apache 2.0, adapted from OpenJarvis.
+Donnie HUD is a local-first voice assistant for Windows that lives in a corner of your screen as a Liquid Glass "island". It listens for a configurable wake word (or Ctrl+Alt+J), answers with a local Ollama model, runs real actions (reminders, notes, opening apps and projects, web search, delegating tasks to Claude Code or Codex with per-category permissions), records meetings and lectures into minutes or study notes, and gives you a "good morning, what happened?" briefing gathered from your AI agents, scheduled tasks, Windows events, app notifications, calendar and e-mail. Speech recognition runs on the CPU with faster-whisper; audio is never stored. Install with `instalar.ps1`. Apache 2.0, adapted from OpenJarvis.

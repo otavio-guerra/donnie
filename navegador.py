@@ -1,7 +1,7 @@
-"""Navegador do Jarvis: um Brave (ou Edge) com perfil proprio que o Jarvis consegue controlar.
+"""Navegador do Donnie: um Brave (ou Edge) com perfil proprio que o Donnie consegue controlar.
 
 Por que um perfil separado: o Brave/Chrome nao deixam programas controlarem o seu perfil principal
-(protecao contra roubo de sessao). Entao o Jarvis usa a pasta E:\\OpenJarvis\\navegador; voce entra no
+(protecao contra roubo de sessao). Entao o Donnie usa a pasta E:\\OpenJarvis\\navegador; voce entra no
 WhatsApp Web nele uma vez (QR code) e a sessao fica salva ali.
 
 Controle pelo protocolo de depuracao do Chromium (CDP), so na propria maquina (127.0.0.1).
@@ -50,7 +50,7 @@ class Browser:
             return False
 
     def ensure(self, url: str = "about:blank") -> bool:
-        """Liga o navegador do Jarvis se ainda nao estiver aberto. Devolve True se acabou de ligar."""
+        """Liga o navegador do Donnie se ainda nao estiver aberto. Devolve True se acabou de ligar."""
         if self.alive():
             return False
         self.profile.mkdir(parents=True, exist_ok=True)
@@ -64,7 +64,7 @@ class Browser:
             time.sleep(0.25)
             if self.alive():
                 return True
-        raise RuntimeError("o navegador do Jarvis não abriu")
+        raise RuntimeError("o navegador do Donnie não abriu")
 
     def tabs(self) -> list[dict]:
         return [t for t in self._get("/json/list") if t.get("type") == "page"]
@@ -164,7 +164,7 @@ def whatsapp(b: Browser, destino: str = "", mensagem: str = "") -> str:
             break
         time.sleep(0.5)
     if state == "qr":
-        return ("PRECISA ENTRAR: abri o WhatsApp no navegador do Jarvis, mas ele ainda não está conectado. "
+        return ("PRECISA ENTRAR: abri o WhatsApp no navegador do Donnie, mas ele ainda não está conectado. "
                 "Leia o QR code com o celular uma vez (WhatsApp > Aparelhos conectados) e peça de novo.")
     if state != "ok":
         return "ERRO: o WhatsApp Web não terminou de carregar."

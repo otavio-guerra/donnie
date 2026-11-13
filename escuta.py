@@ -1,4 +1,4 @@
-"""Escuta do Jarvis: detectar voz, saber quando voce terminou de falar e transcrever. Tudo na CPU.
+"""Escuta do Donnie: detectar voz, saber quando voce terminou de falar e transcrever. Tudo na CPU.
 
   Silero VAD     probabilidade de voz a cada 32 ms (no lugar do volume do microfone)
   Smart Turn v3  "ele terminou ou so pausou?" olhando o jeito que a frase acaba (pipecat-ai/smart-turn)

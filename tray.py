@@ -1,4 +1,4 @@
-"""Icone do Jarvis na bandeja do Windows (ao lado do relogio).
+"""Icone do Donnie na bandeja do Windows (ao lado do relogio).
 
 Clique esquerdo: abre o app. Clique direito: menu (abrir, painel, pausar o microfone, sair).
 Feito direto com a API do Windows (Shell_NotifyIcon), sem dependencias.
@@ -129,7 +129,7 @@ class Tray:
             wc.lpszClassName = "JarvisTray"
             user32.RegisterClassW(ctypes.byref(wc))
             self._taskbar_created = user32.RegisterWindowMessageW("TaskbarCreated")
-            self.hwnd = user32.CreateWindowExW(0, "JarvisTray", "Jarvis", 0, 0, 0, 0, 0, None, None, hinst, None)
+            self.hwnd = user32.CreateWindowExW(0, "JarvisTray", "Donnie", 0, 0, 0, 0, 0, None, None, hinst, None)
             sz = user32.GetSystemMetrics(49)  # SM_CXSMICON
             self.hicon = user32.LoadImageW(None, str(self.icon_path), 1, sz, sz, LR_LOADFROMFILE)
             self._add()

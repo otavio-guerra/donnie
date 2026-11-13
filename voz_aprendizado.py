@@ -1,4 +1,4 @@
-"""Jarvis Voice Intelligence: aprende, de forma passiva e local, como o usuario se comunica.
+"""Donnie Voice Intelligence: aprende, de forma passiva e local, como o usuario se comunica.
 
 Como funciona
 -------------
@@ -141,9 +141,9 @@ class Learner:
     def __init__(self, db_path: Path, settings: dict, model_fn, busy_fn, on_consolidated=None) -> None:
         """
         db_path:  memory.db do OpenJarvis (mesma base, tabelas proprias).
-        settings: dicionario de ajustes do Jarvis (lido ao vivo).
+        settings: dicionario de ajustes do Donnie (lido ao vivo).
         model_fn: devolve o nome do modelo do Ollama para analise (qwen3:8b).
-        busy_fn:  True quando o Jarvis esta conversando (nao disputa o modelo).
+        busy_fn:  True quando o Donnie esta conversando (nao disputa o modelo).
         """
         self.db_path = db_path
         self.settings = settings
@@ -452,7 +452,7 @@ Responda SO com JSON:
         log.info("dados aprendidos apagados pelo usuario")
 
     def profile_prompt(self, max_items: int = 10) -> str:
-        """Resumo curto para as instrucoes do Jarvis (entender, nao imitar)."""
+        """Resumo curto para as instrucoes do Donnie (entender, nao imitar)."""
         with self._lock, self._db() as c:
             rows = c.execute("SELECT category, text FROM voice_insights WHERE confidence >= 0.5 "
                              "ORDER BY edited DESC, confidence DESC, hits DESC LIMIT ?", (max_items,)).fetchall()

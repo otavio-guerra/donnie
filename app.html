@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jarvis</title>
+<title>Donnie</title>
 <style>
-/* Jarvis · app completo. Mesmos tokens do painel (Vynco Design System + Apple dark).
+/* Donnie · app completo. Mesmos tokens do painel (Vynco Design System + Apple dark).
    Painel lateral = o rapido (estado, modos, pendencias). Este app = o que precisa de tela. */
 @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: true; }
 :root {
@@ -246,7 +246,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   <div class="titlebar">
     <div class="drag pywebview-drag-region">
       <div class="orb" id="orb"></div>
-      <span class="brand pywebview-drag-region">Jarvis</span>
+      <span class="brand pywebview-drag-region">Donnie</span>
       <span class="pill pywebview-drag-region"><i id="dot"></i><span id="stateTxt">Iniciando</span></span>
       <span class="pill pywebview-drag-region" id="modeTxt">Normal</span>
       <span class="live pywebview-drag-region" id="liveTxt"></span>
@@ -254,7 +254,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <div class="win">
       <button title="Minimizar" onclick="api('app_window','min')"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"/></svg></button>
       <button title="Maximizar" onclick="api('app_window','max')"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2" rx="1"/></svg></button>
-      <button class="x" title="Fechar (o Jarvis continua rodando)" onclick="api('app_window','close')"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button class="x" title="Fechar (o Donnie continua rodando)" onclick="api('app_window','close')"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></button>
     </div>
   </div>
 
@@ -281,7 +281,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
           <div class="composer">
             <div class="cbox">
               <button class="ib" id="micBtn" title="Falar agora (Ctrl+Alt+J)"><svg><use href="#i-rec"/></svg></button>
-              <textarea id="input" rows="1" placeholder="Escreva para o Jarvis… (Enter envia, Shift+Enter quebra linha)"></textarea>
+              <textarea id="input" rows="1" placeholder="Escreva para o Donnie… (Enter envia, Shift+Enter quebra linha)"></textarea>
               <button class="ib" id="voiceBtn" title="Responder também em voz"><svg><use href="#i-vol"/></svg></button>
               <button class="ib send" id="sendBtn" title="Enviar"><svg><use href="#i-send"/></svg></button>
             </div>
@@ -299,7 +299,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <!-- ============================================================ ATIVIDADE -->
     <section class="page" id="p-atividade">
       <h1>Atividade</h1>
-      <p class="sub">Tudo o que o Jarvis ouviu, fez, decidiu e encontrou, em ordem. Pendências aparecem primeiro.</p>
+      <p class="sub">Tudo o que o Donnie ouviu, fez, decidiu e encontrou, em ordem. Pendências aparecem primeiro.</p>
       <div class="chips" id="feedFilters" style="margin-top:18px">
         <button class="chip on" data-k="">Tudo</button><button class="chip" data-k="conversa">Conversas</button>
         <button class="chip" data-k="acao">Ações</button><button class="chip" data-k="erro">Erros</button>
@@ -312,7 +312,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <!-- ============================================================ TAREFAS -->
     <section class="page" id="p-tarefas">
       <h1>Tarefas e lembretes</h1>
-      <p class="sub">Diga “Jarvis, me lembra de…” ou “anota uma tarefa…”. As notas são Markdown comum e podem ficar na pasta do seu Obsidian.</p>
+      <p class="sub">Diga “Donnie, me lembra de…” ou “anota uma tarefa…”. As notas são Markdown comum e podem ficar na pasta do seu Obsidian.</p>
       <div class="grid2" style="margin-top:20px">
         <div class="card"><h2 style="margin-top:0">Lembretes agendados</h2><div id="remList"></div></div>
         <div class="card"><h2 style="margin-top:0">Tarefas</h2><div class="md" id="taskMd"></div>
@@ -324,7 +324,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <!-- ============================================================ MEMORIA -->
     <section class="page" id="p-memoria">
       <h1>Memória</h1>
-      <p class="sub">O que o Jarvis sabe para entender você melhor. Tudo fica no seu PC.</p>
+      <p class="sub">O que o Donnie sabe para entender você melhor. Tudo fica no seu PC.</p>
       <h2>Nomes que você usa</h2>
       <div class="card">
         <p class="muted" style="margin-bottom:10px">Streamers, apps, pessoas e projetos. Ele confere nomes ouvidos errado contra esta lista (ex.: “Fabigão” → Fubgun). Quando ele acerta um nome sozinho, o nome entra aqui.</p>
@@ -360,7 +360,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <!-- ============================================================ CONEXOES -->
     <section class="page" id="p-conexoes">
       <h1>Conexões</h1>
-      <p class="sub">O que o Jarvis acompanha para o seu “Bom dia” e para responder melhor. Tudo é só leitura, e as senhas ficam criptografadas com a sua conta do Windows.</p>
+      <p class="sub">O que o Donnie acompanha para o seu “Bom dia” e para responder melhor. Tudo é só leitura, e as senhas ficam criptografadas com a sua conta do Windows.</p>
 
       <div class="card brief" style="margin-top:20px">
         <div style="display:flex; align-items:center; gap:16px">
@@ -408,7 +408,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
           <div class="ctl"><input type="range" id="patience" min="0.8" max="2.6" step="0.1"><span class="val" id="patienceV"></span></div></div>
         <div class="set"><div><div class="k">Sensibilidade do microfone</div><div class="h">Mais sensível pega fala baixa, mas também mais barulho.</div></div>
           <div class="ctl"><input type="range" id="sens" min="1.5" max="8" step="0.5" style="direction:rtl"><span class="val" id="sensV"></span></div></div>
-        <div class="set"><div><div class="k">Continuar ouvindo depois de responder</div><div class="h">Segundos em que você pode seguir a conversa sem dizer “Jarvis”.</div></div>
+        <div class="set"><div><div class="k">Continuar ouvindo depois de responder</div><div class="h">Segundos em que você pode seguir a conversa sem dizer “Donnie”.</div></div>
           <div class="ctl"><input type="range" id="follow" min="0" max="20" step="1"><span class="val" id="followV"></span></div></div>
         <div class="set"><div><div class="k">Reconhecimento de voz</div><div class="h">Parakeet: rápido e preciso, na CPU. Whisper: o antigo.</div></div>
           <div class="ctl"><div class="seg" id="sttSeg"><button data-v="parakeet">Parakeet</button><button data-v="whisper">Whisper</button></div></div></div>
@@ -489,7 +489,7 @@ async function loadChat(force) {
   if (sig === chatSig && !force) return; chatSig = sig;
   const box = $("chatin"); const nearBottom = $("chat").scrollHeight - $("chat").scrollTop - $("chat").clientHeight < 160;
   let html = "", lastDay = "";
-  if (!items.length) html = '<div class="empty">Diga “Jarvis…” ou escreva aqui embaixo. A conversa e tudo o que ele fizer aparecem aqui.</div>';
+  if (!items.length) html = '<div class="empty">Diga “Donnie…” ou escreva aqui embaixo. A conversa e tudo o que ele fizer aparecem aqui.</div>';
   for (const e of items) {
     const d = dayOf(e.ts); if (d !== lastDay) { html += `<div class="day">${esc(dayLabel(e.ts))}</div>`; lastDay = d; }
     const m = e.meta || {};
@@ -582,13 +582,13 @@ async function loadTasks() {
   const rem = a.reminders || [];
   $("remList").innerHTML = rem.length ? rem.map(r => `<div class="set"><div><div class="k">${esc(r.text)}</div><div class="h">${esc(r.when)}</div></div>
     <div class="ctl" style="min-width:0"><button class="btn" data-r="${r.id}">Cancelar</button></div></div>`).join("")
-    : '<div class="muted">Nenhum lembrete. Diga “Jarvis, me lembra de beber água daqui a 30 minutos”.</div>';
+    : '<div class="muted">Nenhum lembrete. Diga “Donnie, me lembra de beber água daqui a 30 minutos”.</div>';
   $("remList").querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { await api("cancel_reminder", +b.dataset.r); loadTasks(); });
   const notes = await api("files", "notas") || [];
   const find = n => notes.find(f => f.name.toLowerCase() === n);
   const tf = find("tarefas"), inbox = find("caixa de entrada");
   $("taskMd").innerHTML = tf ? md((await api("read_file", tf.path)).replace(/^# .*\n/, "")) || '<p class="muted">Vazio.</p>' : '<p class="muted">Nenhuma tarefa anotada ainda.</p>';
-  $("inboxMd").innerHTML = inbox ? md((await api("read_file", inbox.path)).replace(/^# .*\n/, "")) || '<p class="muted">Vazio.</p>' : '<p class="muted">Nenhuma nota ainda. Diga “Jarvis, anota…”.</p>';
+  $("inboxMd").innerHTML = inbox ? md((await api("read_file", inbox.path)).replace(/^# .*\n/, "")) || '<p class="muted">Vazio.</p>' : '<p class="muted">Nenhuma nota ainda. Diga “Donnie, anota…”.</p>';
 }
 
 /* ---------------------------------------------------------------- memoria */
@@ -631,7 +631,7 @@ async function loadAgents() {
   const m = await api("mcp_info") || [];
   $("mcpBox").innerHTML = m.length ? m.map(s => `<div class="set"><div><div class="k">${esc(s.name)}</div><div class="h">${esc(s.origem)} · ${esc(s.command)}${s.running ? ` · ligado, ${s.tools} ferramentas` : ""}</div></div>
     <div class="ctl" style="min-width:0"><label class="sw"><input type="checkbox" data-mcp="${esc(s.name)}" ${s.on ? "checked" : ""}><span></span></label></div></div>`).join("")
-    + '<p class="muted" style="font-size:12px;margin-top:10px">Ligado = disponível quando você cita o nome (“Jarvis, no Desigma…”). Na primeira vez em cada sessão ele pede sua confirmação.</p>'
+    + '<p class="muted" style="font-size:12px;margin-top:10px">Ligado = disponível quando você cita o nome (“Donnie, no Desigma…”). Na primeira vez em cada sessão ele pede sua confirmação.</p>'
     : '<div class="muted">Nenhum servidor MCP encontrado no Claude Code.</div>';
   $("mcpBox").querySelectorAll("[data-mcp]").forEach(c => c.onchange = () => api("set_mcp", c.dataset.mcp, c.checked));
   fileList("agentes", "agList", "agView");

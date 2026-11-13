@@ -1,4 +1,4 @@
-"""Cerebro do Jarvis: memoria de trabalho, tarefa em andamento e quando vale a pena pensar.
+"""Cerebro do Donnie: memoria de trabalho, tarefa em andamento e quando vale a pena pensar.
 
 - Memoria de trabalho: as ultimas conversas COM as acoes feitas e os resultados (nao so as frases),
   salva em disco para sobreviver a um reinicio. Some sozinha depois de um tempo sem conversar.

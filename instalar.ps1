@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Instala o Jarvis HUD (assistente local por voz para Windows).
+    Instala o Donnie HUD (assistente local por voz para Windows).
 
 .DESCRIPTION
     1. Confere o Windows (10 1809+ ou 11).
@@ -14,11 +14,11 @@
 
 .EXAMPLE
     .\instalar.ps1
-    .\instalar.ps1 -Pasta "E:\Jarvis" -Modelo "qwen3:8b" -LigarComWindows
+    .\instalar.ps1 -Pasta "E:\Donnie" -Modelo "qwen3:8b" -LigarComWindows
 #>
 [CmdletBinding()]
 param(
-    [string] $Pasta = (Join-Path $env:LOCALAPPDATA 'Jarvis'),
+    [string] $Pasta = (Join-Path $env:LOCALAPPDATA 'Donnie'),
     [string] $Modelo = 'qwen3:8b',
     [switch] $LigarComWindows,
     [switch] $SemModelo
@@ -35,7 +35,7 @@ function Atualiza-Path {
 }
 
 Write-Host ""
-Write-Host "  Jarvis HUD - instalador" -ForegroundColor White
+Write-Host "  Donnie HUD - instalador" -ForegroundColor White
 Write-Host "  Pasta: $Pasta" -ForegroundColor DarkGray
 Write-Host ""
 
@@ -114,7 +114,7 @@ Ok "Dependencias instaladas"
 # 5. Atalhos
 $vbs = Join-Path $Pasta 'Ligar Jarvis.vbs'
 @"
-' Liga o Jarvis HUD sem janela de console.
+' Liga o Donnie HUD sem janela de console.
 Set sh = CreateObject("WScript.Shell")
 Set env = sh.Environment("Process")
 env("JARVIS_HOME") = "$dados"
@@ -123,10 +123,10 @@ sh.CurrentDirectory = "$app"
 sh.Run """$(Join-Path $venv 'Scripts\pythonw.exe')"" ""$(Join-Path $app 'jarvis_hud.py')""", 0, False
 "@ | Set-Content $vbs -Encoding ASCII
 $parar = Join-Path $Pasta 'Desligar Jarvis.cmd'
-"@echo off`r`ntype nul > `"$app\PARAR`"`r`necho Desligando o Jarvis...`r`nping -n 3 127.0.0.1 >nul" | Set-Content $parar -Encoding ASCII
+"@echo off`r`ntype nul > `"$app\PARAR`"`r`necho Desligando o Donnie...`r`nping -n 3 127.0.0.1 >nul" | Set-Content $parar -Encoding ASCII
 
 $ws = New-Object -ComObject WScript.Shell
-$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Jarvis'
+$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Donnie'
 New-Item -ItemType Directory -Force $menu | Out-Null
 foreach ($par in @(@('Jarvis.lnk', $vbs), @('Desligar Jarvis.lnk', $parar))) {
     $l = $ws.CreateShortcut((Join-Path $menu $par[0])); $l.TargetPath = $par[1]; $l.WorkingDirectory = $Pasta; $l.Save()
@@ -135,10 +135,10 @@ if ($LigarComWindows) {
     $l = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Jarvis.lnk')); $l.TargetPath = $vbs; $l.WorkingDirectory = $Pasta; $l.Save()
     Ok "Liga junto com o Windows"
 }
-Ok "Atalhos no Menu Iniciar (pasta Jarvis)"
+Ok "Atalhos no Menu Iniciar (pasta Donnie)"
 
 Write-Host ""
-Write-Host "  Pronto! Abra 'Jarvis' no Menu Iniciar." -ForegroundColor Green
+Write-Host "  Pronto! Abra 'Donnie' no Menu Iniciar." -ForegroundColor Green
 Write-Host "  Na primeira vez, um passo a passo configura nome, microfone e voz." -ForegroundColor DarkGray
 Write-Host "  Voz mais natural (opcional): crie $dados\.env.local com ELEVENLABS_API_KEY=sua_chave" -ForegroundColor DarkGray
 Write-Host ""

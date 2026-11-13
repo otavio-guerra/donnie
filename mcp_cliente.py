@@ -1,9 +1,9 @@
-"""Cliente MCP (Model Context Protocol) minimo, via stdio: o Jarvis usa ferramentas de outros apps.
+"""Cliente MCP (Model Context Protocol) minimo, via stdio: o Donnie usa ferramentas de outros apps.
 
 Servidores vem de dois lugares:
   - os que voce ja usa no Claude Code (~/.claude.json, "mcpServers"), importados automaticamente;
-  - os que voce adicionar nos ajustes do Jarvis ("mcp_servers").
-Cada servidor so e ligado quando uma ferramenta dele e necessaria e fica rodando enquanto o Jarvis
+  - os que voce adicionar nos ajustes do Donnie ("mcp_servers").
+Cada servidor so e ligado quando uma ferramenta dele e necessaria e fica rodando enquanto o Donnie
 estiver aberto. As ferramentas viram funcoes para o modelo com o nome mcp_<servidor>_<ferramenta>.
 """
 
@@ -27,7 +27,7 @@ def _safe(name: str) -> str:
 
 
 def discover(settings: dict) -> dict[str, dict]:
-    """Servidores conhecidos: Claude Code (usuario) + os do Jarvis. So stdio."""
+    """Servidores conhecidos: Claude Code (usuario) + os do Donnie. So stdio."""
     servers: dict[str, dict] = {}
     cfg = Path(os.path.expanduser("~")) / ".claude.json"
     if cfg.exists():
@@ -41,7 +41,7 @@ def discover(settings: dict) -> dict[str, dict]:
             log.exception("lendo ~/.claude.json")
     for name, s in (settings.get("mcp_servers") or {}).items():
         if s.get("command"):
-            servers[name] = {**s, "origem": "Jarvis"}
+            servers[name] = {**s, "origem": "Donnie"}
     return servers
 
 

@@ -1,4 +1,4 @@
-"""Modos do Jarvis: presets que mudam o que ele escuta, quando responde e o que analisa.
+"""Modos do Donnie: presets que mudam o que ele escuta, quando responde e o que analisa.
 
   normal   responde quando ouve o nome (padrao)
   foco     so responde se chamado, sem sons, sem aprendizado, respostas curtas
@@ -312,7 +312,7 @@ def to_markdown(rec: Recording, data: dict) -> str:
             for c in cards:
                 md += [f"**P:** {c['pergunta']}", f"**R:** {c.get('resposta', '')}", ""]
         bullets("duvidas", "Para revisar")
-    md += ["---", "", "Gerado localmente pelo Jarvis. Confira os pontos importantes: a transcrição pode ter erros."]
+    md += ["---", "", "Gerado localmente pelo Donnie. Confira os pontos importantes: a transcrição pode ter erros."]
     return "\n".join(md)
 
 

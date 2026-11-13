@@ -1,13 +1,13 @@
-"""Jarvis por voz, sempre ouvindo (motor).
+"""Donnie por voz, sempre ouvindo (motor).
 
-Fica escutando o microfone. Quando ouve "Jarvis" ("oi Jarvis", "bom dia
-Jarvis", "fala Jarvis, tudo bem?"), responde com o modelo local do Ollama e
+Fica escutando o microfone. Quando ouve "Donnie" ("oi Donnie", "bom dia
+Donnie", "fala Donnie, tudo bem?"), responde com o modelo local do Ollama e
 fala a resposta com a voz configurada no OpenJarvis (ElevenLabs). Depois de
 responder, escuta mais alguns segundos para continuar a conversa sem repetir
-"Jarvis".
+"Donnie".
 
 O painel visual (jarvis_painel.py) usa a classe Assistant daqui. Rodando este
-arquivo direto, o Jarvis funciona sem janela.
+arquivo direto, o Donnie funciona sem janela.
 
 Ligar:   Iniciar_Jarvis.vbs  (abre o painel; tambem roda ao entrar no Windows)
 Parar:   Parar_Jarvis.cmd    (cria o arquivo PARAR; o assistente encerra sozinho)
@@ -64,7 +64,7 @@ MAX_PAUSE_S = 1.3  # se parecer que voce nao terminou, espera ate isso antes de 
 # frase terminando assim provavelmente continua ("abre o Brave e...")
 DANGLING_RE = re.compile(r"\b(e|ou|mas|que|de|do|da|dos|das|o|a|os|as|um|uma|pra|para|pro|com|no|na|em|por|se|"
                          r"quando|porque|tipo|entao|ai|mais|meu|minha|seu|sua|esse|essa|isso|aquele|tambem|depois)$")
-# mandar mensagem: nenhuma ferramenta do Jarvis envia nada (so MCP poderia)
+# mandar mensagem: nenhuma ferramenta do Donnie envia nada (so MCP poderia)
 SEND_RE = re.compile(r"\b(enviei|enviada|enviado|mandei|mensagem (foi )?(enviada|mandada)|avisei|respondi)\b")
 MAX_UTTER_S = 20
 MIN_UTTER_S = 0.35
@@ -72,21 +72,26 @@ PRE_ROLL_S = 0.4
 HISTORY_TURNS = 6
 OLLAMA = "http://127.0.0.1:11434"
 # modo GPU suave: o texto entra na placa em blocos menores (picos de carga menores; mesmo valor em
-# todo o Jarvis, senao o Ollama recarrega o modelo a cada troca)
+# todo o Donnie, senao o Ollama recarrega o modelo a cada troca)
 NUM_BATCH = 128
 LOCK_PORT = 47811
 
-# jeitos como o reconhecimento de voz costuma escrever "Jarvis"
+# jeitos como o reconhecimento de voz costuma escrever "Donnie"
 JARVIS_VARIANTS = ["jarvis", "jarves", "jarvys", "jarviz", "javis", "jarbas", "jarvi", "djarvis", "giarvis", "charvis"]
+# "Donnie" (o nome do projeto, de Donnie Darko) como o reconhecimento costuma escrever
+DONNIE_VARIANTS = ["donnie", "donny", "doni", "donie", "dony", "donni", "donne", "donnye", "dhonnie"]
 WAKE_RE = re.compile(r"\b(" + "|".join(JARVIS_VARIANTS) + r")\b")
 
 
 def build_wake_re(word: str, extras: list[str] | None = None) -> re.Pattern:
-    """Palavra de ativacao configuravel ("Jarvis", "Sexta", "Alfred"...) + variantes extras do usuario."""
-    base = normalize(word or "Jarvis")
+    """Palavra de ativacao configuravel ("Donnie", "Sexta", "Alfred"...) + variantes extras do usuario."""
+    base = normalize(word or "Donnie")
     words = [base] + [normalize(e) for e in (extras or []) if e and e.strip()]
     if base == "jarvis":
         words += JARVIS_VARIANTS
+    if base == "donnie":
+        # o nome novo + o antigo: ele continua atendendo por "Jarvis" enquanto voce se acostuma
+        words += DONNIE_VARIANTS + JARVIS_VARIANTS
     words = sorted({w for w in words if w}, key=len, reverse=True)
     return re.compile(r"\b(" + "|".join(re.escape(w) for w in words) + r")\b")
 
@@ -105,7 +110,7 @@ DEFAULTS = {
     "followup_s": 8.0,
     "muted": False,
     "always_on_top": True,
-    "beep": True,  # bipe ao ouvir "Jarvis"
+    "beep": True,  # bipe ao ouvir "Donnie"
     "island_anchor": "baixo-direita",  # canto da Dynamic Island: topo|baixo - esquerda|centro|direita
     "hud_x": None,  # (antigo) posicao livre da luz
     "hud_y": None,
@@ -127,7 +132,7 @@ DEFAULTS = {
     "sound_volume": 0.55,
     "sound_end": True,  # som quando termina de ouvir voce
     "sound_errors": True,
-    "sound_ready": False,  # som quando o Jarvis liga
+    "sound_ready": False,  # som quando o Donnie liga
     # --- Modos
     "mode_opts": {},  # opcoes que o usuario mudou em cada modo
     "game_auto": True,  # entra no modo Jogo sozinho com jogo em tela cheia
@@ -146,7 +151,7 @@ DEFAULTS = {
     "email_accounts": [],  # contas de e-mail (conexoes.py): senha/token criptografados com a conta do Windows
     "last_briefing": 0.0,
     # --- Identidade
-    "wake_word": "Jarvis",  # como chamar o assistente (pode ser qualquer nome)
+    "wake_word": "Donnie",  # como chamar o assistente (pode ser qualquer nome)
     "wake_extras": [],  # jeitos como o reconhecimento escreve o nome errado ("sesta" para "Sexta")
     "tts_engine": "auto",  # auto | elevenlabs | windows (vozes do proprio Windows, sem instalar nada)
     "windows_voice": "",  # vazio = primeira voz em portugues
@@ -573,7 +578,7 @@ class Assistant:
         t = self.brain.task
         if t and str(t.get("question", "")).startswith("Posso"):
             # o "Posso ...?" de antes de reiniciar/travar nao vale mais: nada foi feito
-            t["log"] = (t.get("log") or []) + ["(o Jarvis reiniciou antes da confirmacao: NADA foi feito)"]
+            t["log"] = (t.get("log") or []) + ["(o Donnie reiniciou antes da confirmacao: NADA foi feito)"]
             t["question"], t["done"] = "", True
             self.brain.save()
         self.force_listen = threading.Event()
@@ -604,7 +609,7 @@ class Assistant:
 
                 base = __import__("oj_compat").data_dir()
                 path, _ = modos.save(rec, {"titulo": f"{rec.kind} interrompida",
-                                           "resumo": "O Jarvis foi desligado durante a gravação. "
+                                           "resumo": "O Donnie foi desligado durante a gravação. "
                                                      "A transcrição completa está no arquivo ao lado."}, base)
                 self.events.add("modo", "Gravação salva ao desligar",
                                 "A ata não foi gerada, mas a transcrição está guardada.", pending=True,
@@ -622,7 +627,7 @@ class Assistant:
     # -- identidade
     @property
     def name(self) -> str:
-        return (self.settings.get("wake_word") or "Jarvis").strip()
+        return (self.settings.get("wake_word") or "Donnie").strip()
 
     @property
     def wake_re(self) -> re.Pattern:
@@ -936,7 +941,7 @@ class Assistant:
             "muted": ("Microfone pausado" if value else "Microfone ligado", ""),
             "mic_device": ("Microfone trocado", str(value) or "Padrão do Windows"),
             "whisper_model": ("Reconhecimento trocado", "Preciso" if value == "small" else "Rápido"),
-            "model": ("Modelo de resposta trocado", str(value) or "Padrão do Jarvis"),
+            "model": ("Modelo de resposta trocado", str(value) or "Padrão do Donnie"),
             "learning": ("Aprendizado ligado" if value else "Aprendizado desligado", ""),
         }
         if key in labels:
@@ -947,7 +952,7 @@ class Assistant:
         return self._stop.is_set() or STOP_FILE.exists()
 
     def listen_now(self) -> None:
-        """Botao 'Falar agora': o proximo som vira pedido, sem precisar dizer Jarvis."""
+        """Botao 'Falar agora': o proximo som vira pedido, sem precisar dizer Donnie."""
         self.force_listen.set()
         self._warm_model()
         if self.settings.get("beep", True):
@@ -1061,7 +1066,7 @@ class Assistant:
     def _chat(self, model: str, messages: list[dict], tools: list[dict], max_tokens: int,
               think: bool = False, on_text: Callable[[str], None] | None = None) -> dict:
         """on_text: recebe o texto conforme o modelo escreve (para comecar a falar antes de ele terminar)."""
-        ctx = 12288  # um tamanho so em todo o Jarvis: trocar o tamanho recarrega o modelo (~17 s)
+        ctx = 12288  # um tamanho so em todo o Donnie: trocar o tamanho recarrega o modelo (~17 s)
         predict = max_tokens if max_tokens <= 1 else max(max_tokens, 400 if tools else 0)
         if think:
             predict = 1400  # o raciocinio tambem conta tokens
@@ -1373,7 +1378,7 @@ class Assistant:
         return self._whisper_text(audio, fast)
 
     def _whisper_text(self, audio: np.ndarray, fast: bool = False) -> str:
-        """fast=True: modelo leve so para saber se chamaram o Jarvis (~0,7 s em vez de ~2,3 s)."""
+        """fast=True: modelo leve so para saber se chamaram o Donnie (~0,7 s em vez de ~2,3 s)."""
         model = self.whisper_fast if fast and getattr(self, "whisper_fast", None) else self.whisper
         t0 = time.monotonic()
         with self._stt_lock:  # microfone e audio do PC (reuniao) dividem o mesmo modelo
@@ -1484,7 +1489,7 @@ class Assistant:
         self.on_event("info", f"Carregando reconhecimento de voz ({name})...")
         self.whisper = WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=threads)
         self.whisper_name = name
-        # modelo leve so para ouvir o nome: o preciso so roda quando o pedido e mesmo para o Jarvis
+        # modelo leve so para ouvir o nome: o preciso so roda quando o pedido e mesmo para o Donnie
         fast = "base" if name not in ("base", "tiny") else None
         self.whisper_fast = WhisperModel(fast, device="cpu", compute_type="int8", cpu_threads=threads) if fast else None
         log.info("whisper %s (+%s para o nome), %d threads, CPU", name, fast or "-", threads)
@@ -1530,15 +1535,15 @@ class Assistant:
         except Exception as e:
             log.exception("falha ao iniciar")
             self.on_event("info", f"Falha ao iniciar: {e}")
-            self.events.add("erro", "O Jarvis não conseguiu ligar", str(e))
+            self.events.add("erro", "O Donnie não conseguiu ligar", str(e))
             self._set_state(ERRO)
             return
-        log.info("pronto: diga 'Jarvis'")
+        log.info("pronto: diga 'Donnie'")
         self._warm_model()  # ja carrega o modelo na placa: a 1a resposta nao espera ~18 s
         self.on_event("info", f"Pronto. Diga \"{self.name}\".")
         prev = self.events.list(limit=1, kind="sistema")
-        if not (prev and prev[0]["title"] == "Jarvis ligado" and time.time() - prev[0]["ts"] < 1800):
-            self.events.add("sistema", "Jarvis ligado",  # religou em menos de 30 min: nao repete no feed
+        if not (prev and prev[0]["title"] == "Donnie ligado" and time.time() - prev[0]["ts"] < 1800):
+            self.events.add("sistema", "Donnie ligado",  # religou em menos de 30 min: nao repete no feed
                             f"Modelo {self.settings.get('model') or self.default_model}, "
                             f"reconhecimento {'preciso' if self.whisper_name == 'small' else 'rápido'}.")
         if self.settings.get("sound_ready", False):
@@ -1595,10 +1600,10 @@ class Assistant:
             text = self._transcribe(audio, fast=rec is None)  # ata de reuniao/aula usa sempre o preciso
             if not text:
                 continue
-            text = self._fix_wake(text)  # "Jervis", "Járvis", "Charvis"... viram "Jarvis"
+            text = self._fix_wake(text)  # "Jervis", "Járvis", "Charvis"... viram "Donnie"
             if (rec is None and getattr(self, "parakeet", None) is not None and getattr(self, "whisper_fast", None)
                     and len(audio) < 3.5 * SAMPLE_RATE and not self.wake_re.search(normalize(text))):
-                # a Parakeet detecta o idioma sozinha e um "Jarvis" curto vira "J'ai" (frances):
+                # a Parakeet detecta o idioma sozinha e um "Donnie" curto vira "J'ai" (frances):
                 # confere com o Whisper leve, forcado em portugues e esperando o nome
                 alt = self._fix_wake(self._whisper_text(audio, fast=True))
                 if self.wake_re.search(normalize(alt)):
@@ -1658,6 +1663,6 @@ def acquire_single_instance() -> socket.socket | None:
 if __name__ == "__main__":
     lock = acquire_single_instance()
     if lock is None:
-        log.info("ja existe um Jarvis ouvindo; saindo")
+        log.info("ja existe um Donnie ouvindo; saindo")
         sys.exit(0)
     Assistant(lambda kind, data: log.info("%s: %s", kind, data)).run()

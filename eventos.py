@@ -1,4 +1,4 @@
-"""Registro de eventos do Jarvis: o que ele ouviu, respondeu, executou, analisou e errou.
+"""Registro de eventos do Donnie: o que ele ouviu, respondeu, executou, analisou e errou.
 
 Alimenta o Feed do painel (Atividade + Pendencias) e, nas proximas fases, o
 "Bom dia, o que aconteceu?". Fica numa tabela propria dentro do memory.db do

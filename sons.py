@@ -1,4 +1,4 @@
-"""Sons do Jarvis, sintetizados localmente (nada baixado, sem direitos autorais).
+"""Sons do Donnie, sintetizados localmente (nada baixado, sem direitos autorais).
 
 Pacotes:
   vidro    sinos cristalinos (parciais inarmonicas de sino + cauda curta)
@@ -17,7 +17,7 @@ Eventos:
   feito     acao concluida
 
 Os WAVs sao gerados uma vez por (pacote, evento, volume) e guardados em sons/cache.
-Tocam com winsound em modo assincrono (nao disputa o audio da voz do Jarvis).
+Tocam com winsound em modo assincrono (nao disputa o audio da voz do Donnie).
 """
 
 from __future__ import annotations

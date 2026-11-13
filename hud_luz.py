@@ -1,9 +1,9 @@
-"""A luz do Jarvis: um orbe vivo num canto da tela (janela com alpha por pixel).
+"""A luz do Donnie: um orbe vivo num canto da tela (janela com alpha por pixel).
 
 - Janela Win32 "layered" (UpdateLayeredWindow): brilho suave sobre qualquer fundo,
   e os pixels transparentes deixam o clique passar para o que esta embaixo.
 - Sempre no topo, fora da barra de tarefas, nao rouba o foco.
-- Quando o Jarvis esta ativo (ouvindo, pensando, falando) ou com o mouse em cima,
+- Quando o Donnie esta ativo (ouvindo, pensando, falando) ou com o mouse em cima,
   uma pilula estilo Dynamic Island se abre ao lado com o estado e o texto.
 
 Cores e tipografia: Vynco Design System 1.0 (Midnight, Vynco Purple, Mint, Ambar).
@@ -375,7 +375,7 @@ class Luz:
         user32.RegisterClassExW(ctypes.byref(wc))
         self.hwnd = user32.CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            "JarvisLuz", "Jarvis", WS_POPUP, self.x, self.y, W, H, None, None, hinst, None)
+            "JarvisLuz", "Donnie", WS_POPUP, self.x, self.y, W, H, None, None, hinst, None)
         self._screen_dc = user32.GetDC(None)
         self._mem_dc = gdi32.CreateCompatibleDC(self._screen_dc)
         bmi = BITMAPINFOHEADER()

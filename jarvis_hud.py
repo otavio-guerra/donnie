@@ -1,7 +1,7 @@
-"""Jarvis com HUD de Liquid Glass: a ilha no canto da tela + painel estilo Control Center.
+"""Donnie com HUD de Liquid Glass: a ilha no canto da tela + painel estilo Control Center.
 
 - A ilha (hud_ilha.py) fica sempre visivel. Em repouso e um circulo de vidro com a luz do
-  Jarvis; quando ele ouve, pensa ou fala, vira uma capsula com texto ao vivo e onda de audio.
+  Donnie; quando ele ouve, pensa ou fala, vira uma capsula com texto ao vivo e onda de audio.
 - Clique na ilha: o painel (painel.html) nasce dela. Botao direito: pausa/religa o microfone.
   Arraste para mudar de lugar (fica salvo).
 - O vidro e real nos dois: capturamos o que esta atras das janelas (elas ficam fora da
@@ -90,7 +90,7 @@ class App:
             "pausado": "Botão direito para religar",
             "erro": self.info,
             "iniciando": self.info,
-        }.get(state, last_him or "Diga “Jarvis”")
+        }.get(state, last_him or "Diga “Donnie”")
         level = a.level
         rec = a.recording
         if rec is not None and state in (jv.AGUARDANDO, jv.PAUSADO):
@@ -288,7 +288,7 @@ class App:
         w = getattr(self, "appwin", None)
         if w is None:
             self.appwin = w = webview.create_window(
-                "Jarvis", url=str(HERE / "app.html"), js_api=self._api, width=1220, height=780,
+                "Donnie", url=str(HERE / "app.html"), js_api=self._api, width=1220, height=780,
                 min_size=(940, 620), frameless=True, easy_drag=False, background_color="#0B0E1A")
             w.events.closed += lambda: setattr(self, "appwin", None)
             if page:
@@ -320,7 +320,7 @@ class App:
     def start(self) -> None:
         api = self._api = Api(self)
         self.panel = webview.create_window(
-            "Jarvis", url=str(HERE / "painel.html"), js_api=api, width=PANEL_W, height=PANEL_H,
+            "Donnie", url=str(HERE / "painel.html"), js_api=api, width=PANEL_W, height=PANEL_H,
             frameless=True, easy_drag=False, on_top=True, hidden=True, resizable=False,
             transparent=True, background_color="#000000", x=-4000, y=-4000)  # nasce fora da tela
         self._want_visible = False
@@ -329,7 +329,7 @@ class App:
         threading.Thread(target=self.luz.run, daemon=True).start()
         threading.Thread(target=self.assistant.run, daemon=True).start()
 
-        def watch_open() -> None:  # atalho "Abrir app do Jarvis" cria este arquivo
+        def watch_open() -> None:  # atalho "Abrir app do Donnie" cria este arquivo
             flag = HERE / "ABRIR_APP"
             while not self._bd_stop.is_set():
                 if flag.exists():
@@ -342,7 +342,7 @@ class App:
                         self.toggle_panel()
                     else:
                         self.open_app(page)
-                brief = HERE / "BOM_DIA"  # atalho "Bom dia do Jarvis"
+                brief = HERE / "BOM_DIA"  # atalho "Bom dia do Donnie"
                 if brief.exists():
                     try:
                         brief.unlink()
@@ -357,13 +357,13 @@ class App:
 
         a = self.assistant
         self.tray = tray.Tray(
-            HERE / "jarvis.ico", "Jarvis", lambda: self.open_app(),
-            [("Abrir o Jarvis", lambda: self.open_app()),
+            HERE / "jarvis.ico", "Donnie", lambda: self.open_app(),
+            [("Abrir o Donnie", lambda: self.open_app()),
              ("Painel rápido", self.toggle_panel),
              (lambda: "Ligar o microfone" if a.settings.get("muted") else "Pausar o microfone", self.toggle_mute),
              ("Bom dia: o que aconteceu?", lambda: a.briefing("app")),
              None,
-             ("Sair do Jarvis", self.shutdown)])
+             ("Sair do Donnie", self.shutdown)])
         threading.Thread(target=self.tray.run, name="bandeja", daemon=True).start()
         threading.Thread(target=self._backdrop_loop, daemon=True).start()
 
@@ -538,7 +538,7 @@ class Api:
         threading.Thread(target=self._app.assistant.finish_recording, args=(bool(discard),), daemon=True).start()
 
     def open_path(self, path: str) -> bool:
-        """Abre uma ata/transcricao (so arquivos dentro da pasta do Jarvis)."""
+        """Abre uma ata/transcricao (so arquivos dentro da pasta do Donnie)."""
         import os
 
         import oj_compat
@@ -830,7 +830,7 @@ class Api:
         return {"turns": len(b.turns), "task": bool(b.task)}
 
     def files(self, kind: str) -> list[dict]:
-        """Arquivos que o Jarvis gerou: reunioes, aulas, agentes, notas."""
+        """Arquivos que o Donnie gerou: reunioes, aulas, agentes, notas."""
         base = __import__("oj_compat").data_dir()
         folder = {"reunioes": base / "reunioes", "aulas": base / "aulas", "agentes": base / "agentes",
                   "notas": self._app.assistant.actions.notes_dir()}.get(kind)
@@ -843,7 +843,7 @@ class Api:
         p = Path(path).resolve()
         roots = [__import__("oj_compat").data_dir().resolve(), self._app.assistant.actions.notes_dir().resolve()]
         if p.suffix.lower() != ".md" or not any(str(p).startswith(str(r)) for r in roots):
-            return ""  # o app so le o que o proprio Jarvis escreveu
+            return ""  # o app so le o que o proprio Donnie escreveu
         try:
             return p.read_text(encoding="utf-8", errors="replace")[:200_000]
         except Exception:
@@ -1024,7 +1024,7 @@ def main() -> None:
     oj_compat.load_env_file(oj_compat.data_dir() / ".env.local")  # chave da ElevenLabs, se houver
     lock = jv.acquire_single_instance()
     if lock is None:
-        jv.log.info("ja existe um Jarvis ouvindo; saindo")
+        jv.log.info("ja existe um Donnie ouvindo; saindo")
         sys.exit(0)
     if jv.load_settings().get("webview_gpu", False) is False:
         # painel, app e overlay desenhados na CPU: a placa de video fica so para o Ollama
