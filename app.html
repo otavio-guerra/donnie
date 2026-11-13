@@ -215,6 +215,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .entry { padding: 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); margin-bottom: 8px; }
 .entry .top { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
 .entry .q { font-weight: 600; }
+.set .tx { color: var(--text); font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .entry .tx { color: var(--soft); font-size: 13px; line-height: 1.55; margin-top: 6px; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .clamp.open { display: block; }
@@ -712,8 +713,9 @@ async function loadMemory() {
   vocab = await api("vocab") || [];
   paintVocab();
   const ins = await api("insights") || [];
-  $("insList").innerHTML = ins.length ? ins.map(i => `<div class="set"><div><div class="k" style="font-weight:400">${esc(i.text)}</div><div class="h">${esc(i.category)} · confiança ${Math.round((i.confidence || 0) * 100)}%</div></div>
-    <div class="ctl" style="min-width:0"><button class="btn bad" data-del="${i.id}">Apagar</button></div></div>`).join("") : '<div class="muted">Nada aprendido ainda.</div>';
+  $("insList").innerHTML = ins.length ? ins.map(i => `<div class="set"><div>${longTx(i.text, "i" + i.id)}<div class="h">${esc(i.category)} · confiança ${Math.round((i.confidence || 0) * 100)}%</div></div>
+    <div class="ctl" style="min-width:0"><button class="btn bad" data-del="${i.id}" aria-label="Apagar: ${esc(String(i.text || "").slice(0, 60))}">Apagar</button></div></div>`).join("")
+    : '<div class="empty" style="padding:14px 8px">Nada aprendido ainda. Conforme vocês conversam, o que ele perceber do seu jeito aparece aqui, e dá para apagar o que estiver errado.</div>';
   $("insList").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { await api("delete_insight", +b.dataset.del); loadMemory(); });
   const w = await api("working_memory") || {};
   $("wmTxt").textContent = `${w.turns || 0} conversa${w.turns === 1 ? "" : "s"} recente${w.turns === 1 ? "" : "s"}${w.task ? " e uma tarefa em andamento" : ""}`;
@@ -787,7 +789,7 @@ async function loadMind() {
   if (!mindDocs) {
     mindDocs = await api("mind_docs") || { constitution: "", foundations: [] };
     const docs = [{ name: "Constituição", text: mindDocs.constitution }, ...mindDocs.foundations.map(f => ({ name: f.name.replace(/\.md$/, ""), text: f.text }))];
-    $("docList").innerHTML = docs.map((d, i) => `<div class="fl" data-i="${i}"><div class="n">${esc(d.name)}</div></div>`).join("");
+    $("docList").innerHTML = docs.map((d, i) => `<div class="fl" ${flAttrs} data-i="${i}"><div class="n">${esc(d.name)}</div></div>`).join("");
     $("docList").querySelectorAll(".fl").forEach(el => el.onclick = () => {
       $("docList").querySelectorAll(".fl").forEach(x => x.classList.toggle("on", x === el)); $("docView").innerHTML = md(docs[+el.dataset.i].text); });
     const first = $("docList").querySelector(".fl"); if (first) first.click();
@@ -805,16 +807,29 @@ const NOFILES = {
   reunioes: "Nenhuma ata ainda. Ligue o modo Reunião no painel; ao encerrar, a ata aparece aqui.",
   aulas: "Nenhuma aula ainda. Ligue o modo Aula no painel; ao encerrar, o resumo aparece aqui.",
   agentes: "Nenhum resultado ainda. Peça: “Donnie, pede pro Claude…” e a resposta aparece aqui." };
+/* Itens .fl (listas de arquivos e documentos) tambem abrem pelo teclado: Tab ate eles, Enter ou espaco */
+const flAttrs = 'role="button" tabindex="0"';
+document.addEventListener("keydown", ev => {
+  const fl = ev.target.closest && ev.target.closest(".fl[tabindex]");
+  if (fl && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); fl.click(); }
+});
+const fileSel = {}, fileReq = {};  // arquivo escolhido em cada lista (volta nele) e pedido mais recente
 async function fileList(kind, listId, viewId) {
   const files = await api("files", kind) || [];
   const list = $(listId);
-  list.innerHTML = files.length ? files.map((f, i) => `<div class="fl" data-i="${i}" title="${esc(f.name)}"><div class="n">${esc(f.name)}</div><div class="w">${when(f.ts)}</div></div>`).join("")
+  list.innerHTML = files.length ? files.map((f, i) => `<div class="fl" ${flAttrs} data-i="${i}" title="${esc(f.name)}"><div class="n">${esc(f.name)}</div><div class="w">${when(f.ts)}</div></div>`).join("")
     : `<div class="empty">${esc(NOFILES[kind] || "Nada ainda.")}</div>`;
   list.querySelectorAll(".fl").forEach(el => el.onclick = async () => {
-    list.querySelectorAll(".fl").forEach(x => x.classList.toggle("on", x === el));
-    $(viewId).innerHTML = md(await api("read_file", files[+el.dataset.i].path)) || '<div class="empty">Arquivo vazio.</div>';
+    list.querySelectorAll(".fl").forEach(x => { x.classList.toggle("on", x === el); x.setAttribute("aria-pressed", x === el); });
+    const path = files[+el.dataset.i].path, req = fileReq[listId] = Symbol();
+    fileSel[kind] = path;
+    const text = await api("read_file", path);
+    if (fileReq[listId] !== req) return;  // clicou em outro enquanto este carregava
+    $(viewId).innerHTML = md(text) || '<div class="empty">Arquivo vazio.</div>';
   });
-  if (files.length) list.querySelector(".fl").click(); else $(viewId).innerHTML = '<div class="empty">Quando houver um arquivo, ele abre aqui.</div>';
+  if (!files.length) { $(viewId).innerHTML = '<div class="empty">Quando houver um arquivo, ele abre aqui.</div>'; return; }
+  const i = Math.max(0, files.findIndex(f => f.path === fileSel[kind]));  // o que voce tinha aberto, senao o mais novo
+  list.querySelectorAll(".fl")[i].click();
 }
 let recKind = "reunioes";
 document.querySelectorAll("#recTabs .chip").forEach(c => c.onclick = () => {
