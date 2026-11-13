@@ -81,9 +81,11 @@ TOOLS = [
         "name": "buscar_web", "description": ("Voce CONSEGUE consultar a internet agora e receber a resposta: cotacao do"
                                               " dolar/euro/bitcoin, preco de produto, noticias, resultados de jogos,"
                                               " qualquer fato atual. Use sempre que a resposta depender de algo de hoje"
-                                              " ou que voce nao sabe com certeza."),
+                                              " ou que voce nao sabe com certeza. Tambem CONVERTE valores de moeda ou"
+                                              " unidade com a conta pronta ('300 dolares em reais', '10 milhas em km')."),
         "parameters": {"type": "object", "properties": {"pergunta": {"type": "string", "description": (
-            "o que pesquisar, com as palavras do usuario (ex.: 'preco RTX 4070 Super')")}}, "required": ["pergunta"]}}},
+            "o que pesquisar, com as palavras e os numeros do usuario (ex.: 'preco RTX 4070 Super',"
+            " '300 dolares em reais')")}}, "required": ["pergunta"]}}},
     {"type": "function", "function": {
         "name": "ler_whatsapp", "description": ("Le as conversas mais recentes do WhatsApp Web aberto no navegador do"
                                                 " usuario (nome, hora, previa e total de nao lidas), sem abrir nenhuma."

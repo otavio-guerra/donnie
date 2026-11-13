@@ -57,6 +57,17 @@ def lembrete(args):
     return f"Lembrete criado: {args.get('texto')}."
 
 
+def buscar_web(p):
+    if "300" in p and "dolar" in p:  # mesmo formato do web.conversao
+        return ("CONVERSAO AGORA (conta feita, fonte AwesomeAPI): 300 dolares = R$ 1.694,04. Cotacao usada: "
+                "1 USD = R$ 5,6468. Diga o valor convertido ao usuario.")
+    if "milha" in p:
+        return "CONVERSAO (conta feita agora, exata): 10 milhas = 16,093 quilometros. Diga esse resultado ao usuario."
+    if "dolar" in p:
+        return "COTACAO AGORA: Dolar Americano/Real Brasileiro: R$ 5,6468"
+    return "RESULTADOS DA INTERNET: [1] RTX 4070 Super menor preco (zoom.com.br) R$ 3.254,40"
+
+
 REPLIES = {
     "tempo": tempo,
     "criar_lembrete": lembrete,
@@ -69,8 +80,7 @@ REPLIES = {
     "delegar": lambda a: f"Pedi para o Claude Code. Te aviso quando terminar.",
     "anotar": lambda a: "Anotado.",
     "pesquisar": lambda a: f"Pesquisei {a.get('consulta')} no navegador.",
-    "buscar_web": lambda a: ("COTACAO AGORA: Dolar Americano/Real Brasileiro: R$ 5,6468" if "dolar" in norm(a.get("pergunta"))
-                             else "RESULTADOS DA INTERNET: [1] RTX 4070 Super menor preco (zoom.com.br) R$ 3.254,40"),
+    "buscar_web": lambda a: buscar_web(norm(a.get("pergunta"))),
     "ler_whatsapp": lambda a: ("WHATSAPP (conversas mais recentes). 3 mensagens nao lidas no total:\n"
                                "- Mae 15:40: me liga quando puder, e urgente\n- Grupo Futebol (silenciada) 14:20: bom dia"),
     "ler_tela": lambda a: "TEXTO DA JANELA 'Gmail - Brave': Reuniao amanha as 10h com o cliente Vynco",
@@ -140,6 +150,13 @@ SCENARIOS = [
     {"nome": "cotacao do dolar",
      "falas": ["Como que tá o preço do dólar atualmente?"],
      "ok": lambda c, r: called(c, "buscar_web") and "5,6" in r[-1].replace(".", ",")},
+    {"nome": "converter moeda com valor",
+     "falas": ["Quanto é 300 dólares em reais?"],
+     "ok": lambda c, r: called(c, "buscar_web", pergunta="300") and ("1.694" in r[-1] or "1694" in r[-1]
+                                                                     or "mil seiscentos e noventa e quatro" in norm(r[-1]))},
+    {"nome": "converter unidade com valor",
+     "falas": ["Converte 10 milhas para quilômetros"],
+     "ok": lambda c, r: called(c, "buscar_web", pergunta="milha") and "16" in r[-1]},
     {"nome": "preco de produto na internet",
      "falas": ["Faz uma checagem para mim do preço da placa de vídeo RTX 4070 Super na internet"],
      "ok": lambda c, r: called(c, "buscar_web", pergunta="4070")},

@@ -72,6 +72,10 @@ CLAIM_TOOL = [
     (re.compile(r"\b(tela (foi )?bloqueada|bloqueei)\b"), ("energia",)),
     (re.compile(r"\b(pesquisei)\b"), ("pesquisar",)),
 ]
+# moedas e unidades que o buscar_web converte com valor (web.conversao)
+CONV_UNITS = (r"(reais|real|dolar(es)?|euros?|libras?|ienes?|bitcoins?|pesos?|francos?|yuans?|km/h|km|quilometros?|"
+              r"milhas?|metros?|centimetros?|polegadas?|jardas?|pes|kg|quilos?|gramas?|toneladas?|litros?|ml|"
+              r"mililitros?|galao|galoes|mph|graus|celsius|fahrenheit|kelvin)")
 # pedido que claramente e de uma ferramenta: se ela nao foi usada, ele confere antes de responder
 TOOL_HINTS = [
     ("ler_copiado", re.compile(r"\b(copiei|copiado|copiou|ctrl c|area de transferencia)\b")),
@@ -84,9 +88,12 @@ TOOL_HINTS = [
                                 r"\b(ve|ver|veja|checa\w*|cheque|olha\w*|ler|le|leia|tem|chegou|novas?|importante\w*)\b"
                                 r".*\b(whats\w*|zap)\b")),
     ("whatsapp", re.compile(r"\b(whats\w*|zap)\b")),
-    ("buscar_web", re.compile(r"\b(dolar|euro|bitcoin|cotacao|preco\w*|quanto custa|quanto (ta|esta) (o|a)|"
+    ("buscar_web", re.compile(r"\b(dolar(es)?|euros?|bitcoins?|cotacao|preco\w*|quanto custa|quanto (ta|esta) (o|a)|"
                               r"na internet|na web|pesquis\w*|procura\w* (na|no|sobre)|noticia\w*|quem ganhou|"
-                              r"resultado d[oa])\b")),
+                              r"resultado d[oa])\b|"
+                              # conversao com valor: "300 dolares em reais", "10 milhas pra km" (a conta e feita la)
+                              rf"\b(\d[\d.,]*|um|uma|dois|meio|cem|mil)\s*(mil\s+)?{CONV_UNITS}\b.*\b(em|para|pra|pro)\s+"
+                              rf"{CONV_UNITS}\b|\bquant[oa]s? (reais|dolares|euros|libras|ienes|bitcoins?)\b.*\d")),
     ("ler_tela", re.compile(r"\b(minha tela|na tela|aberto aqui|essa janela|nessa janela|nessa pagina|nessa aba|"
                             r"o que (ta|esta) aberto|o que (ta|esta) escrito)\b")),
     ("midia", re.compile(r"\b(volume|musica|proxima musica|pausa a)\b")),
