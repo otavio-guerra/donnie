@@ -829,6 +829,57 @@ class Api:
         b = self._app.assistant.brain
         return {"turns": len(b.turns), "task": bool(b.task)}
 
+    # ------------------------------------------------ mente (memoria longa, reflexao, curiosidade, evolucao)
+    def mind_info(self) -> dict:
+        a = self._app.assistant
+        m = a.mind
+        pick = lambda kind, n, status=None: [
+            {"id": i["id"], "ts": i["ts"], "text": i["text"], "status": i["status"], "source": i["source"],
+             "meta": i["meta"]} for i in m.items(kind, limit=n, status=status)]
+        return {
+            "enabled": a.settings.get("mind_enabled", True), "initiative": a.settings.get("mind_initiative", True),
+            "busy": m.busy, "last_reflection": float(m.state("ultima_reflexao", "0") or 0),
+            "last_research": float(m.state("ultima_pesquisa", "0") or 0), "counts": m.counts(),
+            "who": m.who_am_i(), "who_versions": len(m.items("eu", limit=100)),
+            "reflections": pick("reflexao", 30), "changes": pick("mudanca", 20),
+            "questions": pick("pergunta", 40, ""), "answered": pick("pergunta", 20, "respondida"),
+            "discoveries": pick("descoberta", 30), "facts": pick("fato", 200), "proposals": pick("proposta", 30),
+        }
+
+    def mind_docs(self) -> dict:
+        m = self._app.assistant.mind
+        return {"constitution": m.constitution(), "foundations": m.foundations()}
+
+    def mind_think_now(self) -> str:
+        a = self._app.assistant
+        if a.mode != "normal":
+            return "Agora não: ele não pensa sozinho em modo " + a.mode + "."
+        a.mind.think_now()
+        return "Ele vai refletir e pesquisar agora (leva uns 30 segundos)."
+
+    def mind_delete(self, iid: int) -> None:
+        item = self._app.assistant.mind.get(int(iid))
+        if item and item["kind"] in ("fato", "pergunta", "descoberta", "reflexao", "conversa", "mudanca"):
+            self._app.assistant.mind.delete(int(iid))
+
+    def mind_add_question(self, text: str) -> None:
+        text = (text or "").strip()
+        if text:
+            self._app.assistant.mind.add("pergunta", text[:300], source="usuario")
+
+    def proposal(self, iid: int, action: str) -> str:
+        ev = self._app.assistant.evolution
+        try:
+            return {"aprovar": ev.approve, "recusar": ev.reject, "aplicar": ev.apply, "desfazer": ev.undo,
+                    "descartar": ev.reject}[action](int(iid))
+        except KeyError:
+            return "Ação desconhecida."
+        except Exception as e:
+            return f"Não deu certo: {e}"
+
+    def proposal_diff(self, iid: int) -> str:
+        return self._app.assistant.evolution.diff(int(iid))
+
     def files(self, kind: str) -> list[dict]:
         """Arquivos que o Donnie gerou: reunioes, aulas, agentes, notas."""
         base = __import__("oj_compat").data_dir()

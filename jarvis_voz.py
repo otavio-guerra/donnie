@@ -161,6 +161,8 @@ DEFAULTS = {
     "actions_perm": {},  # por categoria: auto | perguntar | bloquear (padrao em acoes.DEFAULT_PERM)
     "mcp_enabled": {},  # servidor MCP -> ligado (padrao: ligado, mas so entra quando voce cita o nome)
     "mcp_aliases": {},  # servidor -> outros nomes que o ativam (ex.: {"playwright": ["navegador automatico"]})
+    "mind_enabled": True,  # mente: reflete e pesquisa sozinho quando o PC esta parado
+    "mind_initiative": True,  # conta o que descobriu quando voce volta (de dia, no maximo 2x por dia)
     "notes_dir": "",  # vazio = E:\OpenJarvis\notas (pode ser a pasta do seu Obsidian)
     "project_roots": [r"E:\Trabalho"],
     "project_open": "explorer",  # explorer | vscode | cursor
@@ -575,6 +577,12 @@ class Assistant:
         from cerebro import Brain
 
         self.brain = Brain(db.parent / "memoria_trabalho.json")  # conversa + acoes + tarefa em andamento
+        from mente import Mind
+
+        self.mind = Mind(self, db, db.parent)  # memoria longa, reflexao, curiosidade, propostas
+        from evolucao import Evolution
+
+        self.evolution = Evolution(self, self.mind)  # propostas viram codigo so com a sua aprovacao
         t = self.brain.task
         if t and str(t.get("question", "")).startswith("Posso"):
             # o "Posso ...?" de antes de reiniciar/travar nao vale mais: nada foi feito
@@ -993,6 +1001,10 @@ class Assistant:
             system += self.learner.profile_prompt()
         except Exception:
             log.exception("perfil de comunicacao")
+        try:
+            system += self.mind.identity_prompt()
+        except Exception:
+            log.exception("identidade")
         model = self.settings["model"] or self.default_model
         use_tools = self.settings.get("actions_enabled", True) and self.recording is None
         tools: list[dict] = []
@@ -1039,13 +1051,23 @@ class Assistant:
         task_text = (t["goal"] + " " if recent else "") + text  # "deixa azul" ainda e sobre o Desigma
         system, tools, max_tokens, model = self._prompt(task_text)  # MCP citado na tarefa continua disponivel
         history = self.brain.messages()
+        try:
+            memories = self.mind.recall(text)  # o que ele lembra de outros dias sobre isso
+        except Exception:
+            log.exception("lembrar")
+            memories = ""
         messages = [{"role": "system", "content": system}, *history,
-                    {"role": "user", "content": self.brain.context() + text}]
+                    {"role": "user", "content": self.brain.context() + memories + text}]
         think = bool(tools) and self.settings.get("think", "auto") != "nunca" and (
             self.settings.get("think") == "sempre" or self.brain.needs_thought(text))
         turn = f"t{time.time():.3f}"
-        return self._agent_loop(text, model, messages, tools, max_tokens, start=1 + len(history), turn=turn,
-                                think=think)
+        answer = self._agent_loop(text, model, messages, tools, max_tokens, start=1 + len(history), turn=turn,
+                                  think=think)
+        try:
+            self.mind.record_conversation(text, answer)
+        except Exception:
+            log.exception("memoria longa")
+        return answer
 
     def _warm_model(self) -> None:
         """Ao ouvir o nome: em segundo plano, deixa o modelo carregado e o prompt fixo ja processado."""
@@ -1553,6 +1575,7 @@ class Assistant:
         threading.Thread(target=self._watch_fullscreen, name="vigia-jogo", daemon=True).start()
         threading.Thread(target=self._watch_briefing, name="vigia-bom-dia", daemon=True).start()
         threading.Thread(target=self.actions.run_reminders, name="lembretes", daemon=True).start()
+        threading.Thread(target=self.mind.run, name="mente", daemon=True).start()
         if self.settings.get("hotkey", True):
             import modos
 

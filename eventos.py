@@ -36,6 +36,7 @@ KINDS = {
     "aula": "Aula",
     "tarefa": "Tarefa",
     "briefing": "Resumo",
+    "mente": "Mente",
 }
 MAX_EVENTS = 5000  # o resto e podado (os mais antigos saem primeiro)
 

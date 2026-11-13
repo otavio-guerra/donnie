@@ -582,6 +582,14 @@ def collect_github(since: float, settings: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------- registro de fontes
+def collect_mente(since: float, settings: dict, events=None) -> list[dict]:
+    if events is None:
+        return []
+    import mente
+
+    return [_item("mente", i["kind"], i["title"], i["detail"], i["ts"]) for i in mente.briefing_items(events.db_path, since)]
+
+
 SOURCES = {
     "jarvis": ("O próprio Donnie", "Conversas, atas e tarefas em aberto.", collect_jarvis),
     "claude_code": ("Claude Code", "O que as sessões fizeram e em quais projetos.", collect_claude_code),
@@ -595,6 +603,7 @@ SOURCES = {
     "agenda": ("Agenda", "Seus compromissos de hoje (link ICS do Google ou Outlook).", collect_calendar),
     "email": ("E-mail", "Quantos e-mails chegaram e de quem, em todas as contas (só leitura).", collect_email),
     "nuvem": ("Nuvem", "Arquivos alterados no OneDrive, Google Drive, Dropbox e iCloud deste PC.", collect_cloud),
+    "mente": ("O que o Donnie pensou", "Reflexões, pesquisas e propostas feitas enquanto você estava fora.", collect_mente),
     "github": ("GitHub", "Notificações não lidas: PRs, issues, versões e CI (pelo GitHub CLI).", collect_github),
 }
 SECTIONS = [  # (titulo da secao, ids das fontes)
@@ -603,7 +612,7 @@ SECTIONS = [  # (titulo da secao, ids das fontes)
     ("Código", ("github",)),
     ("Avisos dos apps", ("notificacoes",)),
     ("Hoje", ("agenda", "email")),
-    ("Donnie", ("jarvis",)),
+    ("Donnie", ("jarvis", "mente")),
 ]
 
 

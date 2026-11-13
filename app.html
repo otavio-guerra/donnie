@@ -196,6 +196,24 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   background: var(--c); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px color-mix(in srgb, var(--c) 40%, transparent); }
 .acc .b { flex: 1; min-width: 0; } .acc .u { color: var(--faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stat { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: rgba(127,255,212,.12); color: var(--green); white-space: nowrap; }
+.mtabs { margin-top: 18px; }
+.mpane { display: none; margin-top: 14px; } .mpane.on { display: block; }
+.mhead { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+.mhead .grow { flex: 1; min-width: 260px; }
+.mbusy { display: inline-flex; align-items: center; gap: 8px; color: var(--green); font-size: 12.5px; }
+.mbusy i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: mpulse 1.2s ease-in-out infinite; }
+@keyframes mpulse { 50% { opacity: .25; } }
+.who { font-size: 15px; line-height: 1.55; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+.entry { padding: 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); margin-bottom: 8px; }
+.entry .top { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
+.entry .q { font-weight: 600; }
+.entry .tx { color: var(--soft); font-size: 13px; line-height: 1.55; margin-top: 6px; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+.entry .src { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.entry .src a { font-size: 11.5px; color: var(--blue); text-decoration: none; padding: 3px 9px; border-radius: 99px; background: rgba(90,169,255,.1); cursor: pointer; }
+.entry .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.entry .w { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
+.diff { font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; white-space: pre; overflow: auto; max-height: 420px; margin-top: 10px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.35); -webkit-user-select: text; user-select: text; }
+.diff .a { color: var(--green); } .diff .r { color: var(--red); } .diff .h { color: var(--blue); }
 .stat.bad { background: rgba(255,100,112,.12); color: var(--red); } .stat.wait { background: rgba(255,181,71,.12); color: var(--amber); }
 .provs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .prov { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 13px; border: 1px solid var(--hair); background: var(--panel); cursor: pointer; color: var(--text); text-align: left; }
@@ -239,6 +257,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   <symbol id="i-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
   <symbol id="i-sys" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 </svg>
 
@@ -263,6 +282,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <button data-p="atividade"><svg><use href="#i-feed"/></svg>Atividade<span class="badge" id="pendBadge"></span></button>
     <button data-p="tarefas"><svg><use href="#i-task"/></svg>Tarefas</button>
     <button data-p="memoria"><svg><use href="#i-brain"/></svg>Memória</button>
+    <button data-p="mente"><svg><use href="#i-spark"/></svg>Mente<span class="badge" id="mindBadge"></span></button>
     <button data-p="gravacoes"><svg><use href="#i-rec"/></svg>Reuniões e aulas</button>
     <button data-p="agentes"><svg><use href="#i-bot"/></svg>Agentes e MCP</button>
     <button data-p="conexoes"><svg><use href="#i-link"/></svg>Conexões</button>
@@ -304,7 +324,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
         <button class="chip on" data-k="">Tudo</button><button class="chip" data-k="conversa">Conversas</button>
         <button class="chip" data-k="acao">Ações</button><button class="chip" data-k="erro">Erros</button>
         <button class="chip" data-k="tarefa">Tarefas</button><button class="chip" data-k="modo">Modos</button>
-        <button class="chip" data-k="sistema">Sistema</button>
+        <button class="chip" data-k="mente">Mente</button><button class="chip" data-k="sistema">Sistema</button>
       </div>
       <div class="feed" id="feedList"></div>
     </section>
@@ -337,6 +357,43 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
       <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px">
         <div><div id="wmTxt">…</div><div class="muted" style="font-size:12px">Conversa recente com as ações e os resultados. Some sozinha depois de 45 min parado.</div></div>
         <button class="btn bad" id="wmClear">Esquecer conversa</button></div>
+    </section>
+
+    <!-- ============================================================ MENTE -->
+    <section class="page" id="p-mente">
+      <h1>Mente</h1>
+      <p class="sub">O que o Donnie pensa, pesquisa e lembra por conta própria. Ele só pensa sozinho com o PC parado há 15 minutos, nunca em jogo, reunião ou aula, e para na hora se você chamar.</p>
+      <div class="mhead">
+        <div class="grow"><div id="mindStatus" class="muted" style="font-size:13px">…</div></div>
+        <label class="sw" title="Pensar sozinho"><input type="checkbox" id="mindOn"><span></span></label><span class="muted" style="font-size:12.5px">Pensar sozinho</span>
+        <label class="sw" title="Contar o que descobriu"><input type="checkbox" id="mindTell"><span></span></label><span class="muted" style="font-size:12.5px">Contar o que descobriu</span>
+        <button class="btn pri" id="mindNow">Pensar agora</button>
+      </div>
+      <div class="chips mtabs" id="mindTabs">
+        <button class="chip on" data-k="eu">Quem ele é</button><button class="chip" data-k="diario">Diário</button>
+        <button class="chip" data-k="curiosidade">Curiosidade</button><button class="chip" data-k="fatos">O que sabe de você</button>
+        <button class="chip" data-k="evolucao">Evolução<span id="propCount"></span></button>
+      </div>
+      <div class="mpane on" id="m-eu">
+        <div class="card"><h3 style="margin:0 0 10px">Como ele se descreve hoje</h3><div class="who" id="whoTxt"></div><div class="muted" id="whoMeta" style="font-size:12px;margin-top:10px"></div></div>
+        <div class="card" style="margin-top:14px"><h3 style="margin:0 0 6px">Mudanças de ideia</h3><div id="changeList"></div></div>
+        <div class="split" style="height:520px"><div class="flist" id="docList"></div><div class="card viewer md" id="docView"></div></div>
+      </div>
+      <div class="mpane" id="m-diario"><div id="diaryList"></div></div>
+      <div class="mpane" id="m-curiosidade">
+        <div class="grid2">
+          <div><h2 style="margin-top:0">Descobertas</h2><div id="discList"></div></div>
+          <div><h2 style="margin-top:0">Perguntas em aberto</h2>
+            <p class="muted" style="font-size:12.5px;margin-bottom:10px">Ele escolhe sozinho qual investigar. Você pode sugerir uma, mas não obrigar.</p>
+            <div id="qList"></div>
+            <div style="display:flex;gap:8px;margin-top:10px"><input class="txt" id="qIn" placeholder="Sugerir uma pergunta"><button class="btn" id="qAdd">Sugerir</button></div></div>
+        </div>
+      </div>
+      <div class="mpane" id="m-fatos"><div class="card"><p class="muted" style="margin-bottom:10px">Fatos que ele tirou das conversas (ou que você pediu para guardar: “Donnie, guarda que…”). Apague o que estiver errado.</p><div id="factList"></div></div></div>
+      <div class="mpane" id="m-evolucao">
+        <p class="muted" style="font-size:12.5px">Quando ele percebe uma limitação dele mesmo, com evidência, escreve uma proposta. Nada muda sem você: ao aprovar, o Claude Code faz a mudança numa cópia separada; você vê o que mudou e decide se aplica. Dá para desfazer depois.</p>
+        <div id="propList" style="margin-top:12px"></div>
+      </div>
     </section>
 
     <!-- ============================================================ GRAVACOES -->
@@ -453,7 +510,7 @@ function go(p) {
   page = p.replace(/^p-/, "");
   document.querySelectorAll("nav button[data-p]").forEach(b => b.classList.toggle("on", b.dataset.p === page));
   document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === "p-" + page));
-  ({ atividade: loadFeed, tarefas: loadTasks, memoria: loadMemory, gravacoes: loadRec, agentes: loadAgents, ajustes: loadSettings, conexoes: loadConn,
+  ({ atividade: loadFeed, tarefas: loadTasks, memoria: loadMemory, mente: loadMind, gravacoes: loadRec, agentes: loadAgents, ajustes: loadSettings, conexoes: loadConn,
      conversa: () => { loadChat(true); loadAside(); } }[page] || (() => {}))();
 }
 document.querySelectorAll("nav button[data-p]").forEach(b => b.onclick = () => go(b.dataset.p));
@@ -546,7 +603,7 @@ $("sendBtn").onclick = send;
 $("micBtn").onclick = () => api("listen_now");
 
 /* ---------------------------------------------------------------- atividade */
-const ICON = { conversa: "chat", acao: "ok", erro: "err", tarefa: "task", modo: "rec", sistema: "sys", agente: "bot" };
+const ICON = { conversa: "chat", acao: "ok", erro: "err", tarefa: "task", modo: "rec", sistema: "sys", agente: "bot", mente: "spark" };
 let feedKind = "";
 document.querySelectorAll("#feedFilters .chip").forEach(c => c.onclick = () => {
   feedKind = c.dataset.k; document.querySelectorAll("#feedFilters .chip").forEach(x => x.classList.toggle("on", x === c)); loadFeed(); });
@@ -610,6 +667,78 @@ function paintVocab() {
 $("vocabAdd").onclick = () => { const v = $("vocabIn").value.trim(); if (!v) return; vocab.unshift(v); $("vocabIn").value = ""; api("set_vocab", vocab); paintVocab(); toast("Nome guardado"); };
 $("vocabIn").addEventListener("keydown", e => { if (e.key === "Enter") $("vocabAdd").click(); });
 $("wmClear").onclick = async () => { await api("clear_working_memory"); toast("Conversa esquecida"); loadMemory(); };
+
+/* ---------------------------------------------------------------- mente */
+let mindTab = "eu", mindDocs = null;
+const PSTATUS = { nova: ["Esperando você", "wait"], trabalhando: ["Claude Code trabalhando…", ""], pronta: ["Pronta para revisar", "wait"],
+  aplicada: ["Aplicada", ""], desfeita: ["Desfeita", "bad"], recusada: ["Recusada", "bad"], falhou: ["Falhou", "bad"], bloqueada: ["Bloqueada pela conferência", "bad"] };
+document.querySelectorAll("#mindTabs .chip").forEach(c => c.onclick = () => {
+  mindTab = c.dataset.k; document.querySelectorAll("#mindTabs .chip").forEach(x => x.classList.toggle("on", x === c));
+  document.querySelectorAll(".mpane").forEach(p => p.classList.toggle("on", p.id === "m-" + mindTab)); });
+const ago = ts => ts ? when(ts) : "nunca";
+const mdel = id => `<button class="btn bad" data-mdel="${id}">Apagar</button>`;
+const origin = q => q.source.startsWith("fundacao") ? "da conversa fundadora" : q.source === "usuario" ? "sugerida por você" : "dele";
+let openDiff = {};
+async function loadMind() {
+  const m = await api("mind_info"); if (!m) return;
+  $("mindOn").checked = !!m.enabled; $("mindTell").checked = !!m.initiative;
+  $("mindStatus").innerHTML = m.busy ? `<span class="mbusy"><i></i>Agora: ${esc(m.busy)}</span>`
+    : `Última reflexão: <b>${ago(m.last_reflection)}</b> · última pesquisa: <b>${ago(m.last_research)}</b> · ${m.counts.conversa || 0} conversas na memória longa`;
+  $("whoTxt").textContent = m.who || "Ainda em branco. Ele escreve aqui sozinho, quando sentir que algo mudou em como se vê.";
+  $("whoMeta").textContent = m.who_versions ? `${m.who_versions} versão(ões) anterior(es) guardada(s).` : "";
+  $("changeList").innerHTML = m.changes.length ? m.changes.map(c => `<div class="entry"><div class="top"><span class="tx" style="margin:0">${esc(c.text)}</span><span class="w">${when(c.ts)}</span></div></div>`).join("")
+    : '<div class="muted">Nenhuma ainda.</div>';
+  $("diaryList").innerHTML = m.reflections.length ? m.reflections.map(r => `<div class="entry"><div class="top"><span class="q">${dayLabel(r.ts)}</span><span class="w">${when(r.ts)}</span></div><div class="tx">${esc(r.text)}</div></div>`).join("")
+    : '<div class="empty">Ele ainda não refletiu. Deixe o PC parado um tempo ou clique em “Pensar agora”.</div>';
+  $("discList").innerHTML = m.discoveries.length ? m.discoveries.map(d => `<div class="entry"><div class="top"><span class="q">${esc(d.meta.pergunta || d.source)}</span><span class="w">${when(d.ts)}</span></div>
+    ${d.meta.motivo ? `<div class="muted" style="font-size:12px;margin-top:4px">Por que escolheu: ${esc(d.meta.motivo)}</div>` : ""}
+    <div class="tx">${esc(d.text)}</div><div class="src">${(d.meta.fontes || []).map(f => `<a data-url="${esc(f.url)}">${esc(f.site)} · ${esc(f.title)}</a>`).join("")}</div>
+    <div class="acts">${d.status === "contar" ? '<span class="stat wait">Vai te contar</span>' : ""}${mdel(d.id)}</div></div>`).join("")
+    : '<div class="empty">Nenhuma pesquisa ainda.</div>';
+  $("discList").querySelectorAll("[data-url]").forEach(a => a.onclick = () => api("open_url", a.dataset.url));
+  $("qList").innerHTML = m.questions.length ? m.questions.map(q => `<div class="entry"><div class="top"><span class="tx" style="margin:0;color:inherit">${esc(q.text)}</span>${mdel(q.id)}</div>
+    <div class="w" style="margin-top:6px">${origin(q)}${q.meta.pesquisas ? ` · pesquisada ${q.meta.pesquisas}x` : ""}</div></div>`).join("")
+    : '<div class="muted">Nenhuma em aberto.</div>';
+  $("factList").innerHTML = m.facts.length ? m.facts.map(f => `<div class="set"><div><div class="k" style="font-weight:400">${esc(f.text)}</div><div class="h">${when(f.ts)} · ${esc(f.source || "")}</div></div><div class="ctl" style="min-width:0">${mdel(f.id)}</div></div>`).join("")
+    : '<div class="muted">Nada ainda.</div>';
+  const waiting = m.proposals.filter(p => p.status === "nova" || p.status === "pronta").length;
+  $("propCount").textContent = waiting ? ` · ${waiting}` : "";
+  const mb = $("mindBadge"); mb.textContent = waiting; mb.classList.toggle("on", waiting > 0);
+  const BTN = { nova: [["aprovar", "Aprovar", "pri"], ["recusar", "Recusar", "bad"]], falhou: [["aprovar", "Tentar de novo", ""], ["recusar", "Arquivar", "bad"]],
+    pronta: [["ver", "Ver o que mudou", ""], ["aplicar", "Aplicar", "pri"], ["descartar", "Descartar", "bad"]], aplicada: [["desfazer", "Desfazer", "bad"]] };
+  $("propList").innerHTML = m.proposals.length ? m.proposals.map(p => { const [lab, cls] = PSTATUS[p.status] || [p.status, ""];
+    return `<div class="entry" id="prop${p.id}"><div class="top"><span class="q">${esc(p.meta.problema || "Proposta")}</span><span class="stat ${cls}">${lab}</span></div>
+      <div class="tx">${esc(p.text)}</div>${p.meta.motivo ? `<div class="ask">${esc(p.meta.motivo)}</div>` : ""}
+      ${p.meta.resumo && p.status !== "nova" ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:12.5px">O que o Claude Code disse</summary><div class="tx">${esc(p.meta.resumo)}</div></details>` : ""}
+      ${p.meta.stat ? `<div class="diff">${esc(p.meta.stat)}</div>` : ""}
+      <div class="acts">${(BTN[p.status] || []).map(([a, l, c]) => `<button class="btn ${c}" data-pa="${a}" data-pid="${p.id}">${l}</button>`).join("")}<span class="w" style="margin-left:auto">${when(p.ts)}</span></div>
+      <div class="pdiff">${openDiff[p.id] || ""}</div></div>`; }).join("")
+    : '<div class="empty">Nenhuma proposta. Ele só propõe quando encontra evidência de uma limitação dele.</div>';
+  $("propList").querySelectorAll("[data-pa]").forEach(b => b.onclick = async () => {
+    const id = +b.dataset.pid, a = b.dataset.pa;
+    if (a === "ver") {
+      const d = await api("proposal_diff", id) || "";
+      openDiff[id] = `<div class="diff">${d.split("\n").map(l => `<span class="${l.startsWith("+") ? "a" : l.startsWith("-") ? "r" : l.startsWith("@@") ? "h" : ""}">${esc(l)}</span>`).join("\n")}</div>`;
+      $("prop" + id).querySelector(".pdiff").innerHTML = openDiff[id]; return; }
+    if (a === "aprovar" && !confirm("Aprovar? O Claude Code vai trabalhar numa cópia separada do código (usa o limite da sua assinatura). Nada muda no Donnie até você aplicar.")) return;
+    if (a === "aplicar" && !confirm("Aplicar a mudança no código do Donnie? Ela vale depois de reiniciar, e dá para desfazer.")) return;
+    toast(await api("proposal", id, a) || "Feito"); loadMind(); });
+  $("p-mente").querySelectorAll("[data-mdel]").forEach(b => b.onclick = async () => { await api("mind_delete", +b.dataset.mdel); loadMind(); });
+  if (!mindDocs) {
+    mindDocs = await api("mind_docs") || { constitution: "", foundations: [] };
+    const docs = [{ name: "Constituição", text: mindDocs.constitution }, ...mindDocs.foundations.map(f => ({ name: f.name.replace(/\.md$/, ""), text: f.text }))];
+    $("docList").innerHTML = docs.map((d, i) => `<div class="fl" data-i="${i}"><div class="n">${esc(d.name)}</div></div>`).join("");
+    $("docList").querySelectorAll(".fl").forEach(el => el.onclick = () => {
+      $("docList").querySelectorAll(".fl").forEach(x => x.classList.toggle("on", x === el)); $("docView").innerHTML = md(docs[+el.dataset.i].text); });
+    const first = $("docList").querySelector(".fl"); if (first) first.click();
+  }
+}
+$("mindOn").onchange = () => { api("set_setting", "mind_enabled", $("mindOn").checked); toast($("mindOn").checked ? "Ele volta a pensar sozinho" : "Ele não pensa mais sozinho"); };
+$("mindTell").onchange = () => { api("set_setting", "mind_initiative", $("mindTell").checked); toast("Salvo"); };
+$("mindNow").onclick = async () => { toast(await api("mind_think_now") || "Ok"); setTimeout(loadMind, 1500); };
+$("qAdd").onclick = async () => { const v = $("qIn").value.trim(); if (!v) return; await api("mind_add_question", v); $("qIn").value = ""; toast("Sugestão anotada"); loadMind(); };
+$("qIn").addEventListener("keydown", e => { if (e.key === "Enter") $("qAdd").click(); });
+setInterval(() => { if (page === "mente") loadMind(); }, 5000);
 
 /* ---------------------------------------------------------------- arquivos (gravacoes / agentes) */
 async function fileList(kind, listId, viewId) {
