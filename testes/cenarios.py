@@ -84,7 +84,21 @@ REPLIES = {
     "ler_whatsapp": lambda a: ("WHATSAPP (conversas mais recentes). 3 mensagens nao lidas no total:\n"
                                "- Mae 15:40: me liga quando puder, e urgente\n- Grupo Futebol (silenciada) 14:20: bom dia"),
     "ler_tela": lambda a: "TEXTO DA JANELA 'Gmail - Brave': Reuniao amanha as 10h com o cliente Vynco",
+    "agenda": lambda a: agenda(norm(a.get("quando"))),
 }
+
+
+def agenda(q):  # mesmo formato do acoes._do_agenda
+    if "amanha" in q:
+        return ("AGENDA para amanhã (sábado 14/11), agora sao 17:50 de sexta 13/11. 1 compromisso:\n"
+                "- 09:30 as 10:30: Dentista (local: Clinica Sorriso)\nDiga ao usuario os compromissos com os horarios.")
+    if "semana" in q:
+        return ("AGENDA para os próximos dias (sexta 13/11 a quinta 19/11), agora sao 17:50 de sexta 13/11. "
+                "2 compromissos:\n- sexta 13/11 19:00 as 20:00: Futebol\n- terça 17/11 19:00 as 21:00: Aula de ingles"
+                "\nDiga ao usuario os compromissos com os horarios.")
+    return ("AGENDA para hoje (sexta 13/11), agora sao 17:50 de sexta 13/11. 2 compromissos:\n"
+            "- 10:00 as 11:00: Reuniao com cliente Vynco [ja passou]\n- 19:00 as 20:00: Futebol\n"
+            "Diga ao usuario os compromissos com os horarios.")
 
 
 # ------------------------------------------------------------------ cenarios
@@ -166,6 +180,16 @@ SCENARIOS = [
     {"nome": "ler o que esta na tela",
      "falas": ["O que tá escrito nessa janela aberta aqui?"],
      "ok": lambda c, r: called(c, "ler_tela")},
+    {"nome": "agenda de hoje",
+     "falas": ["O que eu tenho marcado pra hoje?"],
+     "ok": lambda c, r: called(c, "agenda") and "futebol" in norm(r[-1]) and "19" in r[-1]},
+    {"nome": "agenda: reuniao amanha",
+     "falas": ["Tenho alguma reunião ou compromisso amanhã?"],
+     "ok": lambda c, r: called(c, "agenda", quando="amanha") and "dentista" in norm(r[-1])
+                        and not called(c, "criar_lembrete")},
+    {"nome": "agenda da semana",
+     "falas": ["Como tá a minha semana?"],
+     "ok": lambda c, r: called(c, "agenda", quando="semana") and "ingles" in norm(r[-1])},
     {"nome": "volume duas vezes",
      "falas": ["Aumenta o volume", "Aumenta mais um pouco"],
      "ok": lambda c, r: sum(n == "midia" for n, _ in c) >= 2},

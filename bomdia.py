@@ -411,7 +411,10 @@ def _ics_events(text: str):
         for line in block.strip().splitlines():
             if ":" in line:
                 k, v = line.split(":", 1)
-                f.setdefault(k.split(";")[0].upper(), (k, v.strip()))
+                name = k.split(";")[0].upper()
+                if name == "EXDATE":  # pode haver varias linhas EXDATE
+                    f.setdefault("_EXDATE", []).append((k, v.strip()))
+                f.setdefault(name, (k, v.strip()))
         yield f
 
 
@@ -425,38 +428,163 @@ def _ics_time(kv) -> dt.datetime | None:
         utc = v.endswith("Z")
         d = dt.datetime.strptime(v.rstrip("Z")[:15], "%Y%m%dT%H%M%S")
         if utc:
-            d = d.replace(tzinfo=dt.timezone.utc).astimezone().replace(tzinfo=None)
+            return d.replace(tzinfo=dt.timezone.utc).astimezone().replace(tzinfo=None)
+        tz = re.search(r"TZID=([^;:]+)", key or "")
+        if tz:  # horario de outro fuso: converte para o do PC (sem tzdata, fica como esta)
+            try:
+                from zoneinfo import ZoneInfo
+
+                d = d.replace(tzinfo=ZoneInfo(tz.group(1).strip('"'))).astimezone().replace(tzinfo=None)
+            except Exception:
+                pass
         return d
     except Exception:
         return None
 
 
-def collect_calendar(since: float, settings: dict) -> list[dict]:
+_ICS_CACHE: dict[str, tuple[float, str]] = {}
+WD = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
+
+
+def _ics_text(url: str) -> str:
+    hit = _ICS_CACHE.get(url)
+    if hit and time.time() - hit[0] < 300:  # 5 min: varias perguntas seguidas nao baixam de novo
+        return hit[1]
+    req = urllib.request.Request(url.replace("webcal://", "https://"), headers={"User-Agent": "Donnie-local"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        text = r.read().decode("utf-8", "ignore")
+    _ICS_CACHE[url] = (time.time(), text)
+    return text
+
+
+def _ics_exdates(ev: dict) -> set[dt.date]:
+    out = set()
+    for k, v in ev.get("_EXDATE", []):
+        for part in v.split(","):
+            d = _ics_time((k, part.strip()))
+            if d:
+                out.add(d.date())
+    return out
+
+
+def _last_day(d: dt.date) -> int:
+    return ((d.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)).day
+
+
+def _rule_hits(rule: dict, start: dt.date, d: dt.date) -> bool:
+    """O dia d (>= start) cai na regra RRULE? DAILY/WEEKLY/MONTHLY/YEARLY com INTERVAL, BYDAY, BYMONTHDAY, BYMONTH."""
+    freq, step = rule.get("FREQ", "").upper(), max(1, int(rule.get("INTERVAL", "1") or 1))
+    byday = [x.strip().upper() for x in rule.get("BYDAY", "").split(",") if x.strip()]
+    months = [int(x) for x in rule.get("BYMONTH", "").split(",") if x.strip().isdigit()]
+    if months and d.month not in months:
+        return False
+    if freq == "DAILY":
+        return (d - start).days % step == 0 and (not byday or any(WD.get(b[-2:]) == d.weekday() for b in byday))
+    if freq == "WEEKLY":
+        weeks = ((d - dt.timedelta(days=d.weekday())) - (start - dt.timedelta(days=start.weekday()))).days // 7
+        days = {WD[b[-2:]] for b in byday if b[-2:] in WD} or {start.weekday()}
+        return weeks % step == 0 and d.weekday() in days
+    if freq not in ("MONTHLY", "YEARLY"):
+        return False
+    if freq == "MONTHLY" and ((d.year - start.year) * 12 + d.month - start.month) % step:
+        return False
+    if freq == "YEARLY" and ((d.year - start.year) % step or (not months and d.month != start.month)):
+        return False
+    last = _last_day(d)
+    mdays = [int(x) for x in rule.get("BYMONTHDAY", "").split(",") if x.strip().lstrip("-").isdigit()]
+    if mdays:
+        return any(d.day == (m if m > 0 else last + 1 + m) for m in mdays)
+    if byday:  # "2MO" = segunda segunda-feira, "-1FR" = ultima sexta, "MO" = toda segunda
+        for b in byday:
+            if WD.get(b[-2:]) != d.weekday():
+                continue
+            n = b[:-2]
+            if not n.lstrip("+-").isdigit():
+                return True
+            n = int(n)
+            if (n > 0 and (d.day - 1) // 7 + 1 == n) or (n < 0 and (last - d.day) // 7 + 1 == -n):
+                return True
+        return False
+    return d.day == start.day
+
+
+def _occurs(ev: dict, start: dt.datetime, d: dt.date) -> bool:
+    """Um evento que se repete (RRULE) acontece no dia d?"""
+    rule = {k.upper(): v for k, v in (p.split("=", 1) for p in (ev.get("RRULE") or ("", ""))[1].split(";") if "=" in p)}
+    if not rule or d < start.date() or d in _ics_exdates(ev):
+        return False
+    until = _ics_time(("", rule["UNTIL"])) if rule.get("UNTIL") else None
+    if until and d > until.date():
+        return False
+    if rule.get("COUNT", "").isdigit():  # conta as ocorrencias desde o inicio (ate 10 anos)
+        left, cur = int(rule["COUNT"]), start.date()
+        while cur <= d and left > 0 and (cur - start.date()).days < 3660:
+            if _rule_hits(rule, start.date(), cur):
+                if cur == d:
+                    return True
+                left -= 1
+            cur += dt.timedelta(days=1)
+        return False
+    return _rule_hits(rule, start.date(), d)
+
+
+def _ics_unescape(s: str) -> str:
+    return s.replace("\\n", " ").replace("\\N", " ").replace("\\,", ",").replace("\\;", ";").strip()
+
+
+def agenda(settings: dict, first: dt.date, days: int = 1) -> tuple[list[dict], list[str]]:
+    """Compromissos dos links ICS de first ate first+days-1, inclusive os que se repetem (aniversario, aula toda
+    terca). Devolve (eventos ordenados [{dia, inicio, fim, titulo, dia_todo, local}], erros)."""
     urls = [u for u in (settings.get("ics_urls") or []) if u.strip()]
-    if not urls:
-        return []
-    today = dt.date.today()
-    found = []
+    wanted = [first + dt.timedelta(days=i) for i in range(max(1, days))]
+    found, errors = [], []
     for url in urls:
         try:
-            req = urllib.request.Request(url.replace("webcal://", "https://"), headers={"User-Agent": "Donnie-local"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                text = r.read().decode("utf-8", "ignore")
-            for ev in _ics_events(text):
+            events = list(_ics_events(_ics_text(url)))
+            moved: dict[str, set] = {}  # ocorrencias de uma serie que foram remarcadas (RECURRENCE-ID)
+            for ev in events:
+                rid = _ics_time(ev.get("RECURRENCE-ID"))
+                if rid:
+                    moved.setdefault((ev.get("UID") or ("", ""))[1], set()).add(rid.date())
+            for ev in events:
+                if (ev.get("STATUS") or ("", ""))[1].upper() == "CANCELLED":
+                    continue
                 start = _ics_time(ev.get("DTSTART"))
-                if start and start.date() == today:
-                    summary = (ev.get("SUMMARY") or ("", "Compromisso"))[1].replace("\\,", ",")
-                    all_day = len((ev.get("DTSTART") or ("", ""))[1]) == 8
-                    found.append((start, summary, all_day))
+                if not start:
+                    continue
+                end = _ics_time(ev.get("DTEND")) or start
+                all_day = len((ev.get("DTSTART") or ("", ""))[1]) == 8
+                uid = (ev.get("UID") or ("", ""))[1]
+                recurring = bool(ev.get("RRULE")) and not ev.get("RECURRENCE-ID")
+                for d in wanted:
+                    if recurring:
+                        hit = d not in moved.get(uid, ()) and _occurs(ev, start, d)
+                    else:  # evento unico; o de varios dias aparece em todos eles
+                        last = (end - dt.timedelta(days=1)).date() if all_day and end > start else end.date()
+                        hit = start.date() <= d <= max(start.date(), last)
+                    if not hit:
+                        continue
+                    s = dt.datetime.combine(d, start.time())
+                    found.append({"dia": d, "inicio": s, "fim": s + max(end - start, dt.timedelta(0)),
+                                  "dia_todo": all_day,
+                                  "titulo": _ics_unescape((ev.get("SUMMARY") or ("", ""))[1]) or "Compromisso",
+                                  "local": _ics_unescape((ev.get("LOCATION") or ("", ""))[1])})
         except Exception as e:
             log.warning("agenda: %s", e)
-            found.append((None, f"Não consegui ler uma agenda ({type(e).__name__})", False))
-    found.sort(key=lambda x: (x[0] is None, x[0] or dt.datetime.max))
+            errors.append(f"Não consegui ler uma agenda ({type(e).__name__})")
+    found.sort(key=lambda x: (x["dia"], not x["dia_todo"], x["inicio"]))
+    return found, errors
+
+
+def collect_calendar(since: float, settings: dict) -> list[dict]:
+    if not [u for u in (settings.get("ics_urls") or []) if u.strip()]:
+        return []
+    found, errors = agenda(settings, dt.date.today(), 1)
     out = []
-    for start, summary, all_day in found[:10]:
-        when = "o dia todo" if all_day else (start.strftime("%H:%M") if start else "")
-        out.append(_item("agenda", "info" if start else "aviso", f"{when} {summary}".strip(), "", time.time()))
-    return out
+    for ev in found[:10]:
+        when = "o dia todo" if ev["dia_todo"] else ev["inicio"].strftime("%H:%M")
+        out.append(_item("agenda", "info", f"{when} {ev['titulo']}".strip(), "", time.time()))
+    return out + [_item("agenda", "aviso", e, "", time.time()) for e in errors]
 
 
 def _dpapi(data: bytes, protect: bool) -> bytes:

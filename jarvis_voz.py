@@ -98,9 +98,14 @@ TOOL_HINTS = [
                             r"o que (ta|esta) aberto|o que (ta|esta) escrito)\b")),
     ("midia", re.compile(r"\b(volume|musica|proxima musica|pausa a)\b")),
     ("criar_lembrete", re.compile(r"\b(me lembr\w*|me avis\w*|lembrete|timer|alarme)\b")),
+    # depois do lembrete: "me lembra da reuniao" e lembrete; "tenho reuniao amanha?" e leitura da agenda
+    ("agenda", re.compile(r"\b(minha agenda|na agenda|da agenda|compromisso\w*|reunio\w*|reuniao|"
+                          r"(o que|que que|oque) (eu )?tenho (marcado|agendado|pra|para|hoje|amanha|essa|esta|"
+                          r"na|no|de)|tenho (algo|alguma coisa|algum evento) (marcad\w*|agendad\w*|hoje|amanha)|"
+                          r"como (ta|esta|vai ser) (o meu dia|meu dia|minha semana|a minha semana))\b")),
 ]
 # ferramentas so de leitura que o proprio Donnie chama se o modelo insistir em nao chamar
-FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "buscar_web", "ler_tela"}
+FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "buscar_web", "ler_tela", "agenda"}
 
 
 def force_args(name: str, text: str) -> dict:
@@ -115,6 +120,8 @@ def force_args(name: str, text: str) -> dict:
         elif "amanh" in normalize(text):
             args["quando"] = "amanha"
         return args
+    if name == "agenda":  # o acoes.agenda_range entende a frase inteira ("tenho reuniao na sexta?")
+        return {"quando": text}
     return {}
 # argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade ou um contato)
 GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino",), "delegar": ("projeto",), "fechar_app": ("nome",),
