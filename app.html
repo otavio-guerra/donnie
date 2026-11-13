@@ -410,6 +410,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
       <p class="sub">Tarefas que ele passou para o Claude Code e o Codex, e as ferramentas MCP que ele pode usar (como o Desigma).</p>
       <h2>Servidores MCP</h2>
       <div class="card" id="mcpBox"></div>
+      <h2>Mudanças para revisar</h2>
+      <p class="muted" style="font-size:12.5px;margin:-4px 0 10px">Quando um agente pode editar, ele trabalha numa cópia separada do projeto (git). Nada entra na sua pasta até você aplicar, e dá para desfazer.</p>
+      <div id="chgList"></div>
       <h2>Resultados dos agentes</h2>
       <div class="split" style="height:520px"><div class="flist" id="agList"></div><div class="card viewer md" id="agView"><div class="empty">Escolha um resultado.</div></div></div>
     </section>
@@ -764,7 +767,34 @@ async function loadAgents() {
     : '<div class="muted">Nenhum servidor MCP encontrado no Claude Code.</div>';
   $("mcpBox").querySelectorAll("[data-mcp]").forEach(c => c.onchange = () => api("set_mcp", c.dataset.mcp, c.checked));
   fileList("agentes", "agList", "agView");
+  loadChanges();
 }
+const CSTATUS = { trabalhando: ["Agente trabalhando…", ""], pronta: ["Pronta para revisar", "wait"], pronta_com_erro: ["Pronta (o agente relatou erro)", "wait"],
+  aplicada: ["Aplicada", ""], descartada: ["Descartada", "bad"], desfeita: ["Desfeita", "bad"], sem_mudanca: ["Sem mudanças", "bad"], falhou: ["Falhou", "bad"] };
+let chgDiff = {};
+async function loadChanges() {
+  const list = await api("agent_changes") || [];
+  const BTN = { pronta: [["ver", "Ver o que mudou", ""], ["aplicar", "Aplicar no projeto", "pri"], ["descartar", "Descartar", "bad"]],
+    aplicada: [["ver", "Ver o que mudou", ""], ["desfazer", "Desfazer", "bad"]] };
+  BTN.pronta_com_erro = BTN.pronta;
+  $("chgList").innerHTML = list.length ? list.map(c => { const [lab, cls] = CSTATUS[c.status] || [c.status, ""];
+    return `<div class="entry" id="chg${c.id}"><div class="top"><span class="q">${esc(c.project)} · ${esc(c.agent)}</span><span class="stat ${cls}">${lab}</span></div>
+      <div class="tx">${esc(c.task)}</div>${c.note ? `<div class="ask">${esc(c.note)}</div>` : ""}
+      ${c.summary ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:12.5px">O que o agente disse</summary><div class="tx">${esc(c.summary)}</div></details>` : ""}
+      ${c.stat ? `<div class="diff">${esc(c.stat)}</div>` : ""}
+      <div class="acts">${(BTN[c.status] || []).map(([a, l, k]) => `<button class="btn ${k}" data-ca="${a}" data-cid="${c.id}">${l}</button>`).join("")}<span class="w" style="margin-left:auto">${when(c.ts)}</span></div>
+      <div class="cdiff">${chgDiff[c.id] || ""}</div></div>`; }).join("")
+    : '<div class="muted">Nenhuma ainda. Ligue “Agentes podem editar arquivos” no painel e peça: “Donnie, pede pro Claude … no projeto …”.</div>';
+  $("chgList").querySelectorAll("[data-ca]").forEach(b => b.onclick = async () => {
+    const id = +b.dataset.cid, a = b.dataset.ca;
+    if (a === "ver") {
+      const d = await api("agent_change_diff", id) || "";
+      chgDiff[id] = chgDiff[id] ? "" : `<div class="diff">${d.split("\n").map(l => `<span class="${l.startsWith("+") ? "a" : l.startsWith("-") ? "r" : l.startsWith("@@") ? "h" : ""}">${esc(l)}</span>`).join("\n")}</div>`;
+      $("chg" + id).querySelector(".cdiff").innerHTML = chgDiff[id]; return; }
+    if (a === "aplicar" && !confirm("Aplicar essa mudança na pasta do projeto? Dá para desfazer depois.")) return;
+    toast(await api("agent_change", id, a) || "Feito"); loadChanges(); });
+}
+setInterval(() => { if (page === "agentes") loadChanges(); }, 6000);
 
 /* ---------------------------------------------------------------- conexoes */
 let PROVS = [];

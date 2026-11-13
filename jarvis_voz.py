@@ -583,6 +583,9 @@ class Assistant:
         from evolucao import Evolution
 
         self.evolution = Evolution(self, self.mind)  # propostas viram codigo so com a sua aprovacao
+        from revisao import Reviews
+
+        self.reviews = Reviews(db, db.parent)  # mudancas dos agentes: copia separada + sua revisao
         t = self.brain.task
         if t and str(t.get("question", "")).startswith("Posso"):
             # o "Posso ...?" de antes de reiniciar/travar nao vale mais: nada foi feito

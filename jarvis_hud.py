@@ -880,6 +880,22 @@ class Api:
     def proposal_diff(self, iid: int) -> str:
         return self._app.assistant.evolution.diff(int(iid))
 
+    # ------------------------------------------------ mudancas dos agentes (revisar antes de aplicar)
+    def agent_changes(self) -> list[dict]:
+        return self._app.assistant.reviews.list()
+
+    def agent_change(self, cid: int, action: str) -> str:
+        rv = self._app.assistant.reviews
+        try:
+            return {"aplicar": rv.apply, "descartar": rv.discard, "desfazer": rv.undo}[action](int(cid))
+        except KeyError:
+            return "Ação desconhecida."
+        except Exception as e:
+            return f"Não deu certo: {e}"
+
+    def agent_change_diff(self, cid: int) -> str:
+        return self._app.assistant.reviews.diff(int(cid))
+
     def files(self, kind: str) -> list[dict]:
         """Arquivos que o Donnie gerou: reunioes, aulas, agentes, notas."""
         base = __import__("oj_compat").data_dir()
