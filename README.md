@@ -1,0 +1,78 @@
+# Jarvis HUD
+
+Um assistente de voz **local** para Windows que mora no canto da tela. Ele ouve quando você chama, responde com um modelo que roda no seu PC, aprende o seu jeito de falar, grava reuniões e te conta, de manhã, o que aconteceu enquanto você estava fora.
+
+Adaptação open source do [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) (Stanford Hazy Research / Scaling Intelligence), com interface no estilo Liquid Glass.
+
+> English summary at the end.
+
+## O que ele faz
+
+- **Ilha no canto da tela:** uma luz de vidro que vira cápsula quando ele ouve, pensa ou fala, com texto ao vivo e onda de áudio. Clique para abrir o painel.
+- **Conversa por voz:** chame pelo nome (configurável) ou aperte **Ctrl+Alt+J**. O reconhecimento de fala (Whisper) roda no processador; as respostas vêm do Ollama.
+- **Ações reais:** lembretes e timers, notas e tarefas (pode ser a pasta do seu Obsidian), abrir apps, sites e projetos, pesquisar, e pedir tarefas ao Claude Code ou ao Codex. Cada tipo de ação pode ser *sozinho*, *perguntar antes* ou *nunca*.
+- **"Bom dia, o que aconteceu?":** junta o que os agentes de IA fizeram (Claude Code, Codex, OpenBot), tarefas agendadas, reinícios, atualizações, downloads, notificações de qualquer app, agenda (link iCal) e e-mail (IMAP, só leitura), e fala um resumo curto.
+- **Modos:** Normal, Foco, Reunião (grava microfone e áudio do PC e entrega a ata com decisões e tarefas), Aula e vídeo (resumo e flashcards) e Jogo (quase sem CPU).
+- **Aprende o seu jeito de falar** (opcional, desligado por padrão): resume padrões de comunicação, não guarda áudio e deixa você ver, editar e apagar tudo.
+- **Feed:** tudo o que ele ouviu, respondeu, executou e analisou, com pendências para aprovar.
+
+## Requisitos
+
+- Windows 10 (1809+) ou 11
+- [Ollama](https://ollama.com) com um modelo que entenda ferramentas, por exemplo `qwen3:8b` (5 GB; placa de vídeo com 8 GB ou mais ajuda muito)
+- Python 3.10 a 3.13
+- Microfone
+
+## Instalar
+
+```powershell
+# na pasta do projeto
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Pasta "D:\Jarvis" -LigarComWindows
+```
+
+O instalador confere Python e Ollama (instala pelo winget se faltar), baixa o modelo, cria um ambiente Python só do app, instala as dependências (nada é compilado) e cria atalhos no Menu Iniciar. Na primeira vez, um passo a passo configura nome, microfone e voz.
+
+**Voz:** por padrão ele usa as vozes do próprio Windows (grátis e offline). Para uma voz mais natural, crie `dados\.env.local` com `ELEVENLABS_API_KEY=sua_chave`. O plano grátis da ElevenLabs não permite uso comercial e só libera as vozes padrão pela API.
+
+## Privacidade
+
+- O áudio do microfone vira texto na hora e **nunca é salvo**.
+- As respostas vêm do modelo local. A internet só é usada se você ligar a voz da ElevenLabs, a agenda (link iCal) ou o e-mail.
+- O modo Reunião pede confirmação antes de gravar e mostra um aviso vermelho o tempo todo. Avise as pessoas da reunião.
+- Senhas de e-mail ficam criptografadas com a sua conta do Windows (DPAPI).
+- Bancos de outros apps (OpenBot, notificações) são **copiados** antes de ler; os originais nunca são tocados.
+
+## Desempenho e estabilidade
+
+O HUD foi feito para pesar pouco (cerca de 1% de CPU em repouso). Se a sua placa de vídeo for AMD com Vulkan:
+- deixe o driver atualizado;
+- prefira contexto de 8 mil tokens no Ollama (`OLLAMA_CONTEXT_LENGTH=8192`);
+- evite os recursos experimentais (`OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`).
+
+## Estrutura
+
+| Arquivo | Papel |
+|---|---|
+| `jarvis_hud.py` | Ponto de entrada: ilha, painel e ponte com a página |
+| `jarvis_voz.py` | Motor de voz: microfone, reconhecimento, conversa, modos |
+| `hud_ilha.py`, `hud_luz.py` | A ilha (janela com alpha por pixel) |
+| `painel.html` | O painel (Agora, Feed, Modos, Memória, Ajustes) |
+| `acoes.py` | Ações (ferramentas do modelo) e permissões |
+| `bomdia.py` | Fontes e montagem do "Bom dia" |
+| `modos.py` | Modos, gravação de reunião/aula e atas |
+| `voz_aprendizado.py` | Aprendizado do jeito de falar |
+| `eventos.py` | Registro do Feed |
+| `sons.py` | Sons sintetizados localmente |
+| `voz_windows.py`, `oj_compat.py` | Voz do Windows e compatibilidade com o OpenJarvis |
+
+Para criar modos, fontes do "Bom dia" ou ações novas, veja [PLUGINS.md](PLUGINS.md).
+
+## Licença e créditos
+
+Apache 2.0, como o OpenJarvis. Veja [LICENSE](LICENSE) e [NOTICE](NOTICE).
+
+---
+
+## English summary
+
+Jarvis HUD is a local-first voice assistant for Windows that lives in a corner of your screen as a Liquid Glass "island". It listens for a configurable wake word (or Ctrl+Alt+J), answers with a local Ollama model, runs real actions (reminders, notes, opening apps and projects, web search, delegating tasks to Claude Code or Codex with per-category permissions), records meetings and lectures into minutes or study notes, and gives you a "good morning, what happened?" briefing gathered from your AI agents, scheduled tasks, Windows events, app notifications, calendar and e-mail. Speech recognition runs on the CPU with faster-whisper; audio is never stored. Install with `instalar.ps1`. Apache 2.0, adapted from OpenJarvis.

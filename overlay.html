@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bom dia</title>
+<style>
+/* Overlay do "Bom dia": o que aconteceu durante a noite, por cima da tela, no estilo Apple. */
+:root { --brand: #6C63FF; --accent: #8C85FF; --text: #F5F6FA; --soft: rgba(245,246,250,.72); --faint: rgba(245,246,250,.48);
+  --green: #7FFFD4; --amber: #FFB547; --red: #FF6470; --blue: #5AA9FF; --pink: #F472B6; --spring: cubic-bezier(.32,.72,0,1); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0B0E1A; color: var(--text);
+  font: 400 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; }
+.bd { position: fixed; inset: -60px; background-size: cover; background-position: center; filter: blur(34px) saturate(160%) brightness(.55);
+  transform: scale(1.04); animation: bdIn 1s ease both; }
+@keyframes bdIn { from { opacity: 0; } }
+.tint { position: fixed; inset: 0; background:
+  radial-gradient(1100px 600px at 20% 0%, rgba(108,99,255,.30), transparent 70%),
+  radial-gradient(900px 600px at 100% 100%, rgba(127,255,212,.10), transparent 70%), rgba(8,10,20,.45); }
+.wrap { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px; }
+.inner { width: min(1180px, 100%); }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; animation: up .8s var(--spring) both; }
+.clock { font: 200 96px/0.9 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.04em; }
+.greet { font: 600 34px/1.1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.02em; margin-top: 14px; }
+.date { color: var(--soft); font-size: 17px; margin-top: 6px; }
+.card.w4 { grid-column: 1 / -1; }
+.disks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 26px; }
+.wx { text-align: right; }
+.wx .t { font: 300 54px/1 "Segoe UI Variable Display", sans-serif; }
+.wx .s { color: var(--soft); margin-top: 6px; } .wx .c { color: var(--faint); font-size: 13px; }
+.said { margin-top: 26px; font-size: 19px; line-height: 1.55; color: var(--text); max-width: 900px; animation: up .8s .08s var(--spring) both; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 30px; }
+.card { position: relative; border-radius: 22px; padding: 18px 18px 16px; overflow: hidden;
+  background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.25);
+  backdrop-filter: blur(20px); animation: up .8s var(--spring) both; }
+.card.w2 { grid-column: span 2; }
+.card h3 { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); display: flex; align-items: center; gap: 8px; }
+.card h3 i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--accent)); box-shadow: 0 0 10px var(--c, var(--accent)); }
+.big { font: 600 40px/1 "Segoe UI Variable Display", sans-serif; margin-top: 12px; letter-spacing: -.02em; }
+.big small { font-size: 15px; font-weight: 400; color: var(--soft); letter-spacing: 0; margin-left: 4px; }
+.line { color: var(--soft); font-size: 13.5px; margin-top: 8px; }
+.trio { display: flex; gap: 22px; margin-top: 12px; }
+.trio div b { display: block; font: 600 32px/1 "Segoe UI Variable Display", sans-serif; }
+.trio div span { font-size: 12.5px; color: var(--faint); }
+.list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.li { display: flex; gap: 10px; font-size: 13.5px; align-items: baseline; }
+.li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--c, var(--accent)); transform: translateY(-1px); }
+.li .d { color: var(--faint); display: block; font-size: 12px; }
+.bar { height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); margin-top: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--green), var(--blue)); }
+.bar i.hi { background: linear-gradient(90deg, var(--amber), var(--red)); }
+.tl { display: flex; align-items: center; gap: 0; margin-top: 14px; }
+.tl .p { flex: 1; height: 4px; background: rgba(255,255,255,.12); }
+.tl .n { font-size: 11.5px; color: var(--soft); text-align: center; white-space: nowrap; }
+.tl .n b { display: block; width: 10px; height: 10px; border-radius: 50%; margin: 0 auto 4px; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.foot { display: flex; align-items: center; justify-content: space-between; margin-top: 28px; animation: up .8s .3s var(--spring) both; }
+.foot .h { color: var(--faint); font-size: 13px; }
+.btn { height: 44px; padding: 0 26px; border-radius: 99px; border: 0; cursor: pointer; font: 600 15px "Segoe UI", sans-serif; color: #0B0E1A;
+  background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.3); transition: transform .3s var(--spring); }
+.btn:hover { transform: scale(1.03); } .btn:active { transform: scale(.97); }
+.btn.ghost { background: rgba(255,255,255,.12); color: var(--text); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); margin-right: 10px; }
+.empty { color: var(--faint); font-size: 13.5px; margin-top: 10px; }
+@keyframes up { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+body.closing .wrap { animation: out .35s cubic-bezier(.4,0,.6,1) both; } body.closing .bd { animation: fade .4s both; }
+@keyframes out { to { opacity: 0; transform: scale(.98); } } @keyframes fade { to { opacity: 0; } }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 1fr); } .clock { font-size: 72px; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<div class="bd" id="bd"></div><div class="tint"></div>
+<div class="wrap"><div class="inner">
+  <div class="top">
+    <div><div class="clock" id="clock">--:--</div><div class="greet" id="greet">Bom dia</div><div class="date" id="date"></div></div>
+    <div class="wx" id="wx"></div>
+  </div>
+  <div class="said" id="said"></div>
+  <div class="grid" id="grid"></div>
+  <div class="foot"><span class="h">Esc ou clique em “Entendi” para fechar. O resumo completo fica no app, em Atividade.</span>
+    <span><button class="btn ghost" id="appBtn">Abrir no app</button><button class="btn" id="okBtn">Entendi</button></span></div>
+</div></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const api = async (m, ...a) => { try { return await pywebview.api[m](...a); } catch (e) { return null; } };
+const hm = ts => new Date(ts * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+function tick() { const n = new Date(); $("clock").textContent = n.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const d = n.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  $("date").textContent = d.charAt(0).toUpperCase() + d.slice(1); }
+function card(title, color, body, cls = "", delay = 0) {
+  return `<div class="card ${cls}" style="--c:${color}; animation-delay:${0.12 + delay * 0.05}s"><h3><i></i>${esc(title)}</h3>${body}</div>`;
+}
+function render(d) {
+  const m = d.metrics || {}, h = new Date().getHours();
+  $("greet").textContent = h >= 5 && h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  $("said").textContent = d.spoken || "";
+  if (d.backdrop) $("bd").style.backgroundImage = `url(${d.backdrop})`;
+  const w = m.weather;
+  $("wx").innerHTML = w ? `<div class="t">${w.now}°</div><div class="s">${esc(w.sky)} · ${w.min}° / ${w.max}°${w.rain ? ` · ${w.rain}% de chuva` : ""}</div><div class="c">${esc(w.city)}</div>` : "";
+  const cards = []; let k = 0;
+  // noite: quando voce saiu/voltou e o que o PC fez
+  const away = m.away, pw = (m.power || {}).events || [];
+  let night = "";
+  if (away) night += `<div class="big">${away.h}<small>h longe do PC</small></div><div class="line">Saiu às ${hm(away.from)}, voltou às ${hm(away.to)}</div>`;
+  else night += `<div class="big">${Math.round(m.hours || 0)}<small>h desde o último resumo</small></div>`;
+  if (pw.length) {
+    const C = { dormiu: "#8C85FF", acordou: "#7FFFD4", desligou: "#FF6470", ligou: "#5AA9FF" };
+    night += `<div class="tl">${pw.slice(-5).map((e, i) => `${i ? '<div class="p"></div>' : ""}<div class="n" style="--c:${C[e.kind]}"><b></b>${e.kind}<br>${hm(e.ts)}</div>`).join("")}</div>`;
+  } else night += `<div class="line">O PC ficou ligado o tempo todo.</div>`;
+  cards.push(card("Sua noite", "#8C85FF", night, "w2", k++));
+  const ag = m.agents || {};
+  cards.push(card("Agentes de IA", ag.failed ? "#FF6470" : "#7FFFD4", `<div class="trio"><div><b>${ag.done || 0}</b><span>concluídas</span></div>
+    <div><b style="color:${ag.failed ? "var(--red)" : "inherit"}">${ag.failed || 0}</b><span>falharam</span></div><div><b style="color:${ag.waiting ? "var(--amber)" : "inherit"}">${ag.waiting || 0}</b><span>esperando</span></div></div>`, "", k++));
+  const nt = m.notifications || [];
+  cards.push(card("Notificações", "#F472B6", nt.length ? `<div class="big">${nt.reduce((a, x) => a + x[1], 0)}</div><div class="list">${nt.map(([a, n]) => `<div class="li">${esc(a)} <span class="d" style="display:inline">· ${n}</span></div>`).join("")}</div>`
+    : '<div class="empty">Nenhum aviso dos apps.</div>', "", k++));
+  const at = m.attention || [];
+  const KC = { falhou: "#FF6470", esperando: "#FFB547", aviso: "#FFB547" };
+  cards.push(card("Precisa de você", at.length ? "#FFB547" : "#7FFFD4", at.length ? `<div class="list">${at.map(a => `<div class="li" style="--c:${KC[a.kind] || "#FFB547"}"><span>${esc(a.title)}${a.detail ? `<span class="d">${esc(a.detail).slice(0, 90)}</span>` : ""}</span></div>`).join("")}</div>`
+    : '<div class="big" style="font-size:26px">Tudo certo</div><div class="line">Nada falhou nem está esperando você.</div>', "w2", k++));
+  const ag2 = m.agenda || [];
+  cards.push(card("Hoje", "#5AA9FF", ag2.length ? `<div class="list">${ag2.map(a => `<div class="li" style="--c:#5AA9FF"><span>${esc(a.title)}${a.detail ? `<span class="d">${esc(a.detail)}</span>` : ""}</span></div>`).join("")}</div>`
+    : '<div class="empty">Sem compromissos (ou a agenda não está conectada).</div>', "", k++));
+  const em = m.email || [];
+  cards.push(card("E-mail", "#8C85FF", em.length ? `<div class="list">${em.map(a => `<div class="li"><span>${esc(a.title)}${a.detail ? `<span class="d">${esc(a.detail).slice(0, 80)}</span>` : ""}</span></div>`).join("")}</div>`
+    : '<div class="empty">Nenhum e-mail novo, ou nenhuma conta conectada.</div>', "", k++));
+  const sy = m.system || {}, dk = m.disks || [];
+  cards.push(card("Seu PC", sy.warnings ? "#FFB547" : "#7FFFD4", `<div class="disks">${dk.map(x => `<div><div class="line" style="display:flex;justify-content:space-between"><span>Disco ${x.drive}:</span><span>${x.free_gb} GB livres</span></div><div class="bar"><i class="${x.pct > 88 ? "hi" : ""}" style="width:${x.pct}%"></i></div></div>`).join("")}</div>
+    <div class="line">${m.downloads ? `${m.downloads} download${m.downloads > 1 ? "s" : ""} concluído${m.downloads > 1 ? "s" : ""}` : "Nenhum download novo"}${sy.warnings ? ` · ${sy.warnings} aviso${sy.warnings > 1 ? "s" : ""} do sistema` : ""}</div>`, "w4", k++));
+  $("grid").innerHTML = cards.join("");
+}
+function close() { document.body.classList.add("closing"); setTimeout(() => api("close_overlay"), 380); }
+$("okBtn").onclick = close;
+$("appBtn").onclick = () => { api("open_app", "atividade"); close(); };
+addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter") close(); });
+tick(); setInterval(tick, 10000);
+window.addEventListener("pywebviewready", async () => { const d = await api("overlay_data"); if (d) render(d); });
+</script>
+</body>
+</html>

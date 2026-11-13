@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Jarvis</title>
+<style>
+/* Jarvis · Liquid Glass (Apple 2025) com tokens do Vynco Design System 1.0.
+   O vidro e real: o Python manda uma captura do que esta atras da janela; aqui ela e
+   desfocada, saturada e refratada nas bordas (feDisplacementMap) dentro do cartao. */
+@property --a { syntax: "<angle>"; initial-value: 0deg; inherits: true; }
+:root {
+  --brand: #6C63FF; --accent: #8C85FF; --btn: #625AF6;
+  --text: #F4F5FA; --soft: rgba(244,245,250,.68); --faint: rgba(244,245,250,.46);
+  --green: #7FFFD4; --amber: #FFB547; --red: #FF6470; --blue: #5AA9FF; --pink: #F472B6;
+  --s1: var(--brand); --s2: var(--accent);
+  --tile: rgba(255,255,255,.10); --tile-on: rgba(255,255,255,.86);
+  --hair: rgba(255,255,255,.10);
+  --spring: cubic-bezier(.32,.72,0,1);
+  --r: 30px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; color: var(--text);
+  font: 400 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; color: inherit; }
+svg { display: block; }
+
+/* ---------------------------------------------------------------- cartao de vidro */
+.stage { position: absolute; right: 40px; bottom: 44px; width: 340px; height: 520px; }
+.shadow { position: absolute; inset: 0; border-radius: var(--r); box-shadow: 0 12px 28px rgba(0,0,0,.32), 0 1px 4px rgba(0,0,0,.18); }
+.glowring { position: absolute; inset: -1.5px; border-radius: calc(var(--r) + 1.5px); opacity: 0; transition: opacity .9s ease;
+  background: conic-gradient(from var(--a), var(--s1), var(--s2), var(--pink), var(--s1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 1.5px;
+  animation: spin 9s linear infinite; }
+.glowring.blur { inset: -7px; border-radius: calc(var(--r) + 7px); padding: 9px; filter: blur(9px); }
+@keyframes spin { to { --a: 360deg; } }
+body.glow .glowring { opacity: .7; }
+body.glow .glowring.blur { opacity: .35; }
+.card { position: absolute; inset: 0; border-radius: var(--r); overflow: hidden; isolation: isolate;
+  background: rgba(16,20,34,.96); }  /* base escura: se o fundo de vidro ainda nao chegou, nada vaza de tras */
+.bd { position: absolute; inset: -40px; background-repeat: no-repeat; filter: url(#lens) blur(16px) saturate(175%) brightness(.92); }
+.tint { position: absolute; inset: 0; background:
+  radial-gradient(240px 160px at 18% -20px, color-mix(in srgb, var(--s1) 28%, transparent), transparent 70%),
+  linear-gradient(180deg, rgba(12,18,32,.30), rgba(12,18,32,.5)); transition: background .6s; }
+.rim { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px; z-index: 9;
+  background: linear-gradient(160deg, rgba(255,255,255,.65), rgba(255,255,255,.08) 30%, rgba(255,255,255,0) 55%, rgba(255,255,255,.07) 80%, rgba(255,255,255,.28));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.rim2 { position: absolute; inset: 1px; border-radius: calc(var(--r) - 1px); pointer-events: none; z-index: 9;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.18), inset 0 -10px 24px rgba(255,255,255,.035); }
+
+.stage { transform-origin: calc(100% - 20px) calc(100% + 28px); }
+body.opening .stage { animation: grow .46s var(--spring) both; }
+body.closing .stage { animation: shrink .18s cubic-bezier(.4,0,.6,1) both; }
+@keyframes grow { from { transform: translateY(10px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes shrink { to { transform: translateY(6px) scale(.97); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { body.opening .stage, body.closing .stage { animation-duration: .01s; } .glowring, .orb { animation: none; } }
+
+/* ---------------------------------------------------------------- estrutura */
+.shell { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 16px 12px 18px; }
+.orb { width: 34px; height: 34px; border-radius: 50%; flex: none; position: relative; margin-top: 2px;
+  background: conic-gradient(from var(--a), var(--s1), var(--s2), var(--s1));
+  box-shadow: 0 0 20px 2px color-mix(in srgb, var(--s1) 65%, transparent), inset 0 0 8px rgba(255,255,255,.4);
+  animation: spin 12s linear infinite; transform: scale(var(--sc, 1)); transition: transform .35s ease-out; }
+.orb::after { content: ""; position: absolute; inset: 5px 10px 15px 6px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, rgba(255,255,255,.8), transparent 70%); }
+.headtxt { flex: 1; min-width: 0; }
+.state { font: 600 19px/1.15 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.01em; }
+.live { color: var(--soft); font-size: 12.5px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 18px; }
+.round { width: 30px; height: 30px; border-radius: 50%; border: 0; flex: none; display: grid; place-items: center; cursor: pointer;
+  background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.28); color: var(--text);
+  transition: transform .25s var(--spring), background .2s; }
+.round:hover { background: rgba(255,255,255,.2); }
+.round:active { transform: scale(.94); }
+.round svg { width: 14px; height: 14px; }
+
+.pages { position: relative; flex: 1; min-height: 0; }
+.page { position: absolute; inset: 0; overflow-y: auto; padding: 2px 16px 78px; opacity: 0; transform: translateY(6px);
+  pointer-events: none; transition: opacity .25s ease, transform .35s var(--spring); }
+.page.on { opacity: 1; transform: none; pointer-events: auto; }
+.page::-webkit-scrollbar { width: 0; }
+.page.flex { display: flex; flex-direction: column; }
+.page.flex > * { flex-shrink: 0; }  /* nada e espremido: se faltar altura, a pagina rola */
+.page.flex > .convo { flex: 1 0 80px; }
+
+/* ---------------------------------------------------------------- barra de abas (capsula de vidro, lente deslizante) */
+nav { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5; display: grid;
+  grid-template-columns: repeat(5, 58px); padding: 4px; border-radius: 999px;
+  background: rgba(24,30,48,.55); backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: 0 10px 26px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.26), inset 0 0 0 .5px rgba(255,255,255,.1); }
+nav .lens { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 58px; border-radius: 999px;
+  background: rgba(255,255,255,.15); box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 2px 10px rgba(0,0,0,.28);
+  transition: transform .4s var(--spring); }
+nav button { position: relative; z-index: 1; border: 0; background: none; color: var(--soft); height: 42px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; font-weight: 600;
+  transition: color .2s ease; }
+nav button svg { width: 17px; height: 17px; }
+nav button.on { color: var(--text); }
+nav button.on svg { color: var(--s1); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--s1) 60%, transparent)); transition: color .4s; }
+.badge { position: absolute; top: 3px; right: 11px; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 4px;
+  background: var(--red); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+  box-shadow: 0 0 0 2px rgba(24,30,48,.9); transform: scale(0); transition: transform .3s var(--spring); }
+.badge.show { transform: scale(1); }
+
+/* ---------------------------------------------------------------- controles (Control Center) */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tile { position: relative; border: 0; border-radius: 22px; background: var(--tile); cursor: pointer; text-align: left;
+  padding: 12px; height: 88px; display: flex; flex-direction: column; justify-content: space-between; color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 .5px rgba(255,255,255,.06);
+  transition: transform .3s var(--spring), background .3s ease, color .3s ease; }
+.tile:hover { background: rgba(255,255,255,.15); }
+.tile:active { transform: scale(.97); }
+.tile .ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); transition: background .3s, color .3s; }
+.tile .ic svg { width: 16px; height: 16px; }
+.tile b { font-weight: 600; font-size: 12.5px; line-height: 1.2; display: block; }
+.tile small { color: var(--soft); font-size: 11px; display: block; }
+.tile.on { background: var(--tile-on); color: #0C1220; }
+.tile.on small { color: rgba(12,18,32,.62); }
+.tile.on .ic { background: var(--c, var(--brand)); color: #fff; }
+.tile.warn .ic { background: rgba(255,181,71,.25); color: var(--amber); }
+.tile.primary { background: linear-gradient(160deg, color-mix(in srgb, var(--btn) 92%, #fff), var(--btn));
+  box-shadow: 0 10px 22px rgba(98,90,246,.4), inset 0 1px 0 rgba(255,255,255,.4); }
+.tile.primary .ic { background: rgba(255,255,255,.22); }
+.tile.primary small { color: rgba(255,255,255,.75); }
+
+.slider { position: relative; height: 44px; border-radius: 22px; background: var(--tile); overflow: hidden; margin-top: 10px; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22); touch-action: none; }
+.slider .fill { position: absolute; inset: 0 auto 0 0; width: 50%; background: rgba(255,255,255,.88); transition: width .18s ease-out; }
+.slider .lbl { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; pointer-events: none;
+  mix-blend-mode: difference; color: #fff; font-weight: 600; font-size: 12.5px; }
+.slider .lbl svg { width: 17px; height: 17px; }
+.slider .lbl .v { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 500; }
+
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; margin-top: 10px; border-radius: 22px;
+  background: var(--tile); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.seg .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 19px;
+  background: rgba(255,255,255,.88); box-shadow: 0 3px 10px rgba(0,0,0,.25); transition: transform .38s var(--spring); }
+.seg button { position: relative; z-index: 1; border: 0; background: none; height: 32px; cursor: pointer; font-weight: 600; font-size: 12.5px;
+  color: var(--soft); transition: color .25s; }
+.seg button.on { color: #0C1220; }
+.seg.two { grid-template-columns: repeat(2, 1fr); } .seg.two .thumb { width: calc((100% - 6px) / 2); }
+.seg.four { grid-template-columns: repeat(4, 1fr); } .seg.four .thumb { width: calc((100% - 6px) / 4); }
+.seg.tight { margin-top: 0; }
+
+.convo { margin-top: 10px; border-radius: 22px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.14);
+  padding: 10px; flex: 1; min-height: 70px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; justify-content: flex-end; }
+.bubble { max-width: 86%; padding: 7px 11px; border-radius: 17px; font-size: 12.5px; line-height: 1.38; animation: pop .35s var(--spring);
+  -webkit-user-select: text; user-select: text; }
+.me { align-self: flex-end; background: var(--btn); border-bottom-right-radius: 6px; }
+.him { align-self: flex-start; background: rgba(255,255,255,.16); border-bottom-left-radius: 6px; }
+.empty { color: var(--faint); text-align: center; margin: auto; font-size: 12.5px; padding: 10px; }
+@keyframes pop { from { opacity: 0; transform: translateY(4px); } }
+.foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.pill { height: 32px; border-radius: 16px; border: 0; padding: 0 13px; cursor: pointer; display: flex; align-items: center; gap: 7px;
+  background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.26); font-weight: 600; font-size: 12.5px;
+  transition: transform .25s var(--spring), background .2s; }
+.pill:hover { background: rgba(255,255,255,.2); }
+.pill:active { transform: scale(.96); }
+.pill svg { width: 13px; height: 13px; }
+.spacer { flex: 1; }
+.power:hover { color: var(--red); }
+
+/* ---------------------------------------------------------------- listas agrupadas (Ajustes, Memoria) */
+.sec { color: var(--soft); font-size: 12px; font-weight: 600; padding: 12px 6px 6px; display: flex; justify-content: space-between; align-items: center; }
+.sec:first-child { padding-top: 4px; }
+.list { border-radius: 20px; background: rgba(255,255,255,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.16); overflow: hidden; }
+.item { min-height: 44px; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; }
+.item + .item::before, details + .item::before, .item + details::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--hair); }
+details { position: relative; }
+.item.col { flex-direction: column; align-items: stretch; gap: 6px; }
+.item .k { font-weight: 500; font-size: 13px; }
+.item .hint { color: var(--faint); font-size: 11.5px; }
+.item .v { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.row2 { display: flex; justify-content: space-between; align-items: baseline; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: linear-gradient(90deg, #fff var(--p, 50%), rgba(255,255,255,.18) var(--p, 50%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 18px; margin-top: -6.5px; border-radius: 99px;
+  background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); transition: transform .25s var(--spring); }
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.1); background: rgba(255,255,255,.85); }
+select { -webkit-appearance: none; appearance: none; border: 0; cursor: pointer; height: 30px; border-radius: 15px; padding: 0 28px 0 12px;
+  max-width: 170px; text-overflow: ellipsis; font-size: 12.5px; font-weight: 500;
+  background: rgba(255,255,255,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='white' stroke-opacity='.7' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center; }
+select option { background: #1a2034; }
+.sw { position: relative; width: 46px; height: 28px; flex: none; }
+.sw input { display: none; }
+.sw span { position: absolute; inset: 0; border-radius: 99px; background: rgba(0,0,0,.30); cursor: pointer; transition: background .3s ease;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 2px rgba(0,0,0,.3); }
+.sw span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 30px; height: 24px; border-radius: 99px; background: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .32s var(--spring), width .2s ease; }
+.sw span:active::after { width: 32px; }
+.sw input:checked + span { background: var(--green); }
+.sw input:checked + span::after { transform: translateX(12px); }
+details summary { list-style: none; cursor: pointer; }
+details summary::-webkit-details-marker { display: none; }
+.chev { transition: transform .3s var(--spring); color: var(--soft); }
+details[open] .chev { transform: rotate(90deg); }
+.link { border: 0; background: none; cursor: pointer; color: var(--accent); font-weight: 600; font-size: 12.5px; }
+.link.danger { color: var(--red); }
+.link:hover { text-decoration: underline; }
+.links { display: flex; justify-content: space-between; padding: 10px 6px 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* status (memoria) */
+.status { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.st { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 14px; background: rgba(255,255,255,.07); min-width: 0; }
+.st i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+.st i.on { background: var(--green); box-shadow: 0 0 8px var(--green); animation: breathe 1.6s ease-in-out infinite; }
+.st i.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.st i.busy { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: breathe .7s ease-in-out infinite; }
+.st div { min-width: 0; }
+.st span { display: block; color: var(--faint); font-size: 10.5px; line-height: 1.2; }
+.st b { display: block; font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes breathe { 50% { opacity: .45; } }
+.mem-cat { padding: 10px 14px 2px; color: var(--accent); font-size: 11.5px; font-weight: 600; }
+.mem { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 7px 14px; }
+.mem .t { font-size: 12.5px; line-height: 1.35; outline: none; border-radius: 6px; padding: 1px 4px; margin: -1px -4px; -webkit-user-select: text; user-select: text; }
+.mem .t[contenteditable=true] { background: rgba(255,255,255,.12); box-shadow: 0 0 0 1.5px var(--accent); }
+.mem .m { color: var(--faint); font-size: 10.5px; }
+.tools { display: flex; opacity: .55; transition: opacity .2s; }
+.mem:hover .tools, .ev:hover .tools { opacity: 1; }
+.tools button { width: 26px; height: 26px; border: 0; border-radius: 13px; background: none; cursor: pointer; color: var(--soft); }
+.tools button:hover { background: rgba(255,255,255,.14); color: var(--text); }
+.tools button.del:hover { color: var(--red); }
+.tools svg { width: 13px; height: 13px; margin: auto; }
+.empty-list { color: var(--faint); text-align: center; padding: 16px 14px; font-size: 12.5px; }
+
+/* ---------------------------------------------------------------- feed */
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; }
+.chips::-webkit-scrollbar { height: 0; }
+.chip { flex: none; height: 28px; padding: 0 12px; border-radius: 14px; border: 0; cursor: pointer; font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,.09); color: var(--soft); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); transition: background .2s, color .2s; }
+.chip.on { background: rgba(255,255,255,.86); color: #0C1220; }
+.day { color: var(--soft); font-size: 12px; font-weight: 600; padding: 14px 6px 6px; }
+.ev { position: relative; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; padding: 10px 12px; align-items: start; cursor: pointer; }
+.ev + .ev::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; height: 1px; background: var(--hair); }
+.ev .dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--k) 22%, transparent); color: var(--k); }
+.ev .dot svg { width: 15px; height: 15px; }
+.ev .tt { font-weight: 600; font-size: 12.5px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ev .sub { color: var(--soft); font-size: 12px; line-height: 1.4; margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  -webkit-user-select: text; user-select: text; }
+.ev.open .sub, .ev.open .tt { -webkit-line-clamp: unset; display: block; }
+.ev .when { color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.ev .act { margin-top: 8px; display: flex; gap: 6px; }
+.mini { height: 26px; border-radius: 13px; border: 0; padding: 0 11px; cursor: pointer; font-size: 11.5px; font-weight: 600;
+  background: rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.mini.primary { background: var(--btn); }
+.mini:hover { filter: brightness(1.15); }
+
+/* ---------------------------------------------------------------- modos */
+.mode { position: relative; display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; }
+.mode + .mode::before { content: ""; position: absolute; top: 0; left: 66px; right: 0; height: 1px; background: var(--hair); }
+.mode .mi { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--k) 24%, transparent); color: var(--k); }
+.mode .mi svg { width: 19px; height: 19px; }
+.mode b { font-size: 13px; font-weight: 600; display: block; }
+.mode small { color: var(--soft); font-size: 11.5px; line-height: 1.35; display: block; margin-top: 1px; }
+.tag { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: rgba(255,255,255,.12); color: var(--soft); white-space: nowrap; }
+.tag.on { background: var(--green); color: #0C1220; }
+.mode { cursor: pointer; }
+.mode .opts { grid-column: 1 / -1; display: none; margin: 4px -2px 0; }
+.mode.open .opts { display: block; }
+.mode .opts .item { padding: 8px 2px; min-height: 38px; }
+.mode .opts .item::before { left: 2px !important; }
+.mode .opts .hint { padding: 4px 2px 0; display: block; }
+.mode .go { display: flex; justify-content: flex-end; padding-top: 8px; }
+
+/* faixa do modo (aba Agora) e gravacao ao vivo */
+.modebar { display: none; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; margin-bottom: 10px; border-radius: 18px;
+  background: color-mix(in srgb, var(--mk, #FFB547) 18%, rgba(255,255,255,.06)); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.modebar.show { display: flex; }
+.modebar .mt { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modebar .mt small { display: block; color: var(--soft); font-weight: 400; font-size: 11.5px; }
+.recdot { width: 10px; height: 10px; border-radius: 50%; background: #FF5468; box-shadow: 0 0 10px #FF5468; flex: none; animation: rec 1.6s ease-in-out infinite; }
+.recdot.paused { animation: none; opacity: .5; box-shadow: none; }
+@keyframes rec { 50% { opacity: .35; } }
+.rec { border-radius: 22px; padding: 14px; margin-bottom: 12px; background: rgba(255,84,104,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,84,104,.25); }
+.rec .top { display: flex; align-items: center; gap: 10px; }
+.rec .top b { font-size: 13.5px; flex: 1; }
+.rec .timer { font: 600 20px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.rec .lines { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; min-height: 40px; }
+.rec .ln { font-size: 12px; color: var(--soft); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rec .ln em { font-style: normal; font-weight: 600; color: var(--text); }
+.rec .btns { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+.rec.gen { background: rgba(255,181,71,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,181,71,.25); }
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: var(--amber); animation: rot .9s linear infinite; flex: none; }
+@keyframes rot { to { transform: rotate(360deg); } }
+
+/* resumo "bom dia" */
+.brief { border-radius: 22px; padding: 12px 14px; margin-top: 10px; background: linear-gradient(150deg, rgba(255,181,71,.16), rgba(140,133,255,.10));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2); cursor: pointer; }
+.brief .bt { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12.5px; }
+.brief .bt svg { width: 16px; height: 16px; color: var(--amber); }
+.brief .bx { color: var(--soft); font-size: 12.5px; line-height: 1.45; margin-top: 6px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.brief .bb { display: flex; gap: 6px; margin-top: 8px; }
+.bsec { margin-top: 10px; }
+.bsec h4 { font-size: 11.5px; font-weight: 600; color: var(--soft); margin-bottom: 4px; }
+.bit { display: grid; grid-template-columns: auto 1fr; gap: 8px; font-size: 12px; line-height: 1.4; padding: 2px 0; }
+.bit i { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 8px; height: fit-content; white-space: nowrap;
+  background: rgba(255,255,255,.12); color: var(--soft); }
+.bit i.falhou { background: rgba(255,100,112,.22); color: #FF8A95; }
+.bit i.esperando { background: rgba(90,169,255,.22); color: #8EC5FF; }
+.bit i.aviso { background: rgba(255,181,71,.22); color: var(--amber); }
+.bit i.feito { background: rgba(127,255,212,.18); color: var(--green); }
+.bit span small { display: block; color: var(--faint); font-size: 11px; }
+textarea, input.txt { width: 100%; border: 0; border-radius: 12px; padding: 8px 10px; font-size: 12px; resize: vertical; color: var(--text);
+  background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); -webkit-user-select: text; user-select: text; outline: none; }
+textarea:focus, input.txt:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+input[type=time] { border: 0; border-radius: 15px; height: 30px; padding: 0 10px; color: var(--text); background: rgba(255,255,255,.14); font-size: 12.5px; }
+.ok-msg { font-size: 11.5px; color: var(--green); } .ok-msg.bad { color: #FF8A95; }
+
+/* primeira execucao (passo a passo) */
+.onb { position: absolute; inset: 0; z-index: 15; display: none; flex-direction: column; padding: 20px 20px 18px;
+  background: linear-gradient(180deg, rgba(14,18,34,.35), rgba(10,14,26,.55)); }
+.onb.show { display: flex; }
+/* durante o passo a passo, o painel some (nada se sobrepoe) */
+body.onboarding .shell, body.onboarding nav { opacity: 0; visibility: hidden; pointer-events: none; }
+.onb .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.onb .skip { border: 0; background: none; color: var(--soft); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 4px 2px; }
+.onb .skip:hover { color: var(--text); }
+.onb .dots { display: flex; gap: 6px; }
+.onb .dots i { width: 22px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); transition: background .3s; }
+.onb .dots i.on { background: var(--accent); }
+.onb .step { display: none; flex-direction: column; gap: 10px; flex: 1; }
+.onb .step.on { display: flex; animation: slidein .4s var(--spring); }
+.onb.back .step.on { animation-name: slideback; }
+@keyframes slidein { from { opacity: 0; transform: translateX(18px); } }
+@keyframes slideback { from { opacity: 0; transform: translateX(-18px); } }
+.onb .micwarn { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(255,181,71,.14); color: var(--amber); font-size: 12px; }
+.onb .micwarn.show { display: flex; }
+.onb h2 { font: 600 22px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.01em; }
+.onb p { color: var(--soft); font-size: 13px; line-height: 1.5; }
+.onb .big { width: 64px; height: 64px; border-radius: 50%; margin-bottom: 6px;
+  background: conic-gradient(from var(--a), var(--brand), var(--accent), #F472B6, var(--brand)); animation: spin 8s linear infinite;
+  box-shadow: 0 0 34px 4px rgba(108,99,255,.55), inset 0 0 12px rgba(255,255,255,.4); }
+.onb .meterbig { height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+.onb .meterbig i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--green), var(--blue)); transition: width .08s linear; }
+.onb .choice { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.onb .opt { text-align: left; border: 0; border-radius: 16px; padding: 12px 14px; cursor: pointer; background: rgba(255,255,255,.08);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16); transition: background .2s, box-shadow .2s; }
+.onb .opt b { display: block; font-size: 13px; } .onb .opt small { color: var(--soft); font-size: 11.5px; }
+.onb .opt.on { background: rgba(140,133,255,.22); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.onb ul { color: var(--soft); font-size: 12.5px; line-height: 1.55; padding-left: 18px; }
+.onb .check { font-size: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.07); }
+.onb .check.bad { background: rgba(255,100,112,.14); color: #FF9AA3; }
+.onb .nav { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+.onb .nav button { flex: 1; height: 42px; border-radius: 21px; border: 0; cursor: pointer; font-weight: 600; font-size: 13.5px;
+  background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.onb .nav button.go { background: var(--btn); box-shadow: 0 8px 18px rgba(98,90,246,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+
+/* folha de confirmacao (consentimento) */
+.sheet { position: absolute; inset: 0; z-index: 20; display: flex; align-items: flex-end; padding: 10px; opacity: 0; pointer-events: none;
+  background: rgba(6,10,20,.45); transition: opacity .25s ease; }
+.sheet.show { opacity: 1; pointer-events: auto; }
+.sheet .box { width: 100%; border-radius: 24px; padding: 18px; background: rgba(28,34,54,.92); backdrop-filter: blur(18px);
+  box-shadow: 0 -6px 30px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25); transform: translateY(20px); transition: transform .38s var(--spring); }
+.sheet.show .box { transform: none; }
+.sheet h3 { font: 600 17px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; margin-bottom: 8px; }
+.sheet p { color: var(--soft); font-size: 12.5px; line-height: 1.5; margin-bottom: 6px; }
+.sheet .row { display: flex; gap: 8px; margin-top: 14px; }
+.sheet .row button { flex: 1; height: 40px; border-radius: 20px; border: 0; cursor: pointer; font-weight: 600; font-size: 13px;
+  background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.sheet .row button.go { background: #FF5468; box-shadow: 0 8px 18px rgba(255,84,104,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage id="lensMap" x="0" y="0" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div class="stage" id="stage">
+  <div class="shadow"></div>
+  <div class="glowring blur"></div>
+  <div class="glowring"></div>
+  <div class="card">
+    <div class="bd" id="bd"></div>
+    <div class="tint"></div>
+
+    <div class="shell">
+      <div class="head pywebview-drag-region">
+        <div class="orb" id="orb"></div>
+        <div class="headtxt">
+          <div class="state" id="stateTitle">Pronto</div>
+          <div class="live" id="live">Diga “Jarvis” para começar</div>
+        </div>
+        <button class="round" title="Abrir o app completo" aria-label="Abrir o app completo" onclick="api('open_app'); closePanel()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>
+        </button>
+        <button class="round" title="Esconder" aria-label="Esconder painel" onclick="closePanel()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="pages">
+        <!-- =========================== Agora =========================== -->
+        <section class="page flex on" id="p-agora">
+          <div class="modebar" id="modebar">
+            <span class="recdot" id="mbDot"></span>
+            <div class="mt"><span id="mbTitle">Modo Foco</span><small id="mbSub">Toque para ver</small></div>
+            <button class="mini" id="mbBtn">Voltar ao Normal</button>
+          </div>
+          <div class="grid">
+            <button class="tile" id="tMic" onclick="api('toggle_mute')" aria-label="Microfone">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16" style="display:none"/></svg></span>
+              <span><b>Microfone</b><small id="tMicS">Ouvindo</small></span>
+            </button>
+            <button class="tile" id="tLearn" style="--c: #2FBF9A" onclick="toggleLearn()" aria-label="Aprender meu jeito de falar">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg></span>
+              <span><b>Aprender</b><small id="tLearnS">Desligado</small></span>
+            </button>
+            <button class="tile primary" onclick="api('listen_now')" aria-label="Falar com o Jarvis agora">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.4 0 .7.3.8.7l1.2 5.2 5.2 1.2c.8.2.8 1.4 0 1.6l-5.2 1.2-1.2 5.2c-.2.8-1.4.8-1.6 0l-1.2-5.2-5.2-1.2c-.8-.2-.8-1.4 0-1.6l5.2-1.2 1.2-5.2c.1-.4.4-.7.8-.7z"/></svg></span>
+              <span><b>Falar</b><small>Sem chamar</small></span>
+            </button>
+          </div>
+          <div class="slider" id="speedSl" role="slider" aria-label="Velocidade da voz" tabindex="0">
+            <div class="fill"></div>
+            <div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>Velocidade da voz<span class="v" id="speedV">1,00×</span></div>
+          </div>
+          <div class="seg" id="lenSeg" aria-label="Tamanho da resposta"><div class="thumb"></div>
+            <button data-v="curta">Curtas</button><button data-v="media">Médias</button><button data-v="longa">Longas</button></div>
+          <div class="brief" id="briefCard" style="display:none">
+            <div class="bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span id="briefTitle">Seu resumo</span></div>
+            <div class="bx" id="briefText"></div>
+            <div class="bb"><button class="mini" id="briefHear">Ouvir</button><button class="mini" id="briefAll">Ver tudo</button></div>
+          </div>
+          <div class="convo" id="chat"><div class="empty">Sua conversa aparece aqui.</div></div>
+          <div class="foot">
+            <button class="pill" onclick="api('stop_speech')" title="Parar a fala">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>Parar fala</button>
+            <button class="pill" onclick="api('new_chat')" title="Começar uma conversa nova">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova</button>
+            <span class="spacer"></span>
+            <button class="round" title="Bom dia: o que aconteceu?" aria-label="Montar o resumo agora" onclick="briefNow()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
+            <button class="round power" title="Desligar o Jarvis" aria-label="Desligar o Jarvis" onclick="api('quit')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+          </div>
+        </section>
+
+        <!-- =========================== Feed =========================== -->
+        <section class="page" id="p-feed">
+          <div class="seg two tight" id="feedSeg"><div class="thumb"></div>
+            <button data-v="atividade">Atividade</button><button data-v="pendencias" id="pendBtn">Pendências</button></div>
+          <div class="chips" id="chips">
+            <button class="chip on" data-k="">Tudo</button><button class="chip" data-k="conversa">Conversas</button>
+            <button class="chip" data-k="briefing">Resumos</button><button class="chip" data-k="reuniao">Reuniões</button><button class="chip" data-k="aula">Aulas</button>
+            <button class="chip" data-k="aprendizado">Aprendizado</button><button class="chip" data-k="modo">Modos</button><button class="chip" data-k="sistema">Sistema</button>
+            <button class="chip" data-k="erro">Erros</button>
+          </div>
+          <div id="feedList"></div>
+        </section>
+
+        <!-- =========================== Modos =========================== -->
+        <section class="page" id="p-modos">
+          <div id="recCard"></div>
+          <div class="sec">Como o Jarvis trabalha agora</div>
+          <div class="list" id="modeList"></div>
+          <div class="sec" style="color: var(--faint); font-weight: 400; line-height: 1.45">Toque num modo para ver as opções. Em qualquer modo, Ctrl+Alt+J faz o Jarvis ouvir sem você dizer o nome.</div>
+        </section>
+
+        <!-- =========================== Memoria =========================== -->
+        <section class="page" id="p-mem">
+          <div class="list">
+            <div class="item"><div><div class="k">Aprender meu jeito de falar</div><div class="hint" id="viSub">Desligado. Nada é analisado.</div></div>
+              <label class="sw"><input type="checkbox" id="learning"><span></span></label></div>
+            <div class="item col"><div class="status">
+              <div class="st" id="sMic"><i></i><div><span>Microfone</span><b>—</b></div></div>
+              <div class="st" id="sStt"><i></i><div><span>Reconhecimento</span><b>—</b></div></div>
+              <div class="st" id="sLearn"><i></i><div><span>Aprendizado</span><b>—</b></div></div>
+              <div class="st" id="sLast"><i></i><div><span>Última fala</span><b>—</b></div></div>
+            </div></div>
+            <div class="item"><span class="k">Ligar junto com o Jarvis</span><label class="sw"><input type="checkbox" id="autostart"><span></span></label></div>
+            <details>
+              <summary class="item"><span class="k">Limites de desempenho</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+              <div class="item col"><div class="row2"><span class="k">Núcleos do reconhecimento</span><span class="v" id="thrV">4</span></div><input type="range" id="thr" min="1" max="8" step="1"></div>
+              <div class="item col"><div class="row2"><span class="k">Pausar acima de CPU</span><span class="v" id="cpuV">70%</span></div><input type="range" id="cpu" min="30" max="95" step="5"></div>
+              <div class="item col"><div class="row2"><span class="k">Memória livre mínima</span><span class="v" id="ramV">2 GB</span></div><input type="range" id="ram" min="1" max="6" step="0.5"></div>
+              <div class="item"><span class="k">Pausar em jogos e tela cheia</span><label class="sw"><input type="checkbox" id="fs"><span></span></label></div>
+            </details>
+          </div>
+          <div class="sec">O que o Jarvis aprendeu <button class="link" onclick="consolidateNow()">Analisar agora</button></div>
+          <div class="list" id="memList"><div class="empty-list">Nada aprendido ainda.</div></div>
+          <div class="links"><button class="link" onclick="addInsight()">Adicionar item</button>
+            <button class="link danger" onclick="clearAll()">Apagar tudo que aprendi</button></div>
+        </section>
+
+        <!-- =========================== Ajustes =========================== -->
+        <section class="page" id="p-ajustes">
+          <div class="sec">Assistente</div>
+          <div class="list">
+            <div class="item"><span class="k">Nome (como me chamar)</span>
+              <input class="txt" id="wakeName" maxlength="20" style="width:130px;text-align:right"></div>
+            <div class="item col"><span class="k">Voz</span>
+              <div class="seg tight" id="ttsSeg"><div class="thumb"></div>
+                <button data-v="auto">Automática</button><button data-v="elevenlabs">ElevenLabs</button><button data-v="windows">Windows</button></div>
+              <span class="hint">Automática: ElevenLabs quando houver chave e cota; se não, a voz do Windows.</span></div>
+          </div>
+          <div class="sec">Respostas</div>
+          <div class="list">
+            <div class="item"><span class="k">Modelo</span><select id="model"></select></div>
+            <div class="item col"><div><div class="k">Pensar antes de agir</div><div class="hint">Automático: pondera em ações, correções e tarefas em andamento (alguns segundos a mais). Papo rápido continua rápido.</div></div>
+              <div class="seg tight" id="thinkSeg"><div class="thumb"></div><button data-v="auto">Automático</button><button data-v="sempre">Sempre</button><button data-v="nunca">Nunca</button></div></div>
+            <div class="item col"><div class="row2"><span class="k">Continuar a conversa</span><span class="v" id="followV">8 s</span></div>
+              <input type="range" id="follow" min="0" max="20" step="1"><span class="hint">Tempo para falar de novo sem dizer “Jarvis”.</span></div>
+          </div>
+          <div class="sec">Sons</div>
+          <div class="list">
+            <div class="item col"><span class="k">Estilo</span>
+              <div class="seg four tight" id="packSeg"><div class="thumb"></div>
+                <button data-v="vidro">Vidro</button><button data-v="suave">Suave</button><button data-v="digital">Digital</button><button data-v="nenhum">Nenhum</button></div>
+              <span class="hint">Toque num estilo para ouvir.</span></div>
+            <div class="item col"><div class="row2"><span class="k">Volume</span><span class="v" id="volV">55%</span></div>
+              <input type="range" id="vol" min="0" max="1" step="0.05"></div>
+            <div class="item"><span class="k">Ao ouvir o nome</span><label class="sw"><input type="checkbox" id="beep" data-snd="ativou"><span></span></label></div>
+            <div class="item"><span class="k">Quando termino de ouvir</span><label class="sw"><input type="checkbox" id="sEnd" data-snd="fim"><span></span></label></div>
+            <div class="item"><span class="k">Quando algo dá errado</span><label class="sw"><input type="checkbox" id="sErr" data-snd="erro"><span></span></label></div>
+            <div class="item"><span class="k">Quando o Jarvis liga</span><label class="sw"><input type="checkbox" id="sReady" data-snd="pronto"><span></span></label></div>
+          </div>
+          <div class="sec">Bom dia, o que aconteceu? <button class="link" onclick="briefNow()">Montar agora</button></div>
+          <div class="list">
+            <div class="item col"><span class="k">Quando montar o resumo</span>
+              <div class="seg tight" id="briefSeg"><div class="thumb"></div>
+                <button data-v="volta">Ao voltar</button><button data-v="horario">Horário</button><button data-v="pedido">Se eu pedir</button></div>
+              <span class="hint" id="briefHint">De manhã, quando você volta depois de 2 horas longe ou liga o PC.</span></div>
+            <div class="item" id="briefTimeRow" style="display:none"><span class="k">Horário</span><input type="time" id="briefTime"></div>
+            <div class="item"><span class="k">Ler o resumo em voz alta</span><label class="sw"><input type="checkbox" id="briefSpeak"><span></span></label></div>
+            <details>
+              <summary class="item"><span class="k">Fontes</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+              <div id="srcList"></div>
+            </details>
+            <details>
+              <summary class="item"><span class="k">Agenda</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+              <div class="item col"><span class="hint">Cole o endereço secreto em formato iCal da sua agenda. No Google Agenda fica em Configurações, na sua agenda, “Endereço secreto no formato iCal”. Um por linha.</span>
+                <textarea id="icsBox" rows="2" placeholder="https://calendar.google.com/calendar/ical/..."></textarea>
+                <div class="row2"><span class="ok-msg" id="icsMsg"></span><button class="mini" onclick="saveIcs()">Salvar</button></div></div>
+            </details>
+            <details>
+              <summary class="item"><span class="k">E-mail</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+              <div class="item col"><span class="hint">Só leitura: o Jarvis conta os não lidos e vê remetente e assunto. Use uma senha de app (no Gmail: Conta Google, Segurança, Senhas de app). A senha fica criptografada com a sua conta do Windows.</span>
+                <input class="txt" id="imapHost" placeholder="Servidor IMAP (ex.: imap.gmail.com)">
+                <input class="txt" id="imapUser" placeholder="Seu e-mail">
+                <input class="txt" id="imapPass" type="password" placeholder="Senha de app">
+                <div class="row2"><span class="ok-msg" id="imapMsg"></span><button class="mini" onclick="saveImap()">Salvar e testar</button></div></div>
+            </details>
+          </div>
+          <div class="sec">Ações</div>
+          <div class="list">
+            <div class="item"><div><div class="k">Deixar o Jarvis fazer coisas</div><div class="hint">Lembretes, notas, abrir apps, pesquisar e pedir tarefas a agentes.</div></div>
+              <label class="sw"><input type="checkbox" id="actOn"><span></span></label></div>
+            <details>
+              <summary class="item"><span class="k">Permissões</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+              <div id="permList"></div>
+            </details>
+            <details>
+              <summary class="item"><span class="k">Lembretes agendados</span><span class="v" id="remCount"></span></summary>
+              <div id="remList"></div>
+            </details>
+            <details>
+              <summary class="item"><span class="k">Notas e tarefas</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+              <div class="item col"><span class="hint">Pasta onde ficam “Caixa de entrada.md” e “Tarefas.md”. Pode ser a pasta do seu Obsidian.</span>
+                <input class="txt" id="notesDir">
+                <div class="row2"><span class="ok-msg" id="notesMsg"></span><span><button class="mini" onclick="api('open_notes')">Abrir pasta</button> <button class="mini" onclick="saveNotes()">Salvar</button></span></div></div>
+            </details>
+            <details>
+              <summary class="item"><span class="k">Projetos</span><span class="v" id="projCount"></span></summary>
+              <div class="item col"><span class="hint">Pastas onde ficam os seus projetos, uma por linha. “Abre o projeto Vynco” procura aqui.</span>
+                <textarea id="projRoots" rows="2"></textarea>
+                <div class="row2"><span class="ok-msg" id="projMsg"></span><button class="mini" onclick="saveProjects()">Salvar</button></div></div>
+              <div class="item"><span class="k">Abrir projetos com</span>
+                <select id="projOpen"><option value="explorer">Explorador</option><option value="vscode">VS Code</option><option value="cursor">Cursor</option></select></div>
+              <div class="item"><div><div class="k">Agentes podem editar arquivos</div><div class="hint">Desligado: Claude Code e Codex só leem e relatam.</div></div>
+                <label class="sw"><input type="checkbox" id="delEdits"><span></span></label></div>
+            </details>
+            <details>
+              <summary class="item"><span class="k">Ferramentas MCP</span><span class="v" id="mcpCount"></span></summary>
+              <div class="item col"><span class="hint">Servidores do Claude Code (como o Desigma). Só entram quando você cita o nome, por exemplo “Jarvis, no Desigma cria um botão azul”.</span></div>
+              <div id="mcpList"></div>
+            </details>
+          </div>
+          <div class="sec">Escuta</div>
+          <div class="list">
+            <div class="item"><span class="k">Microfone</span><select id="micSel"></select></div>
+            <div class="item col"><div class="row2"><span class="k">Sensibilidade</span><span class="v" id="sensV">Média</span></div>
+              <input type="range" id="sens" min="1.5" max="8" step="0.5" style="direction: rtl"></div>
+            <div class="item"><span class="k">Reconhecimento</span>
+              <div class="seg two tight" id="sttSeg" style="width: 150px"><div class="thumb"></div><button data-v="base">Rápido</button><button data-v="small">Preciso</button></div></div>
+          </div>
+          <div class="sec">Feed</div>
+          <div class="list">
+            <div class="item"><span class="k">Apagar o histórico do feed</span><button class="mini" onclick="clearFeed()">Apagar</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Primeira configuração">
+      <div class="top"><div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+        <button class="skip" onclick="onbSkip()">Pular</button></div>
+      <section class="step on" data-s="0">
+        <div class="big"></div>
+        <h2>Oi! Eu moro no canto da sua tela.</h2>
+        <p>Sou um assistente local: ouço quando você me chama, respondo com um modelo que roda no seu PC e conto o que aconteceu enquanto você estava fora.</p>
+        <p style="margin-top:6px">Como você quer me chamar?</p>
+        <input class="txt" id="onbName" value="Jarvis" maxlength="20" style="font-size:15px;padding:10px 12px">
+        <p style="font-size:11.5px;color:var(--faint)">Prefira um nome pouco usado no dia a dia, para eu não acordar à toa.</p>
+      </section>
+      <section class="step" data-s="1">
+        <h2>Vamos testar o microfone</h2>
+        <p>Fale qualquer coisa. A barra deve se mexer com a sua voz.</p>
+        <div class="micwarn" id="onbMicWarn"><span>O microfone está pausado.</span><button class="mini" onclick="api('toggle_mute')">Ligar microfone</button></div>
+        <select id="onbMic" style="max-width:none;width:100%"></select>
+        <div class="meterbig"><i id="onbMeter"></i></div>
+        <p style="font-size:11.5px;color:var(--faint)">Se a barra não se mexer, escolha outro microfone na lista.</p>
+      </section>
+      <section class="step" data-s="2">
+        <h2>Escolha a minha voz</h2>
+        <div class="choice">
+          <button class="opt" data-e="windows"><b>Voz do Windows</b><small>Grátis, funciona sem internet. Já vem no seu PC.</small></button>
+          <button class="opt" data-e="elevenlabs"><b>ElevenLabs</b><small id="onbEl">Mais natural. Precisa de uma chave da ElevenLabs.</small></button>
+        </div>
+        <select id="onbVoice" style="max-width:none;width:100%"></select>
+        <button class="pill" style="align-self:flex-start" onclick="onbPreview()">Ouvir</button>
+      </section>
+      <section class="step" data-s="3">
+        <h2>Tudo fica no seu PC</h2>
+        <ul>
+          <li>O áudio vira texto na hora e nunca é salvo.</li>
+          <li>As respostas vêm de um modelo local (Ollama).</li>
+          <li>Você vê tudo o que eu faço no Feed e pode apagar o que eu aprender.</li>
+        </ul>
+        <div class="check" id="onbCheck">Verificando o Ollama…</div>
+        <div class="item" style="padding:6px 0"><div><div class="k">Aprender o meu jeito de falar</div><div class="hint">Desligado por padrão. Dá para mudar depois.</div></div>
+          <label class="sw"><input type="checkbox" id="onbLearn"><span></span></label></div>
+      </section>
+      <div class="nav"><button id="onbBack" onclick="onbGo(-1)" style="display:none">Voltar</button><button class="go" id="onbNext" onclick="onbGo(1)">Continuar</button></div>
+    </div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+      <div class="box">
+        <h3 id="shTitle">Começar a gravar a reunião?</h3>
+        <p id="shText"></p>
+        <p id="shText2" style="color: var(--faint)"></p>
+        <div class="row"><button onclick="closeSheet()">Cancelar</button><button class="go" id="shGo">Começar a gravar</button></div>
+      </div>
+    </div>
+
+    <nav id="nav" aria-label="Seções">
+      <div class="lens" id="navLens"></div>
+      <button class="on" data-p="p-agora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/></svg>Agora</button>
+      <button data-p="p-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Feed<span class="badge" id="badge">0</span></button>
+      <button data-p="p-modos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="3.5"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Modos</button>
+      <button data-p="p-mem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3v.3A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0V4zM15 4a3 3 0 0 1 3 3v.3A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0V4z"/></svg>Memória</button>
+      <button data-p="p-ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
+    </nav>
+    <div class="rim"></div><div class="rim2"></div>
+  </div>
+</div>
+
+<script>
+const LOOK = {
+  iniciando: ["#8D93AD", "#8C85FF", "Iniciando"], aguardando: ["#6C63FF", "#8C85FF", "Pronto"],
+  ouvindo: ["#5AA9FF", "#8C85FF", "Ouvindo você"], entendendo: ["#8C85FF", "#F472B6", "Entendendo"],
+  pensando: ["#FFB547", "#FF8A65", "Pensando"], falando: ["#7FFFD4", "#34D3C2", "Respondendo"],
+  pausado: ["#8D93AD", "#8D93AD", "Microfone pausado"], erro: ["#FF6470", "#FF8A65", "Algo deu errado"],
+};
+const KIND = {  // cor e icone de cada tipo de evento no feed
+  conversa: ["#8C85FF", '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'],
+  acao: ["#7FFFD4", '<path d="M5 12l4 4L19 6"/>'],
+  aprendizado: ["#34D3C2", '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>'],
+  sistema: ["#AAB0C8", '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'],
+  erro: ["#FF6470", '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>'],
+  modo: ["#FFB547", '<rect x="5" y="5" width="14" height="14" rx="4"/>'],
+  reuniao: ["#5AA9FF", '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 12h8"/>'],
+  aula: ["#F472B6", '<path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 10v5c3 2 7 2 10 0v-5"/>'],
+  tarefa: ["#7FFFD4", '<rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'],
+  briefing: ["#FFB547", '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'],
+};
+const BKIND = { falhou: "Falhou", esperando: "Espera você", aviso: "Atenção", feito: "Feito", info: "Info" };
+function briefSections(meta) {
+  return (meta.sections || []).map(s => `<div class="bsec"><h4>${esc(s.title)}</h4>${s.items.map(i =>
+    `<div class="bit"><i class="${i.kind}">${BKIND[i.kind] || ""}</i><span>${esc(i.title)}${i.detail ? `<small>${esc(i.detail)}</small>` : ""}</span></div>`).join("")}</div>`).join("");
+}
+const $ = id => document.getElementById(id);
+const api = (m, ...a) => window.pywebview && window.pywebview.api[m](...a);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let settings = null, lastChat = "", lastLine = "", page = "p-agora";
+
+/* ---------- vidro: captura do fundo + mapa de refracao */
+const PAD = 40;
+function buildLensMap() {
+  const st = $("stage"), w = st.offsetWidth + PAD * 2, h = st.offsetHeight + PAD * 2, r = 30, band = 22;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"), img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const px = x - w / 2, py = y - h / 2, hw = w / 2 - PAD - r, hh = h / 2 - PAD - r;
+    const qx = Math.abs(px) - hw, qy = Math.abs(py) - hh, ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+    const d = Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r;
+    let nx = 0, ny = 0;
+    if (qx > 0 || qy > 0) { const L = Math.hypot(ox, oy) || 1; nx = Math.sign(px) * ox / L; ny = Math.sign(py) * oy / L; }
+    else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
+    const k = d < 0 ? Math.pow(Math.max(0, 1 + d / band), 2.2) : 0, i = (y * w + x) * 4;
+    img.data[i] = 128 + nx * k * 127; img.data[i + 1] = 128 + ny * k * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const fe = $("lensMap"); fe.setAttribute("href", c.toDataURL()); fe.setAttribute("width", w); fe.setAttribute("height", h);
+}
+window.setBackdrop = url => {
+  const bd = $("bd"), st = $("stage").getBoundingClientRect();
+  bd.style.backgroundImage = `url(${url})`;
+  bd.style.backgroundSize = `${innerWidth}px ${innerHeight}px`;
+  bd.style.backgroundPosition = `${-(st.left - PAD)}px ${-(st.top - PAD)}px`;
+};
+window.openAnim = () => { document.body.classList.remove("closing", "opening"); void document.body.offsetWidth; document.body.classList.add("opening"); refreshPage(); };
+window.closeAnim = () => { document.body.classList.remove("opening"); document.body.classList.add("closing"); };
+function closePanel() { api("hide_panel"); }
+
+/* ---------- abas */
+function go(p) {
+  page = p;
+  const btns = [...document.querySelectorAll("nav button")];
+  btns.forEach((b, i) => { const on = b.dataset.p === p; b.classList.toggle("on", on); if (on) $("navLens").style.transform = `translateX(${i * 100}%)`; });
+  document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === p));
+  refreshPage();
+}
+function refreshPage() {
+  if (page === "p-feed") loadFeed();
+  if (page === "p-mem") { viTick(); loadInsights(); api("reviewed_memory"); }
+  if (page === "p-modos") { renderModes(); recTick(); }
+  if (page === "p-ajustes") { loadSources(); loadActions(); }
+  if (page === "p-agora") loadBriefCard();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
+window.openSettings = () => go("p-ajustes");  // compatibilidade com o modo de teste
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePanel(); });
+document.addEventListener("contextmenu", e => { if (!e.target.closest(".bubble,.t,.sub")) e.preventDefault(); });
+
+/* ---------- controles */
+function segTo(id, v) {
+  const btns = [...document.querySelectorAll(`#${id} button`)];
+  const i = Math.max(0, btns.findIndex(b => b.dataset.v === v));
+  document.querySelector(`#${id} .thumb`).style.transform = `translateX(${i * 100}%)`;
+  btns.forEach((b, k) => b.classList.toggle("on", k === i));
+}
+document.querySelectorAll("#lenSeg button").forEach(b => b.onclick = () => { segTo("lenSeg", b.dataset.v); api("set_setting", "length", b.dataset.v); });
+document.querySelectorAll("#thinkSeg button").forEach(b => b.onclick = () => { segTo("thinkSeg", b.dataset.v); api("set_setting", "think", b.dataset.v); });
+document.querySelectorAll("#sttSeg button").forEach(b => b.onclick = () => { segTo("sttSeg", b.dataset.v); api("set_setting", "whisper_model", b.dataset.v); });
+document.querySelectorAll("#packSeg button").forEach(b => b.onclick = () => {
+  segTo("packSeg", b.dataset.v); api("set_setting", "sound_pack", b.dataset.v); api("preview_sound", b.dataset.v, "ativou");
+  if (settings) settings.sound_pack = b.dataset.v;
+});
+(function () {  // slider grosso de velocidade
+  const sl = $("speedSl"), MIN = .7, MAX = 1.2; let drag = false;
+  const show = v => { sl.querySelector(".fill").style.width = ((v - MIN) / (MAX - MIN) * 100) + "%"; $("speedV").textContent = v.toFixed(2).replace(".", ",") + "×"; };
+  const at = e => { const r = sl.getBoundingClientRect(); const p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); return Math.round((MIN + p * (MAX - MIN)) * 20) / 20; };
+  sl.addEventListener("pointerdown", e => { drag = true; sl.setPointerCapture(e.pointerId); show(at(e)); });
+  sl.addEventListener("pointermove", e => drag && show(at(e)));
+  sl.addEventListener("pointerup", e => { drag = false; const v = at(e); show(v); api("set_setting", "voice_speed", v); });
+  sl.addEventListener("keydown", e => {
+    const cur = settings ? +settings.voice_speed : 1; let v = cur;
+    if (e.key === "ArrowRight") v = Math.min(MAX, cur + .05); if (e.key === "ArrowLeft") v = Math.max(MIN, cur - .05);
+    if (v !== cur) { v = Math.round(v * 20) / 20; settings.voice_speed = v; show(v); api("set_setting", "voice_speed", v); }
+  });
+  window.showSpeed = show;
+})();
+function paint(el) { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty("--p", (el.style.direction === "rtl" ? 100 - p : p) + "%"); }
+const sensLabel = v => v <= 2.5 ? "Alta" : v >= 5 ? "Baixa" : "Média";
+function bind(id, key, fmt, after) { const el = $(id); el.addEventListener("input", () => { paint(el); fmt(+el.value); });
+  el.addEventListener("change", () => { api("set_setting", key, +el.value); if (after) after(+el.value); }); }
+bind("follow", "followup_s", v => $("followV").textContent = v ? v + " s" : "Desligado");
+bind("sens", "sensitivity", v => $("sensV").textContent = sensLabel(v));
+bind("thr", "whisper_threads", v => $("thrV").textContent = v);
+bind("cpu", "learn_cpu_max", v => $("cpuV").textContent = v + "%");
+bind("ram", "learn_ram_min_gb", v => $("ramV").textContent = String(v).replace(".", ",") + " GB");
+bind("vol", "sound_volume", v => $("volV").textContent = Math.round(v * 100) + "%",
+  v => { if (settings) settings.sound_volume = v; api("preview_sound", settings ? settings.sound_pack : "vidro", "ativou", v); });
+const SW = { beep: "beep", sEnd: "sound_end", sErr: "sound_errors", sReady: "sound_ready", learning: "learning", autostart: "learning_autostart", fs: "learn_pause_fullscreen" };
+Object.entries(SW).forEach(([id, key]) => $(id).onchange = e => {
+  api("set_setting", key, e.target.checked);
+  if (e.target.checked && e.target.dataset.snd && settings) api("preview_sound", settings.sound_pack, e.target.dataset.snd);
+  if (id === "learning") setTimeout(viTick, 200);
+});
+$("micSel").onchange = e => api("set_setting", "mic_device", e.target.value);
+$("model").onchange = e => api("set_setting", "model", e.target.value);
+function toggleLearn() { const on = !(settings && settings.learning); api("set_setting", "learning", on); if (settings) settings.learning = on; render(); }
+
+function applySettings(s) {
+  settings = s;
+  showSpeed(+s.voice_speed);
+  segTo("lenSeg", s.length); segTo("thinkSeg", s.think || "auto"); segTo("sttSeg", s.whisper_model || "base"); segTo("packSeg", s.sound_pack || "vidro");
+  const set = (id, v, txt) => { $(id).value = v; paint($(id)); };
+  set("follow", s.followup_s); $("followV").textContent = +s.followup_s ? s.followup_s + " s" : "Desligado";
+  set("sens", s.sensitivity); $("sensV").textContent = sensLabel(+s.sensitivity);
+  set("thr", s.whisper_threads); $("thrV").textContent = s.whisper_threads;
+  set("cpu", s.learn_cpu_max); $("cpuV").textContent = s.learn_cpu_max + "%";
+  set("ram", s.learn_ram_min_gb); $("ramV").textContent = String(s.learn_ram_min_gb).replace(".", ",") + " GB";
+  set("vol", s.sound_volume ?? .55); $("volV").textContent = Math.round((s.sound_volume ?? .55) * 100) + "%";
+  $("beep").checked = s.beep !== false; $("sEnd").checked = s.sound_end !== false; $("sErr").checked = s.sound_errors !== false;
+  $("sReady").checked = !!s.sound_ready; $("learning").checked = !!s.learning; $("autostart").checked = !!s.learning_autostart;
+  $("fs").checked = s.learn_pause_fullscreen !== false;
+  if ($("micSel").options.length) $("micSel").value = s.mic_device || "";
+  setBrief(s.briefing_auto || "volta"); $("briefTime").value = s.briefing_time || "08:00"; $("briefSpeak").checked = s.briefing_speak !== false;
+  if (document.activeElement !== $("wakeName")) $("wakeName").value = s.wake_word || "Jarvis";
+  segTo("ttsSeg", s.tts_engine || "auto");
+  render();
+}
+function render() {
+  if (!settings) return;
+  const m = !!settings.muted;
+  $("tMic").classList.toggle("on", !m); $("tMic").classList.toggle("warn", m);
+  $("tMic").querySelector(".slash").style.display = m ? "" : "none";
+  $("tMicS").textContent = m ? "Pausado" : "Ouvindo";
+  $("tLearn").classList.toggle("on", !!settings.learning);
+  $("tLearnS").textContent = settings.learning ? "Ligado" : "Desligado";
+}
+
+/* ---------- estado ao vivo */
+function renderChat(turns) {
+  const key = JSON.stringify(turns); if (key === lastChat) return; lastChat = key;
+  const box = $("chat");
+  if (!turns.length) { box.innerHTML = '<div class="empty">Sua conversa aparece aqui.</div>'; return; }
+  box.innerHTML = "";
+  turns.slice(-4).forEach(t => { const d = document.createElement("div"); d.className = "bubble " + (t.who === "me" ? "me" : "him"); d.textContent = t.text; box.appendChild(d); });
+}
+let lastPending = -1;
+async function tick() {
+  try {
+    const s = await api("status");
+    if (s) {
+      const [c1, c2, title] = LOOK[s.state] || LOOK.aguardando;
+      const root = document.documentElement.style; root.setProperty("--s1", c1); root.setProperty("--s2", c2);
+      $("stateTitle").textContent = title;
+      const me = [...(s.turns || [])].reverse().find(t => t.who === "me");
+      const him = [...(s.turns || [])].reverse().find(t => t.who !== "me");
+      const line = s.state === "ouvindo" ? "Pode falar" : s.state === "falando" && him ? him.text :
+        (s.state === "pensando" || s.state === "entendendo") && me ? "“" + me.text + "”" :
+        s.state === "erro" ? (s.info || "Tente de novo") : s.state === "pausado" ? "Toque em Microfone para religar" : "Diga “Jarvis” para começar";
+      if (line !== lastLine) { $("live").textContent = line; lastLine = line; }
+      document.body.classList.toggle("glow", ["ouvindo", "falando", "entendendo", "pensando"].includes(s.state));
+      $("orb").style.setProperty("--sc", s.state === "ouvindo" ? 1 + s.level * .3 : s.state === "falando" ? 1 + Math.abs(Math.sin(Date.now() / 160)) * .08 : 1);
+      renderChat(s.turns || []);
+      renderModebar(s);
+      const pc = s.pending_count || 0;
+      $("badge").textContent = pc; $("badge").classList.toggle("show", pc > 0);
+      $("pendBtn").textContent = pc ? `Pendências (${pc})` : "Pendências";
+      if (pc !== lastPending) { lastPending = pc; if (page === "p-feed") loadFeed(); }
+      if (!settings || s.settings_rev !== settings._rev) { s.settings._rev = s.settings_rev; applySettings(s.settings); }
+      else if (s.settings.muted !== settings.muted || s.settings.learning !== settings.learning) {
+        settings.muted = s.settings.muted; settings.learning = s.settings.learning; render(); }
+    }
+  } catch (e) {}
+  setTimeout(tick, 80);
+}
+
+/* ---------- feed */
+let feedMode = "atividade", feedKind = "", feedKey = "";
+document.querySelectorAll("#feedSeg button").forEach(b => b.onclick = () => { feedMode = b.dataset.v; segTo("feedSeg", feedMode);
+  $("chips").style.display = feedMode === "atividade" ? "" : "none"; loadFeed(); });
+document.querySelectorAll("#chips .chip").forEach(c => c.onclick = () => { feedKind = c.dataset.k;
+  document.querySelectorAll("#chips .chip").forEach(x => x.classList.toggle("on", x === c)); loadFeed(); });
+const hm = ts => new Date(ts * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+function dayLabel(ts) {
+  const d = new Date(ts * 1000), today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Hoje";
+  if (d.toDateString() === y.toDateString()) return "Ontem";
+  return d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+}
+function actions(ev, pendingView) {
+  const m = ev.meta || {}, b = [];
+  if (m.path) b.push(`<button class="mini primary" data-a="open">${ev.kind === "aula" ? "Abrir resumo" : ev.kind === "reuniao" ? "Abrir ata" : "Abrir"}</button>`);
+  if (m.transcript) b.push('<button class="mini" data-a="tr">Transcrição</button>');
+  if (ev.source === "aprovacao" && !ev.resolved_at) {  // acao esperando o seu "sim"
+    return `<div class="act"><button class="mini primary" data-a="approve">Aprovar</button><button class="mini" data-a="deny">Recusar</button></div>`;
+  }
+  if (pendingView && ev.source === "revisao") b.push('<button class="mini primary" data-a="mem">Abrir Memória</button>');
+  if (pendingView) b.push(`<button class="mini" data-a="ok">${ev.kind === "tarefa" ? "Concluída" : "Feito"}</button>`);
+  return b.length ? `<div class="act">${b.join("")}</div>` : "";
+}
+function evRow(ev, pendingView) {
+  const [col, ico] = KIND[ev.kind] || KIND.sistema;
+  const row = document.createElement("div");
+  row.className = "ev"; row.style.setProperty("--k", col);
+  let sub = ev.detail || "";
+  if (ev.kind === "briefing" && ev.meta) {  // resumo: texto falado + secoes ao abrir
+    row.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ico}</svg></span>
+      <div><div class="tt">${esc(ev.title)}</div><div class="sub">${esc(ev.meta.spoken || "")}</div>
+      <div class="bsecs" style="display:none">${briefSections(ev.meta)}</div>
+      <div class="act"><button class="mini" data-a="hear">Ouvir</button></div></div><span class="when">${hm(ev.ts)}</span>`;
+    row.onclick = e => {
+      if (e.target.closest("[data-a=hear]")) { e.stopPropagation(); return api("speak_text", ev.meta.spoken || ""); }
+      row.classList.toggle("open"); row.querySelector(".bsecs").style.display = row.classList.contains("open") ? "" : "none";
+    };
+    return row;
+  }
+  row.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ico}</svg></span>
+    <div><div class="tt">${esc(ev.kind === "conversa" ? "“" + ev.title + "”" : ev.title)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}
+    ${actions(ev, pendingView)}</div>
+    <span class="when">${hm(ev.ts)}</span>`;
+  row.onclick = e => {
+    const a = e.target.closest("[data-a]");
+    if (a) {
+      e.stopPropagation();
+      const act = a.dataset.a, m = ev.meta || {};
+      if (act === "open") return api("open_path", m.path);
+      if (act === "tr") return api("open_path", m.transcript);
+      if (act === "approve" || act === "deny") return api("approve_action", ev.id, act === "approve").then(() => { feedKey = ""; loadFeed(); });
+      if (act === "mem") go("p-mem");
+      api("resolve", ev.id).then(() => { feedKey = ""; loadFeed(); });
+      return;
+    }
+    row.classList.toggle("open");
+  };
+  return row;
+}
+async function loadFeed() {
+  const box = $("feedList");
+  const items = feedMode === "pendencias" ? await api("pending") : await api("feed", feedKind, 80);
+  const key = feedMode + feedKind + JSON.stringify((items || []).map(i => i.id + ":" + (i.resolved_at || "")));
+  if (key === feedKey) return; feedKey = key;
+  if (!items || !items.length) {
+    box.innerHTML = `<div class="empty-list" style="padding-top: 40px">${feedMode === "pendencias" ? "Nada esperando por você." : "Ainda não há atividade. Fale com o Jarvis e tudo aparece aqui."}</div>`;
+    return;
+  }
+  box.innerHTML = "";
+  let day = null, list = null;
+  items.forEach(ev => {
+    const d = dayLabel(ev.ts);
+    if (d !== day) { day = d; const h = document.createElement("div"); h.className = "day"; h.textContent = d; box.appendChild(h);
+      list = document.createElement("div"); list.className = "list"; box.appendChild(list); }
+    list.appendChild(evRow(ev, feedMode === "pendencias"));
+  });
+}
+async function clearFeed() { if (confirm("Apagar todo o histórico do feed? Não dá para desfazer.")) { await api("clear_feed"); feedKey = ""; loadFeed(); } }
+setInterval(() => { if (page === "p-feed" && document.body.classList.contains("opening")) loadFeed(); }, 3000);
+
+/* ---------- modos */
+const MODE_LOOK = {
+  normal: ["#8C85FF", '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'],
+  foco: ["#FFB547", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>'],
+  reuniao: ["#5AA9FF", '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 12h8"/>'],
+  aula: ["#F472B6", '<path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 10v5c3 2 7 2 10 0v-5"/>'],
+  jogo: ["#7FFFD4", '<rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 11v4M6 13h4M16 12h.01M18 14h.01"/>'],
+};
+// opcoes editaveis de cada modo: [chave, rotulo]
+const MODE_OPTS = {
+  normal: [],
+  foco: [["sounds", "Tocar sons"], ["learning", "Aprender meu jeito de falar"]],
+  reuniao: [["capture_mic", "Ouvir o meu microfone"], ["capture_pc", "Ouvir o áudio do PC (os outros na call)"],
+            ["respond", "Responder se eu chamar o Jarvis"], ["save_transcript", "Guardar a transcrição junto da ata"]],
+  aula: [["capture_pc", "Ouvir o áudio do PC (vídeo ou aula online)"], ["capture_mic", "Ouvir o meu microfone"],
+         ["respond", "Responder se eu chamar o Jarvis"], ["save_transcript", "Guardar a transcrição"]],
+  jogo: [["auto", "Ligar sozinho quando um jogo abrir em tela cheia"], ["wake", "Continuar ouvindo o nome (usa mais CPU)"]],
+};
+const MODE_HINT = {
+  normal: "O jeito padrão: ele ouve o nome e responde.",
+  foco: "Respostas curtas e sem continuar a conversa sozinho.",
+  reuniao: "Ao encerrar, a ata vai para o Feed com as tarefas em Pendências.",
+  aula: "Ao encerrar, o resumo com flashcards vai para o Feed.",
+  jogo: "Ele não transcreve nada até você apertar Ctrl+Alt+J.",
+};
+let modesCache = [], openMode = "", curMode = "normal", curModeRendered = "";
+async function renderModes() {
+  modesCache = await api("modes") || [];
+  curModeRendered = (modesCache.find(m => m.active) || {}).id || "normal";
+  const box = $("modeList");
+  box.innerHTML = "";
+  modesCache.forEach(m => {
+    const [col, ico] = MODE_LOOK[m.id] || MODE_LOOK.normal;
+    const row = document.createElement("div");
+    row.className = "mode" + (openMode === m.id ? " open" : ""); row.style.setProperty("--k", col);
+    const opts = (MODE_OPTS[m.id] || []).map(([k, lbl]) => `<div class="item"><span class="k" style="font-size:12.5px">${lbl}</span>
+      <label class="sw"><input type="checkbox" data-k="${k}" ${m.opts[k] !== false && m.opts[k] !== undefined ? "checked" : ""}><span></span></label></div>`).join("");
+    row.innerHTML = `<span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ico}</svg></span>
+      <div><b>${esc(m.nome)}</b><small>${esc(m.desc)}</small></div>
+      <span class="tag ${m.active ? "on" : ""}">${m.active ? "Ativo" : ""}</span>
+      <div class="opts"><div class="list" style="background:rgba(255,255,255,.05);padding:0 10px">${opts}<span class="hint">${MODE_HINT[m.id] || ""}</span></div>
+      <div class="go">${m.active ? (m.id === "normal" ? "" : `<button class="mini" data-act="off">Voltar ao Normal</button>`)
+        : `<button class="mini primary" data-act="on">${m.id === "reuniao" || m.id === "aula" ? "Começar a gravar" : "Ativar"}</button>`}</div></div>`;
+    if (!m.active && m.id !== "normal") row.querySelector(".tag").style.display = "none";
+    if (!m.active && m.id === "normal") row.querySelector(".tag").style.display = "none";
+    row.onclick = e => {
+      if (e.target.closest(".opts")) return;
+      openMode = openMode === m.id ? "" : m.id; renderModes();
+    };
+    row.querySelectorAll(".opts input").forEach(inp => inp.onchange = () => api("set_mode_option", m.id, inp.dataset.k, inp.checked));
+    const b = row.querySelector("[data-act]");
+    if (b) b.onclick = e => { e.stopPropagation(); b.dataset.act === "off" ? switchMode("normal") : askMode(m); };
+    box.appendChild(row);
+  });
+}
+function askMode(m) {
+  if (m.id !== "reuniao" && m.id !== "aula") return switchMode(m.id);
+  const pc = m.opts.capture_pc !== false, mic = m.opts.capture_mic !== false;
+  const src = pc && mic ? "o seu microfone e o áudio do PC" : pc ? "o áudio do PC" : "o seu microfone";
+  $("shTitle").textContent = m.id === "reuniao" ? "Começar a gravar a reunião?" : "Começar a gravar a aula?";
+  $("shText").textContent = `O Jarvis vai transcrever ${src} até você encerrar.` +
+    (m.id === "reuniao" ? " Avise as pessoas da reunião que ela está sendo transcrita." : "");
+  $("shText2").textContent = "O áudio não é salvo e nada sai do seu computador. Só o texto fica, para gerar o resultado.";
+  $("shGo").onclick = () => { closeSheet(); switchMode(m.id); };
+  $("sheet").classList.add("show");
+}
+function closeSheet() { $("sheet").classList.remove("show"); }
+function switchMode(id) { api("set_mode", id); openMode = ""; setTimeout(() => { renderModes(); recTick(); }, 350); }
+
+const mmss = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(x).padStart(2, "0"); };
+let recWasActive = false;
+async function recTick() {
+  const r = await api("recording_status"); if (!r) return;
+  const card = $("recCard");
+  if (r.active) {
+    const kind = r.kind === "reuniao" ? "Gravando a reunião" : "Gravando a aula";
+    const lines = (r.lines || []).map(l => `<div class="ln"><em>${esc(l.src)}:</em> ${esc(l.text)}</div>`).join("") ||
+      '<div class="ln">Assim que alguém falar, o texto aparece aqui.</div>';
+    card.innerHTML = `<div class="rec"><div class="top"><span class="recdot ${r.paused ? "paused" : ""}"></span><b>${r.paused ? "Gravação pausada" : kind}</b>
+      <span class="timer">${mmss(r.elapsed)}</span></div><div class="lines">${lines}</div>
+      <div class="btns"><button class="pill" onclick="api('pause_recording', ${!r.paused})">${r.paused ? "Retomar" : "Pausar"}</button>
+      <button class="pill" style="background:#FF5468" onclick="finishRec(false)">${r.kind === "reuniao" ? "Gerar a ata" : "Gerar o resumo"}</button>
+      <span class="spacer"></span><button class="link danger" onclick="finishRec(true)">Descartar</button></div></div>`;
+  } else if (r.finalizing) {
+    card.innerHTML = `<div class="rec gen"><div class="top"><span class="spin"></span><b>${esc(r.finalizing)}</b></div>
+      <div class="lines"><div class="ln">Isso leva alguns segundos por trecho. Quando terminar, aparece no Feed.</div></div></div>`;
+  } else card.innerHTML = "";
+  if (recWasActive !== r.active || (r.mode && r.mode !== curModeRendered)) renderModes();
+  recWasActive = r.active;
+}
+function finishRec(discard) {
+  if (discard && !confirm("Descartar a gravação? Tudo o que foi transcrito será apagado.")) return;
+  api("finish_recording", discard); setTimeout(() => { recTick(); renderModes(); }, 400);
+}
+setInterval(() => { if (page === "p-modos") recTick(); }, 1000);
+
+function renderModebar(s) {
+  curMode = s.mode || "normal";
+  const bar = $("modebar"), show = curMode !== "normal" || s.recording || !!s.finalizing;
+  bar.classList.toggle("show", show);
+  if (!show) return;
+  const [col] = MODE_LOOK[curMode] || MODE_LOOK.normal;
+  const names = { foco: "Modo Foco", reuniao: "Gravando a reunião", aula: "Gravando a aula", jogo: "Modo Jogo" };
+  bar.style.setProperty("--mk", s.recording ? "#FF5468" : s.finalizing ? "#FFB547" : col);
+  $("mbDot").style.display = s.recording ? "" : "none";
+  $("mbTitle").textContent = s.finalizing && !s.recording ? s.finalizing : names[curMode] || "Modo";
+  $("mbSub").textContent = s.recording ? "Toque para ver o que já foi anotado" : curMode === "jogo" ? "Fale com Ctrl+Alt+J" :
+    s.finalizing ? "O resultado vai para o Feed" : "Respostas curtas, sem sons";
+  $("mbBtn").style.display = s.finalizing && !s.recording ? "none" : "";
+  $("mbBtn").textContent = s.recording ? "Encerrar" : "Voltar ao Normal";
+  $("mbBtn").onclick = e => { e.stopPropagation(); s.recording ? finishRec(false) : switchMode("normal"); };
+  bar.onclick = () => go("p-modos");
+}
+
+/* ---------- bom dia */
+const BRIEF_HINT = { volta: "De manhã, quando você volta depois de 2 horas longe ou liga o PC.",
+  horario: "Todo dia no horário escolhido, se você estiver no PC.", pedido: "Só quando você disser “bom dia, Jarvis” ou tocar no sol." };
+function setBrief(v) { segTo("briefSeg", v); $("briefHint").textContent = BRIEF_HINT[v] || ""; $("briefTimeRow").style.display = v === "horario" ? "" : "none"; }
+document.querySelectorAll("#briefSeg button").forEach(b => b.onclick = () => { setBrief(b.dataset.v); api("set_setting", "briefing_auto", b.dataset.v); });
+$("briefTime").onchange = e => api("set_setting", "briefing_time", e.target.value || "08:00");
+$("briefSpeak").onchange = e => api("set_setting", "briefing_speak", e.target.checked);
+function briefNow() { api("briefing_now"); $("live").textContent = "Montando seu resumo…"; }
+async function loadSources() {
+  const src = await api("briefing_sources") || [];
+  $("srcList").innerHTML = src.map(s => `<div class="item"><div><div class="k">${esc(s.nome)}</div><div class="hint">${esc(s.desc)}</div></div>
+    <label class="sw"><input type="checkbox" data-s="${s.id}" ${s.enabled ? "checked" : ""}><span></span></label></div>`).join("");
+  $("srcList").querySelectorAll("input").forEach(i => i.onchange = () => api("set_briefing_source", i.dataset.s, i.checked));
+  const em = await api("email_info") || {};
+  $("imapHost").value = em.host || ""; $("imapUser").value = em.user || "";
+  $("imapPass").placeholder = em.has_secret ? "Senha de app salva (deixe vazio para manter)" : "Senha de app";
+  $("icsBox").value = em.ics || "";
+}
+async function saveIcs() { const n = await api("set_ics", $("icsBox").value); $("icsMsg").className = "ok-msg"; $("icsMsg").textContent = n ? `${n} agenda(s) salva(s).` : "Nenhum link válido."; }
+async function saveImap() {
+  $("imapMsg").className = "ok-msg"; $("imapMsg").textContent = "Testando…";
+  const r = await api("set_imap", $("imapHost").value, $("imapUser").value, $("imapPass").value, 993) || {};
+  $("imapPass").value = ""; $("imapMsg").className = "ok-msg" + (r.ok ? "" : " bad"); $("imapMsg").textContent = r.msg || "";
+  loadSources();
+}
+let briefId = 0;
+async function loadBriefCard() {
+  const b = await api("latest_briefing");
+  const card = $("briefCard");
+  const today = b && b.ts && new Date(b.ts * 1000).toDateString() === new Date().toDateString();
+  if (!today) { card.style.display = "none"; return; }
+  card.style.display = "";
+  if (b.id === briefId) return; briefId = b.id;
+  $("briefTitle").textContent = b.title.split(":")[0] + ": seu resumo";
+  $("briefText").textContent = (b.meta && b.meta.spoken) || "";
+  $("briefHear").onclick = e => { e.stopPropagation(); api("speak_text", (b.meta && b.meta.spoken) || ""); };
+  $("briefAll").onclick = e => { e.stopPropagation(); go("p-feed"); document.querySelector('#chips .chip[data-k="briefing"]').click(); };
+  card.onclick = () => $("briefAll").click();
+}
+setInterval(() => { if (page === "p-agora") loadBriefCard(); }, 4000);
+
+$("wakeName").onchange = e => { const v = e.target.value.trim(); if (v) api("set_setting", "wake_word", v); };
+document.querySelectorAll("#ttsSeg button").forEach(b => b.onclick = () => { segTo("ttsSeg", b.dataset.v); api("set_setting", "tts_engine", b.dataset.v); });
+
+/* ---------- primeira execucao */
+let onbStep = 0, onbEngine = "windows", onbOn = false;
+async function startOnboarding(s) {
+  onbOn = true; $("onb").classList.add("show"); document.body.classList.add("onboarding");
+  $("onbName").value = s.wake_word || "Jarvis";
+  const [mics, voices, chk] = await Promise.all([api("mics"), api("windows_voices"), api("system_check")]);
+  $("onbMic").innerHTML = '<option value="">Padrão do Windows</option>' + (mics || []).map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  $("onbMic").value = s.mic_device || "";
+  $("onbVoice").innerHTML = (voices || []).map(v => `<option value="${esc(v.name)}">${esc(v.name.replace(" Desktop", ""))} (${esc(v.culture)})</option>`).join("");
+  const pt = (voices || []).find(v => (v.culture || "").toLowerCase().startsWith("pt")); if (pt) $("onbVoice").value = pt.name;
+  onbEngine = chk && chk.elevenlabs ? "elevenlabs" : "windows";
+  if (!(chk && chk.elevenlabs)) $("onbEl").textContent = "Mais natural. Configure a chave depois, em Ajustes.";
+  setEngine(onbEngine);
+  const c = $("onbCheck");
+  if (!chk || !chk.ollama) { c.className = "check bad"; c.textContent = "Não encontrei o Ollama rodando. Instale em ollama.com e abra o app; sem ele eu não consigo responder."; }
+  else if (!chk.model_ok) { c.className = "check bad"; c.textContent = "O Ollama está rodando, mas falta o modelo. No terminal: ollama pull qwen3:8b"; }
+  else { c.className = "check"; c.textContent = "Ollama pronto com " + chk.models.filter(m => m.startsWith("qwen3"))[0] + "."; }
+  onbShow();
+}
+function setEngine(e) { onbEngine = e; document.querySelectorAll(".onb .opt").forEach(o => o.classList.toggle("on", o.dataset.e === e));
+  $("onbVoice").style.display = e === "windows" ? "" : "none"; }
+document.querySelectorAll(".onb .opt").forEach(o => o.onclick = () => setEngine(o.dataset.e));
+function onbPreview() { api("preview_voice", onbEngine, $("onbVoice").value); }
+$("onbMic").onchange = e => api("set_setting", "mic_device", e.target.value);
+function onbShow() {
+  document.querySelectorAll(".onb .step").forEach(s => s.classList.toggle("on", +s.dataset.s === onbStep));
+  document.querySelectorAll(".onb .dots i").forEach((d, i) => d.classList.toggle("on", i <= onbStep));
+  $("onbBack").style.display = onbStep ? "" : "none";
+  $("onbNext").textContent = onbStep === 3 ? "Começar" : "Continuar";
+}
+async function onbGo(d) {
+  if (d > 0 && onbStep === 3) {
+    await api("finish_onboarding", { wake_word: ($("onbName").value || "Jarvis").trim(), tts_engine: onbEngine,
+      windows_voice: $("onbVoice").value, mic_device: $("onbMic").value, learning: $("onbLearn").checked });
+    onbClose(); return;
+  }
+  $("onb").classList.toggle("back", d < 0);
+  onbStep = Math.max(0, Math.min(3, onbStep + d)); onbShow();
+}
+setInterval(async () => {
+  if (!onbOn || onbStep !== 1) return;
+  const s = await api("status");
+  if (s) {
+    $("onbMeter").style.width = Math.round(s.level * 100) + "%";
+    $("onbMicWarn").classList.toggle("show", !!s.settings.muted);
+  }
+}, 90);
+function onbClose() { onbOn = false; $("onb").classList.remove("show"); document.body.classList.remove("onboarding"); }
+async function onbSkip() { await api("finish_onboarding", { learning: false }); onbClose(); }
+document.addEventListener("keydown", e => {
+  if (!onbOn) return;
+  if (e.key === "Enter" && e.target.tagName !== "SELECT") { e.preventDefault(); onbGo(1); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (onbStep) onbGo(-1); }
+}, true);
+
+/* ---------- acoes */
+const TIER = [["auto", "Sozinho"], ["perguntar", "Perguntar"], ["bloquear", "Nunca"]];
+async function loadActions() {
+  const a = await api("actions_info"); if (!a) return;
+  $("actOn").checked = !!a.enabled;
+  $("permList").innerHTML = a.perm.map(p => `<div class="item col"><span class="k" style="font-size:12.5px">${esc(p.label)}</span>
+    <div class="seg tight" id="perm_${p.id}"><div class="thumb"></div>${TIER.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("")}</div></div>`).join("");
+  a.perm.forEach(p => { segTo("perm_" + p.id, p.tier);
+    document.querySelectorAll(`#perm_${p.id} button`).forEach(b => b.onclick = () => { segTo("perm_" + p.id, b.dataset.v); api("set_action_perm", p.id, b.dataset.v); }); });
+  $("remCount").textContent = a.reminders.length || "Nenhum";
+  $("remList").innerHTML = a.reminders.length ? a.reminders.map(r => `<div class="item"><div><div class="k" style="font-size:12.5px">${esc(r.text)}</div><div class="hint">${esc(r.when)}</div></div>
+    <button class="mini" data-r="${r.id}">Cancelar</button></div>`).join("") : '<div class="empty-list">Diga, por exemplo, “Jarvis, me lembra de beber água daqui a 30 minutos”.</div>';
+  $("remList").querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { await api("cancel_reminder", +b.dataset.r); loadActions(); });
+  $("notesDir").value = a.notes_dir; $("projRoots").value = a.project_roots; $("projOpen").value = a.project_open;
+  $("projCount").textContent = a.projects + " encontrados"; $("delEdits").checked = a.delegate_edits;
+  const m = await api("mcp_info") || [];
+  $("mcpCount").textContent = m.length ? `${m.filter(s => s.on).length} de ${m.length}` : "Nenhum";
+  $("mcpList").innerHTML = m.length ? m.map(s => `<div class="item"><div><div class="k" style="font-size:12.5px">${esc(s.name)}</div>
+    <div class="hint">${esc(s.origem)}${s.running ? ` · ligado, ${s.tools} ferramentas` : ""}</div></div>
+    <label class="sw"><input type="checkbox" data-mcp="${esc(s.name)}" ${s.on ? "checked" : ""}><span></span></label></div>`).join("")
+    : '<div class="empty-list">Nenhum servidor MCP encontrado no Claude Code.</div>';
+  $("mcpList").querySelectorAll("[data-mcp]").forEach(c => c.onchange = () => api("set_mcp", c.dataset.mcp, c.checked));
+}
+$("actOn").onchange = e => api("set_setting", "actions_enabled", e.target.checked);
+$("projOpen").onchange = e => api("set_setting", "project_open", e.target.value);
+$("delEdits").onchange = e => api("set_setting", "delegate_edits", e.target.checked);
+async function saveNotes() { const m = await api("set_notes_dir", $("notesDir").value); $("notesMsg").className = "ok-msg" + (m === "Salvo." ? "" : " bad"); $("notesMsg").textContent = m; }
+async function saveProjects() { const n = await api("set_project_roots", $("projRoots").value); $("projMsg").className = "ok-msg"; $("projMsg").textContent = `${n} projetos encontrados.`; loadActions(); }
+
+/* ---------- memoria */
+const hhmm = ts => ts ? new Date(ts * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "Ainda não";
+function stat(id, cls, text) { const e = $(id); e.querySelector("i").className = cls; e.querySelector("b").textContent = text; }
+async function viTick() {
+  try {
+    const v = await api("voice_status"); if (!v) return;
+    stat("sMic", v.mic_active ? "on" : "warn", v.mic_active ? "Ativo" : "Pausado");
+    stat("sStt", v.mic_active ? "on" : "", v.stt);
+    stat("sLearn", !v.enabled ? "" : v.state === "consolidando" ? "busy" : (v.state === "suspenso" || v.state === "pausado") ? "warn" : "on",
+      !v.enabled ? "Desligado" : v.state === "consolidando" ? "Analisando" : v.state === "suspenso" ? "Em pausa" : v.state === "pausado" ? "Pausado" : `${v.pending} falas na fila`);
+    stat("sLast", "", hhmm(Math.max(v.last_speech_ts || 0, v.last_stt_ts || 0)));
+    $("viSub").textContent = !v.enabled ? "Desligado. Nada é analisado." : v.state === "suspenso" ? "Em pausa: " + v.reason + "." :
+      v.error ? "A última análise falhou: " + v.error : `${v.insights} coisas aprendidas até agora.`;
+    if ($("learning").checked !== v.enabled) $("learning").checked = v.enabled;
+    if (v.last_consolidation !== window._lc) { window._lc = v.last_consolidation; loadInsights(); }
+  } catch (e) {}
+}
+setInterval(() => { if (page === "p-mem") viTick(); }, 1000);
+let editing = null;
+const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+async function loadInsights() {
+  if (editing) return;
+  const items = await api("insights"); const box = $("memList");
+  if (!items || !items.length) { box.innerHTML = '<div class="empty-list">Nada aprendido ainda. Ligue o aprendizado e use o PC normalmente.</div>'; return; }
+  box.innerHTML = ""; let cat = null;
+  items.forEach(it => {
+    if (it.category !== cat) { cat = it.category; const h = document.createElement("div"); h.className = "mem-cat"; h.textContent = it.category_label; box.appendChild(h); }
+    const row = document.createElement("div"); row.className = "mem";
+    row.innerHTML = `<div><div class="t"></div><div class="m"></div></div><div class="tools"><button aria-label="Editar">${ICON_EDIT}</button><button class="del" aria-label="Apagar">${ICON_DEL}</button></div>`;
+    const t = row.querySelector(".t"); t.textContent = it.text;
+    row.querySelector(".m").textContent = it.edited ? "Editado por você" : `Visto ${it.hits} ${it.hits === 1 ? "vez" : "vezes"}`;
+    const [eb, db] = row.querySelectorAll(".tools button");
+    eb.onclick = () => { editing = it.id; t.contentEditable = "true"; t.focus(); document.getSelection().selectAllChildren(t); };
+    t.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); t.blur(); } if (e.key === "Escape") { t.textContent = it.text; t.blur(); } };
+    t.onblur = async () => { if (t.contentEditable !== "true") return; t.contentEditable = "false"; editing = null;
+      if (t.textContent.trim() !== it.text) await api("update_insight", it.id, t.textContent.trim()); loadInsights(); };
+    db.onclick = async () => { await api("delete_insight", it.id); loadInsights(); };
+    box.appendChild(row);
+  });
+}
+async function addInsight() {
+  const cats = await api("categories"); const keys = Object.keys(cats);
+  const pick = prompt("Em qual grupo?\n" + keys.map((k, i) => `${i + 1}. ${cats[k]}`).join("\n"), "1");
+  const k = keys[(parseInt(pick, 10) || 0) - 1]; if (!k) return;
+  const text = prompt(`Novo item em ${cats[k]}:`);
+  if (text && text.trim()) { await api("add_insight", k, text.trim()); loadInsights(); }
+}
+async function clearAll() { if (confirm("Apagar tudo o que o Jarvis aprendeu sobre o seu jeito de falar? Não dá para desfazer.")) { await api("clear_learning"); loadInsights(); viTick(); } }
+function consolidateNow() { api("consolidate_now"); setTimeout(viTick, 300); }
+
+window.addEventListener("pywebviewready", async () => {
+  buildLensMap(); segTo("feedSeg", "atividade");
+  const [models, mics, s] = await Promise.all([api("models"), api("mics"), api("status")]);
+  $("model").innerHTML = '<option value="">Padrão do Jarvis</option>' + models.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  $("model").value = s.settings.model || "";
+  $("micSel").innerHTML = '<option value="">Padrão do Windows</option>' + mics.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  $("micSel").value = s.settings.mic_device || "";
+  if (!s.settings.onboarded) startOnboarding(s.settings);
+  tick();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+Jarvis HUD
+Copyright 2026 the Jarvis HUD contributors
+
+This product is an adaptation of OpenJarvis (https://github.com/open-jarvis/OpenJarvis),
+developed by Stanford Hazy Research and the Scaling Intelligence lab and licensed under
+the Apache License, Version 2.0.
+
+It uses, as separately installed dependencies:
+  - Ollama (MIT) and Qwen3 models (Apache 2.0)
+  - faster-whisper (MIT) and OpenAI Whisper models (MIT)
+  - pywebview (BSD-3-Clause), Pillow (MIT-CMU), NumPy (BSD-3-Clause), psutil (BSD-3-Clause),
+    python-sounddevice (MIT), python-soundfile (BSD-3-Clause), SoundCard (BSD-3-Clause)
+
+Optional cloud services (ElevenLabs text-to-speech) are governed by their own terms.
+Interface colors and typography follow the Vynco Design System 1.0, used with permission of its author.

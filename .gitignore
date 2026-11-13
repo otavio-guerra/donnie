@@ -1,0 +1,19 @@
+# dados pessoais e de execucao (nunca vao para o repositorio)
+ajustes.json
+*.log
+PARAR
+dados/
+.env
+.env.*
+.webview/
+sons/cache/
+__pycache__/
+*.pyc
+
+# arquivos so da maquina do autor
+Iniciar_Jarvis.vbs
+Parar_Jarvis.cmd
+jarvis_painel.py
+
+# icones antigos / binarios grandes gerados
+navegador/

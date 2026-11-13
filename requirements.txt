@@ -1,0 +1,10 @@
+# Jarvis HUD: dependencias leves (nada precisa ser compilado)
+faster-whisper>=1.0      # reconhecimento de fala local (CPU)
+av<19                    # usado pelo faster-whisper
+sounddevice>=0.5         # microfone e caixa de som
+soundfile>=0.12          # ler/tocar WAV
+soundcard>=0.4           # audio do PC no modo Reuniao/Aula (loopback)
+numpy>=1.24
+pywebview>=5.0           # painel (WebView2 do Windows)
+pillow>=10               # desenho da ilha
+psutil>=5.9              # limites de CPU/RAM do aprendizado
