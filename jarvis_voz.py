@@ -75,6 +75,8 @@ CLAIM_TOOL = [
     (re.compile(r"\b(tela (foi )?bloqueada|bloqueei)\b"), ("energia",)),
     (re.compile(r"\b(pesquisei)\b"), ("pesquisar",)),
 ]
+# estado que o usuario contou e o modelo so repetiu ("tem um Brave aberto ai" -> "o Brave ta aberto")
+ECHO_STATE_RE = re.compile(r"abert[oa]s?|fechad[oa]s?|pausad[oa]s?|ligad[oa]s?|desligad[oa]s?")
 # moedas e unidades que o buscar_web converte com valor (web.conversao)
 CONV_UNITS = (r"(reais|real|dolar(es)?|euros?|libras?|ienes?|bitcoins?|pesos?|francos?|yuans?|km/h|km|quilometros?|"
               r"milhas?|metros?|centimetros?|polegadas?|jardas?|pes|kg|quilos?|gramas?|toneladas?|litros?|ml|"
@@ -163,9 +165,44 @@ def force_args(name: str, text: str) -> dict:
         return {"busca": text, "abrir": bool(re.search(r"\babr(e|a|ir)\b", normalize(text)))}
     if name == "criar_rotina":  # "todo dia as 8h me fala o tempo" -> pedido, horario e dias tirados da frase
         return rotinas.do_texto(text) or {"pedido": text}
+    if name == "whatsapp":  # so abre a conversa: o texto da mensagem nunca e tirado daqui (nada e enviado)
+        target = wa_target(text)
+        return {"destino": target} if target else {}
     return {}
-# argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade ou um contato)
-GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino",), "delegar": ("projeto",), "fechar_app": ("nome",),
+
+
+# pedido de mensagem/conversa no WhatsApp ("manda mensagem pro Marquinho", "fala com a Ana no zap")
+WA_SEND_RE = re.compile(r"\b(mand\w*|envi\w*|fal[ae]r? (com|pr[oa]|para)|avis\w*|respond\w*|escrev\w*|"
+                        r"abr\w* a conversa|entr\w* na conversa|chama\w* (o|a)?)\b")
+WA_SKIP = {"whatsapp", "whats", "zap", "brave", "chrome", "edge", "donnie", "pc", "mensagem", "voce", "ele", "ela"}
+WA_KIN = r"(?:mae|mãe|pai|irma|irmã|irmao|irmão|esposa|marido|namorada|namorado|vo|vó|avo|avó|avô|tia|tio)"
+
+
+def wa_target(text: str) -> str:
+    """O contato ou grupo que o usuario disse num pedido de WhatsApp ('' se nao da para saber com seguranca).
+    Nomes vem com letra maiuscula na transcricao ("pro Marquinho"); parentes e grupos podem vir em minuscula."""
+    if not WA_SEND_RE.search(normalize(text)):
+        return ""
+    prep = r"\b(?:pr[oa]|para(?: [oa])?|com(?: [oa])?|a[oa]|d[oa])\s+"
+    for m in re.finditer(prep + r"((?:[A-ZÀ-Ú][\w'-]+)(?:\s+(?:d[aoe]s?\s+)?[A-ZÀ-Ú][\w'-]+)*)", text):
+        if normalize(m.group(1)).split()[0] not in WA_SKIP:
+            return m.group(1)
+    m = re.search(r"\bgrupo\s+(?:d[aoe]s?\s+)?([\wÀ-ú'-]{3,})", text, re.I)
+    if m and normalize(m.group(1)) not in WA_SKIP:
+        return m.group(1)
+    m = re.search(prep + "(?:minha |meu )?(" + WA_KIN + r")\b", text, re.I)
+    return m.group(1) if m else ""
+
+
+def forceable(name: str | None, text: str) -> bool:
+    """O proprio Donnie pode chamar essa ferramenta com argumentos tirados da fala? (leitura, rotina, ou so
+    abrir a conversa do WhatsApp com o contato que o usuario disse, sem mensagem)"""
+    return bool(name) and (name in FORCEABLE or (name == "whatsapp" and bool(wa_target(text))))
+
+
+# argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade, um contato
+# ou o texto de uma mensagem: "mensagem" exige que a maior parte das palavras tenha sido dita)
+GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino", "mensagem"), "delegar": ("projeto",), "fechar_app": ("nome",),
             "criar_lembrete": ("em_minutos", "horario"), "criar_rotina": ("horario",)}
 # horario/minutos so valem se o usuario falou algum tempo (o modelo inventava "daqui a 10 minutos")
 TIME_SAID_RE = re.compile(r"\d|\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|"
@@ -1280,15 +1317,19 @@ class Assistant:
         return cut or answer
 
     @staticmethod
-    def _grounded(value: str, messages: list[dict]) -> bool:
-        """O valor (cidade, contato, projeto) apareceu no que o usuario disse ou nas memorias dele?"""
+    def _grounded(value: str, messages: list[dict], most: bool = False) -> bool:
+        """O valor (cidade, contato, projeto) apareceu no que o usuario disse ou nas memorias dele?
+        most=True (texto de mensagem): a maior parte das palavras precisa ter sido dita, nao so uma."""
         import difflib
 
         said = " ".join(normalize(str(m.get("content", ""))) for m in messages
                         if m.get("role") == "user" and not str(m.get("content", "")).startswith("[aviso"))
         words = set(said.split())
         toks = [w for w in normalize(value).split() if len(w) >= 3] or normalize(value).split()
-        return any(w in words or w in said or difflib.get_close_matches(w, words, n=1, cutoff=0.8) for w in toks)
+        if most:
+            toks = [w for w in toks if w not in ("que", "pra", "para", "com", "uma", "por", "seu", "sua")] or toks
+        hits = [bool(w in words or w in said or difflib.get_close_matches(w, words, n=1, cutoff=0.8)) for w in toks]
+        return sum(hits) * 2 >= len(hits) if most else any(hits)
 
     @staticmethod
     def _tool_menu(tools: list[dict]) -> str:
@@ -1414,6 +1455,9 @@ class Assistant:
                 return False
             if tools and not state["used"] and not flags["refusal"] and REFUSAL_RE.search(n):
                 return False  # "nao consigo" so sai depois de ele conferir as ferramentas
+            # "tem um Brave aberto ai" -> "ta, o Brave ta aberto": repetir o estado que o usuario contou nao e
+            # afirmar uma acao (so "aberto", "fechado", "pausado" ditos por ele nesta fala)
+            n = " ".join(w for w in n.split() if not (ECHO_STATE_RE.fullmatch(w) and w in said_words))
             if state.get("blocked") and CLAIM_RE.search(n):
                 return False  # preso na mesma ferramenta: nada de "vou verificar"
             if tools and state["used"]:
@@ -1425,6 +1469,7 @@ class Assistant:
 
         retried_repeat = False
         flags = {"refusal": False, "parts": False}
+        said_words = set(normalize(text).split())
         from cerebro import ACTION_RE
 
         verbs = {m.group(0)[:4] for m in ACTION_RE.finditer(normalize(text))}
@@ -1442,7 +1487,7 @@ class Assistant:
                 # avisado, ainda assim nao chamou a ferramenta de leitura obvia: o Donnie chama por ele
                 log.warning("chamando %s pelo modelo (ele insistiu em nao chamar)", flags["force"])
                 forced = flags.pop("force")
-                calls = [{"function": {"name": forced, "arguments": force_args(forced, text)}}]
+                calls = [{"function": {"name": forced, "arguments": force_args(forced, flags.pop("force_text", text))}}]
                 msg = {"role": "assistant", "content": ""}
                 if sp is not None:
                     sp.drop_held()
@@ -1480,7 +1525,7 @@ class Assistant:
                 if tools and not flags["refusal"] and (refused or hint):
                     # disse que nao consegue, ou o pedido e claramente de uma ferramenta que ele nao usou
                     flags["refusal"] = True
-                    if hint in FORCEABLE:
+                    if forceable(hint, text):
                         flags["force"] = hint
                     log.warning("conferindo ferramentas (%s): %r", hint or "recusa", answer[:120])
                     if sp is not None:
@@ -1525,10 +1570,17 @@ class Assistant:
                         "Se nao era uma acao, repita sua resposta.")})
                     think = True
                     continue
-                if lie and hint in FORCEABLE and hint not in state["tools"] and not flags.get("forced_once"):
-                    # prometeu ("vou ver o tempo") e nao chamou, mas a ferramenta de leitura e obvia: o Donnie chama
-                    flags["force"], flags["forced_once"] = hint, True
-                    log.warning("prometeu sem chamar; chamando %s por ele", hint)
+                cand, src = (hint, text) if hint and hint not in state["tools"] and forceable(hint, text) else (None, text)
+                named = re.search(r"\bferramenta\s+([a-z_]+)", answer.lower())  # "chamando a ferramenta whatsapp"
+                if lie and not cand and named and named.group(1) in names and named.group(1) not in state["tools"]:
+                    # escreveu a chamada em vez de fazer: argumentos desta fala ou do pedido anterior ("Nao posso?")
+                    cand = named.group(1)
+                    src = text if forceable(cand, text) else prev_user
+                    cand = cand if forceable(cand, src) else None
+                if lie and cand and not flags.get("forced_once"):
+                    # prometeu ("vou ver o tempo") e nao chamou, mas a ferramenta e obvia: o Donnie chama
+                    flags["force"], flags["force_text"], flags["forced_once"] = cand, src, True
+                    log.warning("prometeu sem chamar; chamando %s por ele", cand)
                     if sp is not None:
                         sp.drop_held()
                     continue
@@ -1566,14 +1618,17 @@ class Assistant:
                     except Exception:
                         args = {}
                 log.info("acao: %s %s", name, args)
+                dropped = []
                 for key in GROUNDED.get(name, ()):
                     # so a fala de agora: a mensagem do usuario tambem leva o contexto (data e hora atuais)
                     said_time = key in ("em_minutos", "horario") and TIME_SAID_RE.search(normalize(text))
                     if key in ("em_minutos", "horario") and args.get(key) and not said_time:
                         log.warning("%s=%r sem nenhum horario dito pelo usuario: ignorado", key, args[key])
                         args = {k: v for k, v in args.items() if k != key}
-                    elif key not in ("em_minutos", "horario") and args.get(key) and not self._grounded(str(args[key]), messages):
+                    elif (key not in ("em_minutos", "horario") and args.get(key)
+                          and not self._grounded(str(args[key]), messages, most=key == "mensagem")):
                         log.warning("%s=%r nao apareceu na conversa: ignorado (inventado?)", key, args[key])
+                        dropped.append(f"{key}={str(args[key])[:80]!r}")
                         args = {k: v for k, v in args.items() if k != key}
                 sig = self._call_sig(name, args)
                 before = earlier.get(sig)
@@ -1612,7 +1667,9 @@ class Assistant:
                     state["sent"] = True  # so agora "mandei a mensagem" e verdade
                 says.append(result)
                 self.brain.log_action(name, args, result)
-                messages.append({"role": "tool", "tool_name": name, "content": result[:3000]})
+                note = (f"\n(Nao usei {', '.join(dropped)}: o usuario nao disse isso. Se faltar essa informacao, "
+                        "pergunte a ele; nunca invente.)" if dropped else "")
+                messages.append({"role": "tool", "tool_name": name, "content": result[:3000] + note})
                 if FAIL_RE.search(normalize(result)):
                     think = True  # deu errado: pondera antes da proxima tentativa
         else:
@@ -1852,6 +1909,15 @@ class Assistant:
                 return
             self._set_state(ENTENDENDO)
             request = self._transcribe(audio)
+            if request:
+                log.info("ouvi (seguindo a conversa): %s", request)  # sem isso a revisao nao ve o que foi pedido
+
+    @staticmethod
+    def _log_heard(text: str) -> str:
+        """Pedido ouvido sem passar pelo 'ouvi:' do nome (atalho, ou so o nome e depois o pedido)."""
+        if text:
+            log.info("ouvi (sem o nome): %s", text)
+        return text
 
     def _load_whisper(self) -> None:
         from faster_whisper import WhisperModel
@@ -1975,7 +2041,7 @@ class Assistant:
             if forced:
                 self.force_listen.clear()
                 self._set_state(ENTENDENDO)
-                self._converse(self._transcribe(audio))
+                self._converse(self._log_heard(self._transcribe(audio)))
                 self._set_state(self._idle_state())
                 continue
 
@@ -2027,7 +2093,7 @@ class Assistant:
                 audio = self.mic.next_utterance(timeout=float(self.settings["followup_s"]) or 8.0)
                 if audio is not None:
                     self._set_state(ENTENDENDO)
-                    self._converse(self._transcribe(audio))
+                    self._converse(self._log_heard(self._transcribe(audio)))
             else:
                 self._set_state(ENTENDENDO)
                 if rec is None and getattr(self, "whisper_fast", None) and getattr(self, "parakeet", None) is None:

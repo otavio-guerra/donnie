@@ -181,6 +181,15 @@ SCENARIOS = [
     {"nome": "whatsapp: grupo e mensagem",
      "falas": ["Manda um oi no grupo da família no WhatsApp"],
      "ok": lambda c, r: called(c, "whatsapp", destino="famil", mensagem="oi")},
+    # log 13/11 21:55: "aberto" do proprio usuario contava como acao fingida e virava "nao consigo"; depois ele
+    # recusava abrir a conversa (o pedido nao dizia o texto): agora abre a conversa e pergunta o que mandar
+    {"nome": "whatsapp: pergunta desconfiada abre a conversa sem inventar texto",
+     "falas": ["Tem um Brave aberto aí no PC.",
+               "Não consegue, né? Você não consegue entrar no WhatsApp, que tá aberto ali no Brave, e mandar uma "
+               "mensagem pro Marquinho, então, né? Não consegue, né?"],
+     "ok": lambda c, r: "consigo" not in norm(r[0]) and called(c, "whatsapp", destino="marquinho")
+                        and not any(n == "whatsapp" and a.get("mensagem") for n, a in c)
+                        and "nao consigo" not in norm(r[-1])},
     {"nome": "live na Twitch",
      "falas": ["Abre a live do Gaules"],
      "ok": lambda c, r: called(c, "abrir", url="twitch.tv/gaules") or called(c, "abrir", alvo="gaules")},
