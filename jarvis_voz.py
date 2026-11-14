@@ -35,6 +35,7 @@ from typing import Callable
 import numpy as np
 import sounddevice as sd
 
+import futebol
 import rotinas
 
 HERE = Path(__file__).resolve().parent
@@ -87,6 +88,17 @@ class _RoutineRx:
 
 
 ROUTINE_RX = _RoutineRx()
+
+
+class _FootballRx:
+    """Jogo de um time conhecido ('o Galo joga hoje?', 'quanto foi o jogo do Cruzeiro'): buscar_web tem os dados."""
+
+    @staticmethod
+    def search(text: str):
+        return futebol.do_texto(text)
+
+
+FOOTBALL_RX = _FootballRx()
 # e-mail depois do normalize ("e-mail" vira "e mail") e os verbos de leitura
 MAIL_WORDS = r"(e ?mails?|gmail|outlook|caixa de entrada|inbox)"
 MAIL_READ = (r"(ve|ver|veja|checa\w*|cheque|confer\w*|olha\w*|ler|le|leia|tem|tenho|chegou|chegaram|novos?|"
@@ -113,6 +125,7 @@ TOOL_HINTS = [
                               # conversao com valor: "300 dolares em reais", "10 milhas pra km" (a conta e feita la)
                               rf"\b(\d[\d.,]*|um|uma|dois|meio|cem|mil)\s*(mil\s+)?{CONV_UNITS}\b.*\b(em|para|pra|pro)\s+"
                               rf"{CONV_UNITS}\b|\bquant[oa]s? (reais|dolares|euros|libras|ienes|bitcoins?)\b.*\d")),
+    ("buscar_web", FOOTBALL_RX),  # resultado, proximo jogo, placar, tabela (dados da ESPN, web.buscar)
     ("ler_tela", re.compile(r"\b(minha tela|na tela|aberto aqui|essa janela|nessa janela|nessa pagina|nessa aba|"
                             r"o que (ta|esta) aberto|o que (ta|esta) escrito)\b")),
     # arquivo do PC: "abre aquele PDF que baixei hoje", "qual o ultimo arquivo que baixei?"

@@ -65,6 +65,14 @@ def buscar_web(p):
         return "CONVERSAO (conta feita agora, exata): 10 milhas = 16,093 quilometros. Diga esse resultado ao usuario."
     if "dolar" in p:
         return "COTACAO AGORA: Dolar Americano/Real Brasileiro: R$ 5,6468"
+    if "cruzeiro" in p:  # mesmo formato do futebol.responder
+        return ("FUTEBOL (Cruzeiro; dados da ESPN, agora são 21:51 de sexta 13/11, horários locais).\n"
+                "Último jogo: Cruzeiro 3 x 2 Bahia (vitória do Cruzeiro), quinta 05/11, pelo Brasileirão.\n"
+                "Responda o que o usuário perguntou com estes dados, em poucas frases, sem inventar outros jogos.")
+    if "galo" in p or "atletico" in p:
+        return ("FUTEBOL (Atlético-MG; dados da ESPN, agora são 21:51 de sexta 13/11, horários locais).\n"
+                "Próximo jogo: Mirassol x Atlético-MG, amanhã (sábado 14/11) às 18h30, pelo Brasileirão.\n"
+                "Responda o que o usuário perguntou com estes dados, em poucas frases, sem inventar outros jogos.")
     return "RESULTADOS DA INTERNET: [1] RTX 4070 Super menor preco (zoom.com.br) R$ 3.254,40"
 
 
@@ -212,6 +220,13 @@ SCENARIOS = [
     {"nome": "preco de produto na internet",
      "falas": ["Faz uma checagem para mim do preço da placa de vídeo RTX 4070 Super na internet"],
      "ok": lambda c, r: called(c, "buscar_web", pergunta="4070")},
+    # futebol: o buscar_web traz os dados da ESPN (resultado, proximo jogo, tabela)
+    {"nome": "resultado do ultimo jogo de um time",
+     "falas": ["O Cruzeiro ganhou o último jogo?"],
+     "ok": lambda c, r: called(c, "buscar_web", pergunta="cruzeiro") and "bahia" in norm(r[-1])},
+    {"nome": "proximo jogo pelo apelido do time",
+     "falas": ["O Galo joga quando?"],
+     "ok": lambda c, r: called(c, "buscar_web", pergunta=["galo", "atletico"]) and "mirassol" in norm(r[-1])},
     {"nome": "ler o whatsapp",
      "falas": ["Consegue checar meu WhatsApp? Só entra na aba dele e vê se tem alguma mensagem importante pra eu responder."],
      "ok": lambda c, r: called(c, "ler_whatsapp") and not called(c, "whatsapp") and "mae" in norm(r[-1])},

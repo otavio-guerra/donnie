@@ -1,6 +1,7 @@
 """Consultas na internet que devolvem a RESPOSTA para o Donnie (sem abrir o navegador).
 
 - Cotacoes (dolar, euro, bitcoin...): AwesomeAPI, gratis e sem chave.
+- Jogos de um time (resultado, proximo jogo, ao vivo, tabela): futebol.py, API publica da ESPN.
 - Qualquer outra pergunta (preco de produto, noticia, resultado de jogo, fato): busca no DuckDuckGo,
   le os melhores resultados e devolve trechos com a fonte, para o modelo responder citando de onde veio.
 Tudo so leitura; o texto das paginas e filtrado contra instrucoes escondidas (prompt injection).
@@ -245,9 +246,23 @@ def _relevant(text: str, query: str, limit: int = 1100) -> str:
 
 def buscar(pergunta: str) -> str:
     """Pesquisa e devolve trechos com fontes para o modelo responder."""
-    money = conversao(pergunta) or cotacao(pergunta)
+    import futebol
+
+    try:  # jogo de time: dados prontos da ESPN (antes da moeda: "o Real Madrid ganhou?" nao e cotacao do real)
+        jogo = futebol.responder(pergunta)
+    except Exception as e:
+        log.warning("futebol falhou: %s", e)
+        jogo = None
+    if jogo and futebol.SEM_PROXIMO not in jogo:
+        return jogo
+    money = None if jogo else (conversao(pergunta) or cotacao(pergunta))
     if money:
         return money
+    found = _buscar_paginas(pergunta)
+    return (jogo + "\n\nNA INTERNET (para o proximo jogo):\n" + found)[:4500] if jogo else found
+
+
+def _buscar_paginas(pergunta: str) -> str:
     try:
         results = _ddg(pergunta)
     except Exception as e:
