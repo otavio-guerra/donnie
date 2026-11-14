@@ -36,6 +36,7 @@ import numpy as np
 import sounddevice as sd
 
 import futebol
+import listas
 import rotinas
 
 HERE = Path(__file__).resolve().parent
@@ -58,7 +59,7 @@ BLOCK = 512  # ~32 ms
 SILENCE_END_S = 0.75  # (modo antigo, por volume) pausa que encerra a sua fala
 # "abri", "mensagem enviada"...: so pode dizer isso se uma ferramenta rodou de verdade
 CLAIM_RE = re.compile(r"\b(abri|abrindo|fechei|fechando|enviei|enviada|enviado|mandei|criei|criado|criada|anotei|"
-                      r"agendei|agendado|pesquisei|coloquei|liguei|desliguei|cancelei|salvei|apaguei|deletei|"
+                      r"agendei|agendado|pesquisei|coloquei|adicionei|removi|tirei|limpei|liguei|desliguei|cancelei|salvei|apaguei|deletei|"
                       r"mudei|alterei|alterado|alterada|iniciei|tocando|pausei|lembrete criado|bloquei\w*|"
                       r"minimizei|maximizei|pausada|pausado|fechado|fechada|aberto|aberta|ajustado|ajustei|"
                       r"aumentei|diminui|aumentado|diminuido|pedi|lembrete (agendado|marcado)|chamando a ferramenta|vou chamar|"
@@ -69,7 +70,8 @@ CLAIM_TOOL = [
     (re.compile(r"\b(abri|abert[oa]|abrindo)\b"), ("abrir", "whatsapp", "janela", "ler_whatsapp", "ler_email", "ler_tela", "arquivos")),
     (re.compile(r"\b(fechei|fechad[oa]|fechando)\b"), ("fechar_app", "janela")),
     (re.compile(r"\b(lembrete (criado|agendado|marcado)|vou te lembrar|vou te avisar)\b"), ("criar_lembrete", "criar_rotina")),
-    (re.compile(r"\b(anotei|anotad[oa])\b"), ("anotar",)),
+    (re.compile(r"\b(anotei|anotad[oa])\b"), ("anotar", "lista")),
+    (re.compile(r"\b(adicionei|removi|limpei|(coloquei|tirei|botei) (\w+ ){0,6}(na|da) lista)\b"), ("lista",)),
     (re.compile(r"\b(volume (foi )?(aumentado|diminuido|no maximo)|aumentei|diminui o volume|pausei|tocando)\b"),
      ("midia",)),
     (re.compile(r"\b(tela (foi )?bloqueada|bloqueei)\b"), ("energia",)),
@@ -101,6 +103,17 @@ class _FootballRx:
 
 
 FOOTBALL_RX = _FootballRx()
+
+
+class _ListRx:
+    """Fala sobre uma lista ('poe arroz na lista', 'o que tem na lista de compras?', 'tira o cafe da lista')."""
+
+    @staticmethod
+    def search(text: str):
+        return listas.do_texto(text)
+
+
+LIST_RX = _ListRx()
 
 
 class _WaReadRx:
@@ -156,6 +169,7 @@ TOOL_HINTS = [
                             r"documentos|imagens|fotos|videos|musicas|area de trabalho))\b")),
     ("midia", re.compile(r"\b(volume|musica|proxima musica|pausa a)\b")),
     ("criar_lembrete", re.compile(r"\b(me lembr\w*|me avis\w*|lembrete|timer|alarme)\b")),
+    ("lista", LIST_RX),  # lista de compras/tarefas (depois do lembrete: "me lembra de ver a lista" e lembrete)
     # depois do lembrete: "me lembra da reuniao" e lembrete; "tenho reuniao amanha?" e leitura da agenda
     ("agenda", re.compile(r"\b(minha agenda|na agenda|da agenda|compromisso\w*|reunio\w*|reuniao|"
                           r"(o que|que que|oque) (eu )?tenho (marcado|agendado|pra|para|hoje|amanha|essa|esta|"
@@ -164,7 +178,9 @@ TOOL_HINTS = [
 ]
 # ferramentas so de leitura que o proprio Donnie chama se o modelo insistir em nao chamar (e a rotina, que so
 # agenda o que o usuario disse com todas as letras e pode ser cancelada)
-FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "ler_email", "buscar_web", "ler_tela", "agenda", "arquivos", "criar_rotina"}
+# (e a lista, que so recebe os itens que o usuario disse e e um arquivo de texto dele)
+FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "ler_email", "buscar_web", "ler_tela", "agenda", "arquivos", "criar_rotina",
+             "lista"}
 
 
 def force_args(name: str, text: str) -> dict:
@@ -185,6 +201,8 @@ def force_args(name: str, text: str) -> dict:
         return {"busca": text, "abrir": bool(re.search(r"\babr(e|a|ir)\b", normalize(text)))}
     if name == "criar_rotina":  # "todo dia as 8h me fala o tempo" -> pedido, horario e dias tirados da frase
         return rotinas.do_texto(text) or {"pedido": text}
+    if name == "lista":  # "poe arroz e feijao na lista": acao, itens e nome tirados da frase
+        return {k: v for k, v in (listas.do_texto(text) or {"acao": "ver"}).items() if v}
     if name == "whatsapp":  # so abre a conversa: o texto da mensagem nunca e tirado daqui (nada e enviado)
         target = wa_target(text)
         return {"destino": target} if target else {}
@@ -310,7 +328,7 @@ def forceable(name: str | None, text: str) -> bool:
 # argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade, um contato
 # ou o texto de uma mensagem: "mensagem" exige que a maior parte das palavras tenha sido dita)
 GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino", "mensagem"), "ler_whatsapp": ("conversa",),
-            "delegar": ("projeto",), "fechar_app": ("nome",),
+            "delegar": ("projeto",), "fechar_app": ("nome",), "lista": ("itens",),
             "criar_lembrete": ("em_minutos", "horario"), "criar_rotina": ("horario",)}
 # horario/minutos so valem se o usuario falou algum tempo (o modelo inventava "daqui a 10 minutos")
 TIME_SAID_RE = re.compile(r"\d|\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|"
@@ -1525,6 +1543,37 @@ class Assistant:
         return [{"function": {"name": "criar_rotina", "arguments": {k: v for k, v in args.items() if v}}}]
 
     @staticmethod
+    def _as_list(text: str, calls: list[dict], tools: list[dict]) -> list[dict]:
+        """'poe arroz na lista de compras': o modelo pequeno anota uma nota solta (anotar) ou cria um lembrete sem
+        hora. Vira lista; e a lista com a acao trocada ('ja comprei o cafe' como adicionar) segue o que foi dito."""
+        names = {(t.get("function") or {}).get("name") for t in tools}
+        want = listas.do_texto(text) if "lista" in names else None
+        if not want:
+            return calls
+        out = []
+        for c in calls:
+            name = (c.get("function") or {}).get("name", "")
+            a = _call_args(c)
+            if name == "anotar" or (name == "criar_lembrete" and not (a.get("horario") or a.get("em_minutos"))):
+                new = dict(want)
+                if not new.get("itens") and new["acao"] in ("adicionar", "tirar"):
+                    new["itens"] = ", ".join(listas.separar(str(a.get("texto") or "")))
+            elif name == "lista" and (normalize(str(a.get("acao") or "")) != want["acao"]
+                                      or (want.get("itens") and not str(a.get("itens") or "").strip())):
+                new = {**a, "acao": want["acao"], "nome": a.get("nome") or want["nome"]}
+                if want["acao"] in ("ver", "limpar"):
+                    new.pop("itens", None)
+                elif not str(a.get("itens") or "").strip():
+                    new["itens"] = want.get("itens", "")
+            else:
+                out.append(c)
+                continue
+            new = {k: v for k, v in new.items() if v}
+            log.warning("pedido de lista: %s %s virou lista %s", name, a, new)
+            out.append({"function": {"name": "lista", "arguments": new}})
+        return out
+
+    @staticmethod
     def _as_chat_read(text: str, calls: list[dict], tools: list[dict]) -> list[dict]:
         """'le a conversa da Ana' / 'o que o Marquinho me mandou?': o modelo pequeno so abre a conversa
         (whatsapp sem mensagem) ou le a lista inteira. Vira ler_whatsapp com a conversa que o usuario disse."""
@@ -1809,6 +1858,7 @@ class Assistant:
                         sp.say(answer)
                 break
             calls = self._as_routine(text, calls, tools, state)
+            calls = self._as_list(text, calls, tools)
             calls = self._as_chat_read(text, calls, tools)
             calls = self._as_reply(reply, calls)
             state["used"] = True
@@ -1842,7 +1892,7 @@ class Assistant:
                         log.warning("%s=%r sem nenhum horario dito pelo usuario: ignorado", key, args[key])
                         args = {k: v for k, v in args.items() if k != key}
                     elif (key not in ("em_minutos", "horario") and args.get(key)
-                          and not self._grounded(str(args[key]), messages, most=key == "mensagem")):
+                          and not self._grounded(str(args[key]), messages, most=key in ("mensagem", "itens"))):
                         log.warning("%s=%r nao apareceu na conversa: ignorado (inventado?)", key, args[key])
                         dropped.append(f"{key}={str(args[key])[:80]!r}")
                         args = {k: v for k, v in args.items() if k != key}

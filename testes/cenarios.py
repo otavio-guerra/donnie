@@ -101,7 +101,28 @@ def rotina(a):  # mesmo formato do acoes._do_criar_rotina
             " Diga isso ao usuario.")
 
 
+LISTAS = TMP / "listas"  # a lista de verdade (listas.py), numa pasta temporaria
+
+
+def lista(a):
+    import listas
+
+    return listas.executar(LISTAS, a.get("acao") or "ver", a.get("itens") or "", a.get("nome") or "compras")[0]
+
+
+def lista_com(*itens):
+    """Antes do cenario: lista de compras so com esses itens."""
+    def seed():
+        import listas
+
+        shutil.rmtree(LISTAS, ignore_errors=True)
+        if itens:
+            listas.executar(LISTAS, "adicionar", ", ".join(itens), "compras")
+    return seed
+
+
 REPLIES = {
+    "lista": lista,
     "tempo": tempo,
     "criar_lembrete": lembrete,
     "criar_rotina": rotina,
@@ -311,6 +332,18 @@ SCENARIOS = [
      "falas": ["Toda segunda às 9h me lembra de pagar o aluguel"],
      "ok": lambda c, r: called(c, "criar_rotina", horario="09", dias="segunda", pedido="aluguel")
                         and not called(c, "criar_lembrete")},
+    # lista de compras/tarefas por voz (capacidade nova 14/11): coloca, le e tira itens de verdade (listas.py)
+    {"nome": "lista: colocar itens", "antes": lista_com(),
+     "falas": ["Põe arroz e feijão na lista de compras"],
+     "ok": lambda c, r: called(c, "lista", acao="adicionar", itens="arroz") and called(c, "lista", itens="feij")
+                        and not called(c, "anotar") and "arroz" in norm(r[-1])},
+    {"nome": "lista: o que tem", "antes": lista_com("detergente", "pão de queijo", "café"),
+     "falas": ["O que tem na minha lista de compras?"],
+     "ok": lambda c, r: called(c, "lista", acao="ver") and "detergente" in norm(r[-1]) and "queijo" in norm(r[-1])},
+    {"nome": "lista: tirar o que comprou", "antes": lista_com("detergente", "pão de queijo", "café"),
+     "falas": ["Já comprei o café, pode tirar da lista"],
+     "ok": lambda c, r: called(c, "lista", acao="tirar", itens="cafe")
+                        and "cafe" not in norm(lista({"acao": "ver"})) and "detergente" in norm(lista({"acao": "ver"}))},
     {"nome": "volume duas vezes",
      "falas": ["Aumenta o volume", "Aumenta mais um pouco"],
      "ok": lambda c, r: sum(n == "midia" for n, _ in c) >= 2},
@@ -354,6 +387,8 @@ def run(only: str = "") -> list[dict]:
         calls.clear()
         answers, t0, err = [], time.monotonic(), ""
         Count.n, Count.last = 0, []
+        if sc.get("antes"):
+            sc["antes"]()
         try:
             for fala in sc["falas"]:
                 a._speaker = None

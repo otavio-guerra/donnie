@@ -69,6 +69,15 @@ TOOLS = [
                                                         "tipo": {"type": "string", "enum": ["nota", "tarefa"]}},
                        "required": ["texto", "tipo"]}}},
     {"type": "function", "function": {
+        "name": "lista", "description": ("Lista de compras, de tarefas ou outra lista do usuario: colocar itens, dizer o"
+                                         " que tem, tirar o que ele ja comprou/fez ou limpar. Use para 'poe X na lista',"
+                                         " 'o que tem na lista?', 'tira X da lista', 'ja comprei X', 'limpa a lista'."),
+        "parameters": {"type": "object", "properties": {
+            "acao": {"type": "string", "enum": ["adicionar", "ver", "tirar", "limpar"]},
+            "itens": {"type": "string", "description": "os itens com as palavras do usuario, separados por virgula"},
+            "nome": {"type": "string", "description": "qual lista: 'compras' (padrao), 'tarefas' ou o nome que ele disser"}},
+            "required": ["acao"]}}},
+    {"type": "function", "function": {
         "name": "abrir", "description": ("Abre um programa, site ou pasta de projeto. Para abrir um site num navegador "
                                          "especifico (Brave, Chrome, Edge, Firefox, Opera), passe url e navegador."),
         "parameters": {"type": "object", "properties": {
@@ -188,10 +197,10 @@ TOOLS = [
 ]
 
 CATEGORY = {"criar_lembrete": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
-            "anotar": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
+            "anotar": "nota", "lista": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
             "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_email": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
-CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas e tarefas", "abrir": "Abrir apps, sites, projetos e arquivos",
+CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas, tarefas e listas", "abrir": "Abrir apps, sites, projetos e arquivos",
                   "fechar": "Fechar programas", "midia": "Música, vídeo e volume", "janela": "Mexer nas janelas",
                   "ler": "Ler (copiado, tempo, agenda, internet, WhatsApp, e-mail e janelas)", "pesquisar": "Pesquisar na internet",
                   "mensagem": "Mandar mensagens no WhatsApp",
@@ -398,6 +407,13 @@ class Actions:
             return f"pesquisar {args.get('consulta', '')}"
         if name == "anotar":
             return f"anotar \u201c{args.get('texto', '')}\u201d"
+        if name == "lista":
+            import listas
+
+            dito = listas.falado(args.get("nome") or "compras")
+            return {"adicionar": f"colocar \u201c{args.get('itens', '')}\u201d na {dito}",
+                    "tirar": f"tirar \u201c{args.get('itens', '')}\u201d da {dito}",
+                    "limpar": f"limpar a {dito}"}.get(args.get("acao"), f"ler a {dito}")
         if name == "criar_lembrete":
             return f"criar o lembrete \u201c{args.get('texto', '')}\u201d"
         if name == "cancelar_lembrete":
@@ -661,6 +677,24 @@ class Actions:
         with open(f, "a", encoding="utf-8") as fh:
             fh.write(line)
         return "Anotado." if tipo == "nota" else "Tarefa criada."
+
+    def _do_lista(self, acao: str = "ver", itens: str = "", nome: str = "compras") -> str:
+        """Lista de compras/tarefas/outra em Markdown na pasta de notas (listas.py)."""
+        import listas
+
+        out, mudou = listas.executar(self.notes_dir(), acao, itens, nome or "compras")
+        f = listas.arquivo(self.notes_dir(), nome or "compras")
+        if mudou:
+            dito = listas.falado(nome or "compras")
+            acao_n = listas.fold(acao or "")
+            if acao_n.startswith("adic") and f.name == "Tarefas.md":
+                for t in mudou:  # tarefa nova aparece no Feed como a do anotar
+                    self.a.events.add("tarefa", t, "Anotada por voz.", pending=True, source="nota", meta={"path": str(f)})
+            else:
+                sinal = "+" if acao_n.startswith("adic") else "-"
+                self.a.events.add("acao", f"{dito[:1].upper() + dito[1:]}: {sinal} {', '.join(mudou)[:200]}",
+                                  f"Em {f.name}.", meta={"path": str(f)})
+        return out
 
     # ------------------------------------------------ abrir e pesquisar
     def _index_apps(self) -> dict[str, str]:
