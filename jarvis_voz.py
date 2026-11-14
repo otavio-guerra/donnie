@@ -101,6 +101,25 @@ class _FootballRx:
 
 
 FOOTBALL_RX = _FootballRx()
+
+
+class _WaReadRx:
+    """Ler UMA conversa com alguem dito ('le a conversa da Ana', 'o que o Marquinho me mandou?'): ler_whatsapp
+    com conversa. Recebe o texto normalizado (sem maiusculas): o nome exato sai depois do texto original."""
+    NOT_NAME = {"conversa", "conversas", "mensagem", "mensagens", "grupo", "hoje", "ontem", "semana", "manha", "tarde",
+                "noite", "dia", "whatsapp", "whats", "zap", "voce", "ele", "ela", "pc", "brave", "chrome", "email"}
+
+    @classmethod
+    def search(cls, n: str):
+        if not WA_READ_RE.search(n) or not WA_READ_CTX_RE.search(n) or WA_SEND_NOW_RE.search(n):
+            return None
+        for m in re.finditer(r"(?=\b(?:d[oa]|com(?: [oa])?|(?:que|se) [oa]|grupo(?: d[aoe]s?)?)\s+(?:minha |meu )?(\w{3,}))", n):
+            if m.group(1) not in cls.NOT_NAME:
+                return m
+        return None
+
+
+WA_READ_RX = _WaReadRx()
 # e-mail depois do normalize ("e-mail" vira "e mail") e os verbos de leitura
 MAIL_WORDS = r"(e ?mails?|gmail|outlook|caixa de entrada|inbox)"
 MAIL_READ = (r"(ve|ver|veja|checa\w*|cheque|confer\w*|olha\w*|ler|le|leia|tem|tenho|chegou|chegaram|novos?|"
@@ -117,6 +136,7 @@ TOOL_HINTS = [
                                 r"nova\w*|importante\w*|nao lida\w*|o que (falaram|mandaram))\b|"
                                 r"\b(ve|ver|veja|checa\w*|cheque|olha\w*|ler|le|leia|tem|chegou|novas?|importante\w*)\b"
                                 r".*\b(whats\w*|zap)\b")),
+    ("ler_whatsapp", WA_READ_RX),  # ler uma conversa: "le a conversa da Ana", "o que o Marquinho me mandou?"
     ("whatsapp", re.compile(r"\b(whats\w*|zap)\b")),
     # ler a caixa de entrada: "tenho e-mail novo?", "chegou e-mail do banco?" (escrever/mandar e-mail nao e isso)
     ("ler_email", re.compile(rf"^(?!.*\b(mand(a|e|ar)|envi(a|e|ar)|escrev(e|a|er)|respond(e|a)|encaminh(a|e|ar))\b)"
@@ -168,6 +188,9 @@ def force_args(name: str, text: str) -> dict:
     if name == "whatsapp":  # so abre a conversa: o texto da mensagem nunca e tirado daqui (nada e enviado)
         target = wa_target(text)
         return {"destino": target} if target else {}
+    if name == "ler_whatsapp":  # "le a conversa da Ana": essa conversa; senao, a lista de conversas
+        target = wa_read_target(text)
+        return {"conversa": target} if target else {}
     return {}
 
 
@@ -178,10 +201,10 @@ WA_SKIP = {"whatsapp", "whats", "zap", "brave", "chrome", "edge", "donnie", "pc"
 WA_KIN = r"(?:mae|mãe|pai|irma|irmã|irmao|irmão|esposa|marido|namorada|namorado|vo|vó|avo|avó|avô|tia|tio)"
 
 
-def wa_target(text: str) -> str:
+def wa_target(text: str, trigger: re.Pattern | None = WA_SEND_RE) -> str:
     """O contato ou grupo que o usuario disse num pedido de WhatsApp ('' se nao da para saber com seguranca).
     Nomes vem com letra maiuscula na transcricao ("pro Marquinho"); parentes e grupos podem vir em minuscula."""
-    if not WA_SEND_RE.search(normalize(text)):
+    if trigger is not None and not trigger.search(normalize(text)):
         return ""
     prep = r"\b(?:pr[oa]|para(?: [oa])?|com(?: [oa])?|a[oa]|d[oa])\s+"
     for m in re.finditer(prep + r"((?:[A-ZÀ-Ú][\w'-]+)(?:\s+(?:d[aoe]s?\s+)?[A-ZÀ-Ú][\w'-]+)*)", text):
@@ -194,6 +217,31 @@ def wa_target(text: str) -> str:
     return m.group(1) if m else ""
 
 
+# ler UMA conversa: "le a conversa da Ana", "o que o Marquinho me mandou?", "o que falaram no grupo da familia?"
+# (precisa de palavra do WhatsApp ou de "me mandou/me disse": "o que o Lula falou" e noticia, nao conversa)
+WA_READ_RE = re.compile(r"\b(le|ler|leia|ve|ver|veja|mostra\w*|olha\w*|checa\w*|confer\w*|resum\w*|o que|oque|que que)\b"
+                        r".*\b(conversa|mensage\w*|falou|falaram|mandou|mandaram|disse|disseram|escreveu|escreveram|"
+                        r"respondeu|responderam)\b")
+WA_READ_CTX_RE = re.compile(r"\b(whats\w*|zap|conversa|mensage\w*|grupo|me (mandou|mandaram|falou|falaram|disse|"
+                            r"disseram|escreveu|escreveram|respondeu|responderam))\b")
+WA_SEND_NOW_RE = re.compile(r"\b(manda|mande|envia|envie|escreve|escreva|avisa|avise|responde|responda)\b")
+_WA_SAID = r"\s+(?:me\s+|te\s+)?(?:mandou|mandaram|falou|disse|escreveu|respondeu)\b"
+
+
+def wa_read_target(text: str) -> str:
+    """O contato ou grupo cuja conversa o usuario quer LER ('' se nao for leitura de uma conversa)."""
+    n = normalize(text)
+    if not WA_READ_RE.search(n) or not WA_READ_CTX_RE.search(n) or WA_SEND_NOW_RE.search(n):
+        return ""
+    m = re.search(r"\b(?:que|se)\s+(?:o|a)\s+([A-ZÀ-Ú][\w'-]+(?:\s+[A-ZÀ-Ú][\w'-]+)*)" + _WA_SAID, text)
+    if m and normalize(m.group(1)).split()[0] not in WA_SKIP:
+        return m.group(1)
+    m = re.search(r"\b(?:que|se)\s+(?:o|a)\s+(?:minha |meu )?(" + WA_KIN + ")" + _WA_SAID, text, re.I)
+    if m:
+        return m.group(1)
+    return wa_target(text, trigger=None)
+
+
 def forceable(name: str | None, text: str) -> bool:
     """O proprio Donnie pode chamar essa ferramenta com argumentos tirados da fala? (leitura, rotina, ou so
     abrir a conversa do WhatsApp com o contato que o usuario disse, sem mensagem)"""
@@ -202,7 +250,8 @@ def forceable(name: str | None, text: str) -> bool:
 
 # argumentos que precisam ter aparecido na conversa (o modelo pequeno as vezes inventa uma cidade, um contato
 # ou o texto de uma mensagem: "mensagem" exige que a maior parte das palavras tenha sido dita)
-GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino", "mensagem"), "delegar": ("projeto",), "fechar_app": ("nome",),
+GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino", "mensagem"), "ler_whatsapp": ("conversa",),
+            "delegar": ("projeto",), "fechar_app": ("nome",),
             "criar_lembrete": ("em_minutos", "horario"), "criar_rotina": ("horario",)}
 # horario/minutos so valem se o usuario falou algum tempo (o modelo inventava "daqui a 10 minutos")
 TIME_SAID_RE = re.compile(r"\d|\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|"
@@ -1416,6 +1465,52 @@ class Assistant:
         log.warning("repeticao + horario na fala: %s virou criar_rotina %s", ",".join(got), args)
         return [{"function": {"name": "criar_rotina", "arguments": {k: v for k, v in args.items() if v}}}]
 
+    @staticmethod
+    def _as_chat_read(text: str, calls: list[dict], tools: list[dict]) -> list[dict]:
+        """'le a conversa da Ana' / 'o que o Marquinho me mandou?': o modelo pequeno so abre a conversa
+        (whatsapp sem mensagem) ou le a lista inteira. Vira ler_whatsapp com a conversa que o usuario disse."""
+        names = {(t.get("function") or {}).get("name") for t in tools}
+        target = wa_read_target(text) if "ler_whatsapp" in names else ""
+        if not target:
+            if "whatsapp" in names and wa_target(text):
+                return [Assistant._chat_open(c) for c in calls]
+            return calls
+        out = []
+        for c in calls:
+            fn = c.get("function") or {}
+            a = fn.get("arguments") or {}
+            if isinstance(a, str):
+                try:
+                    a = json.loads(a)
+                except Exception:
+                    a = {}
+            name = fn.get("name", "")
+            if (name == "whatsapp" and not str(a.get("mensagem") or "").strip()) or (
+                    name == "ler_whatsapp" and not str(a.get("conversa") or "").strip()):
+                conv = str(a.get("destino") or "").strip() if name == "whatsapp" else ""
+                conv = conv if conv and normalize(conv) in normalize(text) else target
+                log.warning("pedido de ler a conversa %r: %s %s virou ler_whatsapp", conv, name, a)
+                c = {"function": {"name": "ler_whatsapp", "arguments": {"conversa": conv}}}
+            out.append(c)
+        return out
+
+    @staticmethod
+    def _chat_open(c: dict) -> dict:
+        """'manda mensagem pro X' (sem nada para ler): ler_whatsapp(conversa=X) vira whatsapp(destino=X), que so
+        abre a conversa (o texto continua sendo perguntado ao usuario)."""
+        fn = c.get("function") or {}
+        a = fn.get("arguments") or {}
+        if isinstance(a, str):
+            try:
+                a = json.loads(a)
+            except Exception:
+                a = {}
+        conv = str(a.get("conversa") or "").strip() if fn.get("name") == "ler_whatsapp" else ""
+        if not conv:
+            return c
+        log.warning("pedido de mensagem para %r: ler_whatsapp virou whatsapp (so abre a conversa)", conv)
+        return {"function": {"name": "whatsapp", "arguments": {"destino": conv}}}
+
     def _agent_loop(self, text: str, model: str, messages: list[dict], tools: list[dict], max_tokens: int,
                     says: list[str] | None = None, start: int = 1, turn: str = "", think: bool = False) -> str:
         """Pensa -> usa ferramentas -> le os resultados -> repete (ate 6 rodadas) -> responde.
@@ -1595,6 +1690,7 @@ class Assistant:
                         sp.say(answer)
                 break
             calls = self._as_routine(text, calls, tools, state)
+            calls = self._as_chat_read(text, calls, tools)
             state["used"] = True
             state["tools"].update((c.get("function") or {}).get("name", "") for c in calls)
             if any(re.search(r"(enviar|mensagem|send|message|mcp_)", (c.get("function") or {}).get("name", ""))

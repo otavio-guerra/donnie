@@ -116,13 +116,27 @@ REPLIES = {
     "anotar": lambda a: "Anotado.",
     "pesquisar": lambda a: f"Pesquisei {a.get('consulta')} no navegador.",
     "buscar_web": lambda a: buscar_web(norm(a.get("pergunta"))),
-    "ler_whatsapp": lambda a: ("WHATSAPP (conversas mais recentes). 3 mensagens nao lidas no total:\n"
-                               "- Mae 15:40: me liga quando puder, e urgente\n- Grupo Futebol (silenciada) 14:20: bom dia"),
+    "ler_whatsapp": lambda a: ler_conversa(a["conversa"]) if a.get("conversa") else (
+        "WHATSAPP (conversas mais recentes). 3 mensagens nao lidas no total:\n"
+        "- Mae 15:40: me liga quando puder, e urgente\n- Grupo Futebol (silenciada) 14:20: bom dia"),
     "ler_email": lambda a: ler_email(),
     "ler_tela": lambda a: ("TEXTO DA JANELA 'Gmail - Brave': Reuniao amanha as 10h com o cliente Vynco"
                            if "gmail" not in norm(a.get("janela")) else ler_email()),  # acoes manda Gmail p/ ler_email
     "agenda": lambda a: agenda(norm(a.get("quando"))),
 }
+
+
+def ler_conversa(nome):  # mesmo formato do navegador.ler_conversa
+    if "marquinho" in norm(nome):
+        msgs = ("- 18:02 Marquinho: e ai, vai ter o churrasco no sabado?\n- 18:05 Voce: acho que sim\n"
+                "- 18:20 Marquinho: confirma ate amanha que eu compro a carne")
+    elif "mae" in norm(nome):
+        msgs = "- 15:38 Mae: filho, passa na farmacia\n- 15:40 Mae: me liga quando puder, e urgente"
+    else:
+        return f"Não achei uma conversa ou grupo chamado {nome} no WhatsApp."
+    return (f"WHATSAPP, conversa {nome} (ultimas mensagens, da mais antiga para a mais nova; nada foi enviado). "
+            "Responda ao usuario resumindo o que disseram, principalmente o que pede resposta dele, sem ler tudo "
+            "palavra por palavra e sem inventar:\n" + msgs)
 
 
 def ler_email():  # mesmo formato do tela.ler_email
@@ -239,6 +253,15 @@ SCENARIOS = [
     {"nome": "ler o whatsapp",
      "falas": ["Consegue checar meu WhatsApp? Só entra na aba dele e vê se tem alguma mensagem importante pra eu responder."],
      "ok": lambda c, r: called(c, "ler_whatsapp") and not called(c, "whatsapp") and "mae" in norm(r[-1])},
+    # ler UMA conversa: abre e le as ultimas mensagens (antes so abria a conversa ou lia a lista inteira)
+    {"nome": "ler a conversa de um contato",
+     "falas": ["Lê a conversa do Marquinho no WhatsApp pra mim"],
+     "ok": lambda c, r: called(c, "ler_whatsapp", conversa="marquinho") and "churrasco" in norm(r[-1])
+                        and not any(n == "whatsapp" and a.get("mensagem") for n, a in c)},
+    {"nome": "o que um parente mandou",
+     "falas": ["O que a minha mãe me mandou?"],
+     "ok": lambda c, r: called(c, "ler_whatsapp", conversa="mae") and "farmacia" in norm(r[-1])
+                        and not called(c, "ler_email")},
     # e-mail: le a caixa de entrada aberta no navegador (nao abre nada) e diz o que importa
     {"nome": "ler e-mails novos",
      "falas": ["Tenho algum e-mail importante pra eu responder?"],

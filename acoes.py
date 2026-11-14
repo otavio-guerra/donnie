@@ -101,8 +101,13 @@ TOOLS = [
         "name": "ler_whatsapp", "description": ("Le as conversas mais recentes do WhatsApp Web aberto no navegador do"
                                                 " usuario (nome, hora, previa e total de nao lidas), sem abrir nenhuma."
                                                 " Use para 've meu WhatsApp', 'tem mensagem importante?', 'quem me"
-                                                " mandou mensagem?'."),
-        "parameters": {"type": "object", "properties": {}}}},
+                                                " mandou mensagem?'. Com conversa=<nome>, abre essa conversa ou"
+                                                " grupo e le as ultimas mensagens dela ('le a conversa da Ana', 'o que"
+                                                " meu irmao me mandou?', 'o que falaram no grupo da familia?'). Para"
+                                                " mandar mensagem, use whatsapp."),
+        "parameters": {"type": "object", "properties": {
+            "conversa": {"type": "string", "description": ("so o nome do contato ou grupo que o usuario disse, para ler"
+                                                           " as mensagens dela (vazio = lista de conversas)")}}}}},
     {"type": "function", "function": {
         "name": "ler_email", "description": ("Le os e-mails mais recentes da caixa de entrada do Gmail/Outlook aberto"
                                              " no navegador do usuario (remetente, assunto, previa e total de nao"
@@ -1288,13 +1293,45 @@ class Actions:
         self.a.events.add("acao", f"Consultei na internet: {pergunta[:90]}", out[:400])
         return out
 
-    def _do_ler_whatsapp(self) -> str:
+    def _do_ler_whatsapp(self, conversa: str = "") -> str:
         import tela
 
+        # "conversa da Ana" -> "Ana", "grupo da familia" -> "familia" (um nome como "Grupo Futebol" fica inteiro)
+        conversa = re.sub(r"(?i)^(a )?conversa (d[aoe]s?|com( [oa])?) |^(o )?grupo d[aoe]s? ", "", (conversa or "").strip())
+        if conversa:
+            return self._read_chat(conversa)
         out = tela.ler_whatsapp()
         if out.startswith("NAO ACHEI") and self.settings.get("jarvis_browser", True):
             return out + " (O navegador proprio do Donnie tambem pode ser usado, mas precisa do QR code uma vez.)"
         return out
+
+    def _read_chat(self, conversa: str) -> str:
+        """Ultimas mensagens de uma conversa: abre no navegador do Donnie (nada e enviado). Se ele nao estiver
+        conectado, usa ao menos a previa dessa conversa no WhatsApp aberto no navegador do usuario."""
+        import navegador
+        import tela
+
+        out = ""
+        if self.settings.get("jarvis_browser", True):
+            try:
+                out = navegador.ler_conversa(self.jarvis_browser(), conversa)
+            except Exception as e:
+                out = f"ERRO: não consegui usar o navegador do Donnie ({e})."
+            if out.startswith("WHATSAPP"):
+                self.a.events.add("acao", f"Li a conversa {conversa} no WhatsApp", meta={"destino": conversa})
+                return out
+            if out.startswith("PRECISA"):
+                toast("Donnie: conecte o WhatsApp", "Leia o QR code no navegador do Donnie (só uma vez).")
+        try:  # previa na lista de conversas do navegador do usuario (so le, nao abre nada)
+            lista = tela.ler_whatsapp(maximo=40)
+        except Exception:
+            lista = ""
+        want = _norm(conversa)
+        hits = [ln for ln in lista.splitlines() if ln.startswith("- ") and want and want in _norm(ln.split(":", 1)[0])]
+        if hits:
+            return ((out + " " if out else "") + "So consegui a previa (ultima mensagem) dessa conversa no WhatsApp"
+                    " aberto no navegador do usuario; diga isso a ele e resuma a previa:\n" + "\n".join(hits[:3]))
+        return out or f"Não achei a conversa {conversa} no WhatsApp."
 
     def _do_ler_email(self) -> str:
         import tela

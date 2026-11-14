@@ -153,8 +153,8 @@ def _best(name: str, titles: list[str], strict: bool = False) -> str | None:
     return next((t for t, n in norm.items() if close and n == close[0]), None)
 
 
-def whatsapp(b: Browser, destino: str = "", mensagem: str = "") -> str:
-    """Abre o WhatsApp Web (reaproveitando a aba), entra na conversa e, se pedido, manda a mensagem."""
+def _wa_ready(b: Browser) -> tuple[dict, bool, str]:
+    """Abre o WhatsApp Web (reaproveitando a aba) e espera carregar. Devolve (aba, reaproveitou, erro ou '')."""
     tab, reused = b.open(WA, "web.whatsapp.com")
     state = ""
     for _ in range(60):  # espera carregar (ate ~30 s na primeira vez)
@@ -164,43 +164,23 @@ def whatsapp(b: Browser, destino: str = "", mensagem: str = "") -> str:
             break
         time.sleep(0.5)
     if state == "qr":
-        return ("PRECISA ENTRAR: abri o WhatsApp no navegador do Donnie, mas ele ainda não está conectado. "
-                "Leia o QR code com o celular uma vez (WhatsApp > Aparelhos conectados) e peça de novo.")
+        return tab, reused, ("PRECISA ENTRAR: abri o WhatsApp no navegador do Donnie, mas ele ainda não está conectado. "
+                             "Leia o QR code com o celular uma vez (WhatsApp > Aparelhos conectados) e peça de novo.")
     if state != "ok":
-        return "ERRO: o WhatsApp Web não terminou de carregar."
+        return tab, reused, "ERRO: o WhatsApp Web não terminou de carregar."
+    return tab, reused, ""
+
+
+def whatsapp(b: Browser, destino: str = "", mensagem: str = "") -> str:
+    """Abre o WhatsApp Web (reaproveitando a aba), entra na conversa e, se pedido, manda a mensagem."""
+    tab, reused, err = _wa_ready(b)
+    if err:
+        return err
     if not destino:
         return "WhatsApp aberto (usei a aba que já estava aberta)." if reused else "WhatsApp aberto."
-
-    # 1) na lista de conversas visivel; 2) senao, pela busca
-    title = _best(destino, b.js(tab, _TITLES) or [], strict=True)
-    if not title:
-        box = b.rect(tab, "document.querySelector('#side [contenteditable=\"true\"], #side input[type=\"text\"]')")
-        if not box:
-            return "ERRO: não achei a busca do WhatsApp (a página pode ter mudado)."
-        b.click_at(tab, box["x"], box["y"])
-        b.js(tab, "document.execCommand('selectAll'); document.execCommand('delete')")
-        b.type_text(tab, destino)
-        for i in range(8):  # resultados da busca: exato primeiro; parecido so no fim
-            time.sleep(0.5)
-            title = _best(destino, b.js(tab, _TITLES) or [], strict=i < 5)
-            if title:
-                break
-    if not title:
-        return f"Não achei uma conversa ou grupo chamado {destino} no WhatsApp."
-    pos = b.rect(tab, f"[...document.querySelectorAll('#pane-side span[title]')]"
-                      f".find(s => s.getAttribute('title') === {json.dumps(title)})")
-    if not pos:
-        return f"ERRO: achei {title}, mas não consegui clicar."
-    b.click_at(tab, pos["x"], pos["y"])
-    opened = False
-    for _ in range(10):
-        time.sleep(0.4)
-        head = b.js(tab, "(document.querySelector('#main header') || {}).innerText || ''") or ""
-        if _norm(title.split("(")[0]) in _norm(head):
-            opened = True
-            break
-    if not opened:
-        return f"ERRO: cliquei em {title}, mas a conversa não abriu."
+    title, err = _open_chat(b, tab, destino)
+    if err:
+        return err
     if not mensagem:
         return f"Abri a conversa {title} no WhatsApp."
 
@@ -218,3 +198,87 @@ def whatsapp(b: Browser, destino: str = "", mensagem: str = "") -> str:
         if _norm(mensagem)[:40] in _norm(last):
             return f"ENVIADA: mandei “{mensagem}” para {title} no WhatsApp."
     return f"ERRO: escrevi a mensagem para {title}, mas não consegui confirmar o envio. Confira na tela."
+
+
+# ultimas mensagens da conversa aberta: cada balao tem data-pre-plain-text="[14:32, 13/11/2026] Ana: "
+_MSGS_JS = """(() => [...document.querySelectorAll('#main .message-in, #main .message-out')].slice(-%d).map(r => {
+    const c = r.querySelector('[data-pre-plain-text]');
+    const sel = c && c.querySelector('.selectable-text');
+    const media = r.querySelector('audio, [data-icon*="audio"], [data-icon*="ptt"]') ? 'audio'
+        : r.querySelector('img[src^="blob:"], video') ? 'foto' : r.querySelector('[data-icon*="document"]') ? 'documento' : '';
+    return {out: r.classList.contains('message-out'), pre: c ? c.getAttribute('data-pre-plain-text') : '',
+            text: ((sel || c || {}).innerText || '').trim(), raw: (r.innerText || '').trim().slice(0, 400), media};
+}))()"""
+_PRE_RE = re.compile(r"^\[(\d{1,2}:\d{2})[^\]]*?(\d{1,2}/\d{1,2}(?:/\d{2,4})?)?\]\s*(.*?):\s*$")
+
+
+def _fmt_msgs(rows: list[dict], chat: str) -> list[str]:
+    """Baloes do WhatsApp -> '- 14:32 Ana: texto' (o que voce mandou sai como 'Voce')."""
+    out = []
+    for r in rows:
+        m = _PRE_RE.match(r.get("pre") or "")
+        hour = m.group(1) if m else ""
+        who = "Voce" if r.get("out") else (m.group(3).strip() if m and m.group(3).strip() else chat)
+        text = re.sub(r"\s+", " ", r.get("text") or "").strip()
+        if not text:  # midia sem legenda: o texto do balao e so a hora
+            raw = re.sub(r"\s+", " ", re.sub(r"\b\d{1,2}:\d{2}\b", "", r.get("raw") or "")).strip()
+            kind = {"audio": "(mensagem de audio)", "foto": "(foto ou video)", "documento": "(documento)"}
+            text = kind.get(r.get("media") or "") or (raw[:200] if len(raw) > 2 else "(figurinha ou midia)")
+        out.append(f"- {hour + ' ' if hour else ''}{who}: {text[:300]}")
+    return out
+
+
+def ler_conversa(b: Browser, destino: str, maximo: int = 12) -> str:
+    """Abre a conversa (ou grupo) no WhatsApp do Donnie e devolve as ultimas mensagens. Nao escreve nada."""
+    tab, _reused, err = _wa_ready(b)
+    if err:
+        return err
+    title, err = _open_chat(b, tab, destino)
+    if err:
+        return err
+    rows: list = []
+    for _ in range(10):  # os baloes aparecem logo depois do cabecalho
+        rows = b.js(tab, _MSGS_JS % max(1, min(maximo, 30))) or []
+        if rows:
+            break
+        time.sleep(0.4)
+    if not rows:
+        return f"Abri a conversa {title} no WhatsApp, mas não há mensagens carregadas nela (pode ser uma conversa nova)."
+    return (f"WHATSAPP, conversa {title} (ultimas {len(rows)} mensagens, da mais antiga para a mais nova; nada foi"
+            " enviado). Responda ao usuario resumindo o que disseram, principalmente o que pede resposta dele, sem"
+            " ler tudo palavra por palavra e sem inventar:\n" + "\n".join(_fmt_msgs(rows, title)))
+
+
+def _open_chat(b: Browser, tab: dict, destino: str) -> tuple[str, str]:
+    """Entra na conversa pelo nome. Devolve (titulo da conversa, erro ou '')."""
+    # 1) na lista de conversas visivel; 2) senao, pela busca
+    title = _best(destino, b.js(tab, _TITLES) or [], strict=True)
+    if not title:
+        box = b.rect(tab, "document.querySelector('#side [contenteditable=\"true\"], #side input[type=\"text\"]')")
+        if not box:
+            return "", "ERRO: não achei a busca do WhatsApp (a página pode ter mudado)."
+        b.click_at(tab, box["x"], box["y"])
+        b.js(tab, "document.execCommand('selectAll'); document.execCommand('delete')")
+        b.type_text(tab, destino)
+        for i in range(8):  # resultados da busca: exato primeiro; parecido so no fim
+            time.sleep(0.5)
+            title = _best(destino, b.js(tab, _TITLES) or [], strict=i < 5)
+            if title:
+                break
+    if not title:
+        return "", f"Não achei uma conversa ou grupo chamado {destino} no WhatsApp."
+    pos = b.rect(tab, f"[...document.querySelectorAll('#pane-side span[title]')]"
+                      f".find(s => s.getAttribute('title') === {json.dumps(title)})")
+    if not pos:
+        return "", f"ERRO: achei {title}, mas não consegui clicar."
+    b.click_at(tab, pos["x"], pos["y"])
+    opened = False
+    for _ in range(10):
+        time.sleep(0.4)
+        head = b.js(tab, "(document.querySelector('#main header') || {}).innerText || ''") or ""
+        if _norm(title.split("(")[0]) in _norm(head):
+            opened = True
+            break
+    if not opened:
+        return "", f"ERRO: cliquei em {title}, mas a conversa não abriu."
+    return title, ""
