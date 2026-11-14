@@ -37,6 +37,7 @@ import sounddevice as sd
 
 import futebol
 import listas
+import notificacoes
 import rotinas
 
 HERE = Path(__file__).resolve().parent
@@ -114,6 +115,15 @@ class _ListRx:
 
 
 LIST_RX = _ListRx()
+# notificacoes do Windows: "o que chegou de notificacao?", "tem notificacao do zap?" (o substantivo; "me notifica
+# quando..." e lembrete)
+NOTIF_RX = re.compile(r"\bnotificac(ao|oes)\b")
+
+
+def notif_window(text: str) -> str:
+    """O ler_tela da central de notificacoes: 'notificacoes' ou 'notificacoes do <app que o usuario disse>'."""
+    app = notificacoes.app_dito(text)
+    return f"notificações do {app}" if app else "notificações"
 
 
 class _WaReadRx:
@@ -141,6 +151,9 @@ MAIL_READ = (r"(ve|ver|veja|checa\w*|cheque|confer\w*|olha\w*|ler|le|leia|tem|te
 TOOL_HINTS = [
     ("criar_rotina", ROUTINE_RX),  # antes de todas: "todo dia as 8h me fala o dolar" nao e buscar o dolar agora
     ("ler_copiado", re.compile(r"\b(copiei|copiado|copiou|ctrl c|area de transferencia)\b")),
+    # antes do WhatsApp: "tem notificacao do zap?" e a central de notificacoes do Windows (ler_tela("notificacoes"),
+    # sem ferramenta nova: cada ferramenta a mais no prompt muda o comportamento do modelo de 4B no resto)
+    ("ler_tela", NOTIF_RX),
     ("tempo", re.compile(r"\b(chov\w*|chuva|clima|temperatura|previsao do tempo|frio|calor|"
                          r"tempo (em|no|na|hoje|agora|amanha|ai|la|de))\b")),
     ("delegar", re.compile(r"\b(claude|codex)\b")),
@@ -203,6 +216,8 @@ def force_args(name: str, text: str) -> dict:
         return rotinas.do_texto(text) or {"pedido": text}
     if name == "lista":  # "poe arroz e feijao na lista": acao, itens e nome tirados da frase
         return {k: v for k, v in (listas.do_texto(text) or {"acao": "ver"}).items() if v}
+    if name == "ler_tela" and NOTIF_RX.search(normalize(text)):  # "tem notificacao do zap?": so desse app
+        return {"janela": notif_window(text)}
     if name == "whatsapp":  # so abre a conversa: o texto da mensagem nunca e tirado daqui (nada e enviado)
         target = wa_target(text)
         return {"destino": target} if target else {}
@@ -1574,6 +1589,24 @@ class Assistant:
         return out
 
     @staticmethod
+    def _as_notif(text: str, calls: list[dict], tools: list[dict]) -> list[dict]:
+        """'o que chegou de notificacao?' / 'tem notificacao do zap?': o modelo pequeno le a tela, o WhatsApp ou o
+        e-mail (ou a tela com outro nome). Vira ler_tela('notificacoes [do app que o usuario disse]'), que o
+        acoes manda para a central de notificacoes do Windows."""
+        names = {(t.get("function") or {}).get("name") for t in tools}
+        if "ler_tela" not in names or not NOTIF_RX.search(normalize(text)):
+            return calls
+        out, want = [], notif_window(text)
+        for c in calls:
+            name = (c.get("function") or {}).get("name", "")
+            a = _call_args(c)
+            if name in ("ler_whatsapp", "ler_email") or (name == "ler_tela" and a.get("janela") != want):
+                log.warning("pedido de notificacao: %s %s virou ler_tela %r", name, a, want)
+                c = {"function": {"name": "ler_tela", "arguments": {"janela": want}}}
+            out.append(c)
+        return out
+
+    @staticmethod
     def _as_chat_read(text: str, calls: list[dict], tools: list[dict]) -> list[dict]:
         """'le a conversa da Ana' / 'o que o Marquinho me mandou?': o modelo pequeno so abre a conversa
         (whatsapp sem mensagem) ou le a lista inteira. Vira ler_whatsapp com a conversa que o usuario disse."""
@@ -1859,6 +1892,7 @@ class Assistant:
                 break
             calls = self._as_routine(text, calls, tools, state)
             calls = self._as_list(text, calls, tools)
+            calls = self._as_notif(text, calls, tools)
             calls = self._as_chat_read(text, calls, tools)
             calls = self._as_reply(reply, calls)
             state["used"] = True

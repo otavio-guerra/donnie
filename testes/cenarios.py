@@ -121,6 +121,49 @@ def lista_com(*itens):
     return seed
 
 
+NOTIF_DB = TMP / "wpndatabase.db"  # banco falso com o mesmo formato do Windows (notificacoes.py le de verdade)
+
+
+def notif_db():
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+
+    import notificacoes
+
+    def ft(min_atras):
+        dt = datetime.now(timezone.utc) - timedelta(minutes=min_atras)
+        return int((dt - notificacoes.EPOCH).total_seconds() * 10_000_000)
+
+    def toast(*texts):
+        return ("<toast><visual><binding template='ToastGeneric'>" + "".join(f"<text>{t}</text>" for t in texts)
+                + "</binding></visual></toast>").encode()
+
+    NOTIF_DB.unlink(missing_ok=True)
+    c = sqlite3.connect(NOTIF_DB)
+    c.execute("create table NotificationHandler (RecordId integer primary key, PrimaryId text)")
+    c.execute("create table Notification ([Order] integer primary key, Id integer, HandlerId integer, Type text,"
+              " Payload blob, ExpiryTime int64, ArrivalTime int64)")
+    apps = {1: "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", 2: "Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows",
+            3: "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe"}
+    c.executemany("insert into NotificationHandler values (?, ?)", apps.items())
+    rows = [(1, toast("Ana Paula", "Chego as 8 amanha, me espera no portao"), 5),
+            (2, toast("Banco Inter", "Sua fatura de novembro fechou: R$ 842,10"), 40),
+            (3, toast("Lembrete do Donnie", "tomar agua"), 2),
+            (1, toast("Grupo Futebol", "Jogo confirmado sabado 16h"), 90)]
+    c.executemany("insert into Notification (Id, HandlerId, Type, Payload, ExpiryTime, ArrivalTime) values"
+                  " (?, ?, 'toast', ?, 0, ?)", [(i, h, p, ft(m)) for i, (h, p, m) in enumerate(rows, 1)])
+    c.commit()
+    c.close()
+
+
+def notificacoes_sim(janela):  # como o acoes._do_ler_tela("notificacoes [do app]"), lendo o banco falso
+    import notificacoes
+
+    if not NOTIF_DB.exists():
+        notif_db()
+    return notificacoes.ler(notificacoes.app_dito(janela), path=NOTIF_DB)
+
+
 REPLIES = {
     "lista": lista,
     "tempo": tempo,
@@ -142,7 +185,8 @@ REPLIES = {
         "WHATSAPP (conversas mais recentes). 3 mensagens nao lidas no total:\n"
         "- Mae 15:40: me liga quando puder, e urgente\n- Grupo Futebol (silenciada) 14:20: bom dia"),
     "ler_email": lambda a: ler_email(),
-    "ler_tela": lambda a: ("TEXTO DA JANELA 'Gmail - Brave': Reuniao amanha as 10h com o cliente Vynco"
+    "ler_tela": lambda a: (notificacoes_sim(a.get("janela") or "") if "notifica" in norm(a.get("janela"))
+                           else "TEXTO DA JANELA 'Gmail - Brave': Reuniao amanha as 10h com o cliente Vynco"
                            if "gmail" not in norm(a.get("janela")) else ler_email()),  # acoes manda Gmail p/ ler_email
     "agenda": lambda a: agenda(norm(a.get("quando"))),
 }
@@ -332,6 +376,15 @@ SCENARIOS = [
      "falas": ["Toda segunda às 9h me lembra de pagar o aluguel"],
      "ok": lambda c, r: called(c, "criar_rotina", horario="09", dias="segunda", pedido="aluguel")
                         and not called(c, "criar_lembrete")},
+    # notificacoes do Windows (capacidade nova 14/11): le um banco falso no formato do Windows (notificacoes.py)
+    {"nome": "notificacoes: o que chegou", "antes": notif_db,
+     "falas": ["O que chegou de notificação no PC?"],
+     "ok": lambda c, r: called(c, "ler_tela", janela="notifica") and ("ana" in norm(r[-1]) or "inter" in norm(r[-1]))
+                        and "agua" not in norm(r[-1])},
+    {"nome": "notificacoes: so do WhatsApp", "antes": notif_db,
+     "falas": ["Tem alguma notificação do WhatsApp?"],
+     "ok": lambda c, r: called(c, "ler_tela", janela="notificacoes do whats") and not called(c, "ler_whatsapp")
+                        and "ana" in norm(r[-1]) and "fatura" not in norm(r[-1])},
     # lista de compras/tarefas por voz (capacidade nova 14/11): coloca, le e tira itens de verdade (listas.py)
     {"nome": "lista: colocar itens", "antes": lista_com(),
      "falas": ["Põe arroz e feijão na lista de compras"],

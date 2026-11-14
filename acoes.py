@@ -202,7 +202,7 @@ CATEGORY = {"criar_lembrete": "lembrete", "criar_rotina": "lembrete", "listar_le
             "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_email": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
 CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas, tarefas e listas", "abrir": "Abrir apps, sites, projetos e arquivos",
                   "fechar": "Fechar programas", "midia": "Música, vídeo e volume", "janela": "Mexer nas janelas",
-                  "ler": "Ler (copiado, tempo, agenda, internet, WhatsApp, e-mail e janelas)", "pesquisar": "Pesquisar na internet",
+                  "ler": "Ler (copiado, tempo, agenda, internet, WhatsApp, e-mail, notificações e janelas)", "pesquisar": "Pesquisar na internet",
                   "mensagem": "Mandar mensagens no WhatsApp",
                   "delegar": "Mandar tarefa para agentes", "comando": "Rodar comandos no PowerShell",
                   "energia": "Bloquear, suspender, reiniciar e desligar", "mcp": "Ferramentas MCP (Desigma e outros)"}
@@ -1380,7 +1380,14 @@ class Actions:
 
         if self.MAIL_WINDOW_RE.match(_norm(janela)):
             return self._do_ler_email()
+        if self.NOTIF_WINDOW_RE.search(_norm(janela)):
+            # "notificacoes (do WhatsApp)": a central de notificacoes do Windows, lida do banco dela (so leitura)
+            import notificacoes
+
+            return notificacoes.ler(notificacoes.app_dito(janela))
         return tela.ler_tela(janela.strip())
+
+    NOTIF_WINDOW_RE = re.compile(r"\bnotificac(ao|oes)\b|\bcentral de (notificac|aviso)")
 
     def _do_pesquisar(self, consulta: str) -> str:
         url = "https://www.google.com/search?q=" + urllib.parse.quote(consulta)
