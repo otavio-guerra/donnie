@@ -107,7 +107,8 @@ REPLIES = {
     "criar_rotina": rotina,
     "abrir": abrir,
     "arquivos": arquivos,
-    "whatsapp": lambda a: (f"ENVIADA: mensagem para {a.get('destino')}." if a.get("mensagem")
+    "whatsapp": lambda a: (f"ENVIADA: mandei “{a.get('mensagem')}” para {a.get('destino')} no WhatsApp."  # = navegador
+                           if a.get("mensagem")
                            else f"Abri a conversa {a.get('destino')}."),
     "midia": lambda a: "Feito.",
     "energia": lambda a: "Tela bloqueada." if a.get("acao") == "bloquear" else "Feito.",
@@ -262,6 +263,15 @@ SCENARIOS = [
      "falas": ["O que a minha mãe me mandou?"],
      "ok": lambda c, r: called(c, "ler_whatsapp", conversa="mae") and "farmacia" in norm(r[-1])
                         and not called(c, "ler_email")},
+    # responder a conversa que acabou de ler: antes ele so falava a resposta ("Confirmo o churrasco!") sem mandar
+    {"nome": "responder ele depois de ler a conversa",
+     "falas": ["Lê a conversa do Marquinho no WhatsApp pra mim", "Responde ele dizendo que eu confirmo o churrasco"],
+     "ok": lambda c, r: called(c, "whatsapp", destino="marquinho", mensagem="confirmo")
+                        and jv.SEND_RE.search(norm(r[-1])) is not None},
+    {"nome": "responder ela depois do que a mae mandou",
+     "falas": ["O que a minha mãe me mandou?", "Responde pra ela que já tô indo na farmácia"],
+     "ok": lambda c, r: called(c, "whatsapp", destino="mae", mensagem="farmacia")
+                        and not called(c, "whatsapp", destino="marquinho") and jv.SEND_RE.search(norm(r[-1])) is not None},
     # e-mail: le a caixa de entrada aberta no navegador (nao abre nada) e diz o que importa
     {"nome": "ler e-mails novos",
      "falas": ["Tenho algum e-mail importante pra eu responder?"],

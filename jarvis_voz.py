@@ -242,6 +242,65 @@ def wa_read_target(text: str) -> str:
     return wa_target(text, trigger=None)
 
 
+# responder a conversa que acabou de ser lida ou aberta: "responde ele dizendo que...", "fala pra ela que ..."
+# (verbo no imperativo: "ve se ela respondeu" e leitura; sem ele/ela, so "responde que sim" conta)
+WA_REPLY_RE = re.compile(r"\b(respond[ae]|mand[ae]|fal[ae]|diz|diga|avis[ae]|escrev[ae])\b"
+                         r"(\s+(?:(?:pr[oa]|para|pra|a)\s+)?(?:ele|ela|eles|elas|dele|dela)\b)?")
+WA_REPLY_RE_I = re.compile(WA_REPLY_RE.pattern, re.I)
+WA_PRONOUNS = {"ele","ela", "eles", "elas", "dele", "dela", "pra ele", "pra ela", "para ele", "para ela"}
+_WA_MSG_RES = (re.compile(r"(?i)\b(?:dizendo|falando|avisando|escrevendo|respondendo)\s+(?:que\s+)?(.+)$"),
+               re.compile(r"(?i)\bque\s+(.+)$"), re.compile(r":\s*(.+)$"))
+
+
+def _call_args(c: dict) -> dict:
+    a = (c.get("function") or {}).get("arguments") or {}
+    if isinstance(a, str):
+        try:
+            a = json.loads(a)
+        except Exception:
+            a = {}
+    return a if isinstance(a, dict) else {}
+
+
+def last_chat(messages: list[dict]) -> str:
+    """A ultima conversa do WhatsApp lida ou aberta nesta conversa com o Donnie ('' se nenhuma)."""
+    for m in reversed(messages):
+        for c in reversed(m.get("tool_calls") or []) if m.get("role") == "assistant" else ():
+            name = (c.get("function") or {}).get("name")
+            a = _call_args(c)
+            who = str(a.get("conversa") if name == "ler_whatsapp" else a.get("destino") if name == "whatsapp" else "")
+            if who.strip() and normalize(who) not in WA_PRONOUNS:
+                return who.strip()
+    return ""
+
+
+def wa_reply(text: str, messages: list[dict]) -> dict:
+    """'Responde ele dizendo que eu confirmo' logo depois de ler/abrir uma conversa: {destino, mensagem} com o
+    contato dessa conversa e o texto dito pelo usuario ({} se nao for isso). Pedido com nome vai pelo modelo."""
+    n = normalize(text)
+    m = WA_REPLY_RE.search(n)
+    if not m or not (m.group(2) or m.group(1).startswith("respond")):
+        return {}
+    named = wa_target(text)
+    if named and normalize(named) not in WA_PRONOUNS:
+        return {}
+    who = last_chat(messages)
+    if not who:
+        return {}
+    orig = WA_REPLY_RE_I.search(text)  # o mesmo verbo no texto original (o texto da mensagem sai com acentos)
+    tail = text[orig.end():] if orig else ""
+    if not m.group(2) and not re.match(r"(?i)\s*,?\s*(?:que|dizendo|falando|avisando|escrevendo|respondendo|:)", tail):
+        return {}  # "responde o Pedro que...", "responde a minha mae": outro contato, nao a conversa lida
+    msg = ""
+    for rx in _WA_MSG_RES:
+        found = rx.search(tail)
+        if found:
+            msg = found.group(1)
+            break
+    msg = re.sub(r"(?i)\s+(?:n[oa]|pelo|pela)\s+(?:whats\w*|zap\w*)\b.*$", "", msg).strip().rstrip(".,;")
+    return {"destino": who, "mensagem": (msg[:1].upper() + msg[1:]) if msg else ""}
+
+
 def forceable(name: str | None, text: str) -> bool:
     """O proprio Donnie pode chamar essa ferramenta com argumentos tirados da fala? (leitura, rotina, ou so
     abrir a conversa do WhatsApp com o contato que o usuario disse, sem mensagem)"""
@@ -1511,6 +1570,31 @@ class Assistant:
         log.warning("pedido de mensagem para %r: ler_whatsapp virou whatsapp (so abre a conversa)", conv)
         return {"function": {"name": "whatsapp", "arguments": {"destino": conv}}}
 
+    @staticmethod
+    def _as_reply(reply: dict, calls: list[dict]) -> list[dict]:
+        """'responde ela que ja to indo': whatsapp com destino 'ela' (ou vazio) e sem o texto, ou ler a conversa
+        de novo, vira whatsapp com o contato da conversa lida e o texto que o usuario disse."""
+        if not reply:
+            return calls
+        out = []
+        for c in calls:
+            name = (c.get("function") or {}).get("name", "")
+            a = _call_args(c)
+            dest = str(a.get("destino") or "").strip()
+            same = normalize(dest) == normalize(reply["destino"]) and not str(a.get("mensagem") or "").strip()
+            if name == "whatsapp" and (not dest or normalize(dest) in WA_PRONOUNS or same):
+                new = {"destino": reply["destino"],
+                       "mensagem": str(a.get("mensagem") or "").strip() or reply.get("mensagem", "")}
+            elif name == "ler_whatsapp" and reply.get("mensagem"):
+                new = dict(reply)
+            else:
+                out.append(c)
+                continue
+            new = {k: v for k, v in new.items() if v}
+            log.warning("responder a conversa %r: %s %s virou whatsapp %s", reply["destino"], name, a, new)
+            out.append({"function": {"name": "whatsapp", "arguments": new}})
+        return out
+
     def _agent_loop(self, text: str, model: str, messages: list[dict], tools: list[dict], max_tokens: int,
                     says: list[str] | None = None, start: int = 1, turn: str = "", think: bool = False) -> str:
         """Pensa -> usa ferramentas -> le os resultados -> repete (ate 6 rodadas) -> responde.
@@ -1523,6 +1607,7 @@ class Assistant:
         retried_claim = False
         sp: Speaker | None = getattr(self, "_speaker", None)
         state = {"used": bool(says), "sent": any(str(s).startswith("ENVIADA") for s in says),  # retomada apos o "sim"
+                 "sent_say": next((str(s) for s in says if str(s).startswith("ENVIADA")), ""),
                  "tools": {(c.get("function") or {}).get("name", "") for m in messages[start:]
                            if m.get("role") == "assistant" for c in (m.get("tool_calls") or [])}}
 
@@ -1545,6 +1630,10 @@ class Assistant:
             e nao repete a pergunta anterior quando o usuario ja respondeu."""
             n = normalize(s)
             if SEND_RE.search(n) and not state["sent"]:
+                return False
+            if reply.get("mensagem") and not state["used"]:
+                return False  # "responde ele que...": nada sai antes de a mensagem ir para o whatsapp
+            if echoes_sent(s):
                 return False
             if repeats(s):
                 return False
@@ -1569,6 +1658,19 @@ class Assistant:
 
         verbs = {m.group(0)[:4] for m in ACTION_RE.finditer(normalize(text))}
         multi = len(verbs) >= 2 and re.search(r"\b(e|depois|tambem|e depois)\b", normalize(text)) is not None
+        # "responde ele dizendo que..." logo depois de ler/abrir uma conversa: contato e texto ja sabidos
+        reply = wa_reply(text, messages) if any((t.get("function") or {}).get("name") == "whatsapp"
+                                                for t in tools) else {}
+
+        def echoes_sent(s: str) -> bool:
+            """Depois de mandar, repetiu o texto da mensagem como se falasse com o contato ("Eu confirmo o
+            churrasco, Marquinho!") sem dizer que mandou: o usuario nao entende que foi enviado."""
+            m = re.search(r"“(.+?)”", state.get("sent_say") or "")
+            if not m or SEND_RE.search(normalize(s)):
+                return False
+            toks = [w for w in normalize(m.group(1)).split() if len(w) >= 3] or normalize(m.group(1)).split()
+            said = set(normalize(s).split())
+            return bool(toks) and sum(w in said for w in toks) * 2 >= len(toks)
 
         if sp is not None:  # frase dizendo que fez algo so sai da boca dele se a acao rodou mesmo
             sp.gate = honest
@@ -1586,8 +1688,25 @@ class Assistant:
                 msg = {"role": "assistant", "content": ""}
                 if sp is not None:
                     sp.drop_held()
+            if not calls and reply.get("mensagem") and not state["used"]:
+                # respondeu em voz alta ("Confirmo o churrasco!") em vez de mandar: o Donnie chama o whatsapp
+                # com o contato da conversa e o texto que o usuario disse (enviar continua pedindo o "sim")
+                log.warning("responder a conversa %r sem chamar o whatsapp: chamando por ele (%r)",
+                            reply["destino"], (msg.get("content") or "")[:80])
+                calls = [{"function": {"name": "whatsapp", "arguments": dict(reply)}}]
+                msg = {"role": "assistant", "content": ""}
+                if sp is not None:
+                    sp.drop_held()
             if not calls:
                 answer = self._clean(msg.get("content"))
+                if echoes_sent(answer):
+                    log.warning("repetiu a mensagem enviada como resposta: %r", answer[:120])
+                    answer = re.sub(r"^ENVIADA:\s*", "", state["sent_say"])
+                    answer = answer[:1].upper() + answer[1:]
+                    if sp is not None:
+                        sp.drop_held()
+                        sp.say(answer)
+                    break
                 rep = bool(tools) and any(repeats(s) for s in re.split(r"(?<=[.!?])\s+", answer))
                 if rep and not retried_repeat:
                     # perguntou de novo a mesma coisa, mas o usuario ja respondeu: usa a resposta dele
@@ -1691,6 +1810,7 @@ class Assistant:
                 break
             calls = self._as_routine(text, calls, tools, state)
             calls = self._as_chat_read(text, calls, tools)
+            calls = self._as_reply(reply, calls)
             state["used"] = True
             state["tools"].update((c.get("function") or {}).get("name", "") for c in calls)
             if any(re.search(r"(enviar|mensagem|send|message|mcp_)", (c.get("function") or {}).get("name", ""))
@@ -1761,6 +1881,7 @@ class Assistant:
                 result = str(res["say"])
                 if name == "whatsapp" and result.startswith("ENVIADA"):
                     state["sent"] = True  # so agora "mandei a mensagem" e verdade
+                    state["sent_say"] = result
                 says.append(result)
                 self.brain.log_action(name, args, result)
                 note = (f"\n(Nao usei {', '.join(dropped)}: o usuario nao disse isso. Se faltar essa informacao, "
