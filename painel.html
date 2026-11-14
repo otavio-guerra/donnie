@@ -266,6 +266,8 @@ details[open] .chev { transform: rotate(90deg); }
 .tag { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: rgba(255,255,255,.12); color: var(--soft); white-space: nowrap; }
 .tag.on { background: var(--green); color: #0C1220; }
 .mode { cursor: pointer; }
+/* as listas cortam o que passa da borda (overflow hidden): o anel de foco fica por dentro */
+.ev:focus-visible, .mode:focus-visible { outline-offset: -3px; border-radius: 18px; }
 .mode .opts { grid-column: 1 / -1; display: none; margin: 4px -2px 0; }
 .mode.open .opts { display: block; }
 .mode .opts .item { padding: 8px 2px; min-height: 38px; }
@@ -410,7 +412,7 @@ body.onboarding .shell, body.onboarding nav { opacity: 0; visibility: hidden; po
       <div class="pages">
         <!-- =========================== Agora =========================== -->
         <section class="page flex on" id="p-agora">
-          <div class="modebar" id="modebar">
+          <div class="modebar" id="modebar" role="button" tabindex="0" data-kb="modebar">
             <span class="recdot" id="mbDot"></span>
             <div class="mt"><span id="mbTitle">Modo Foco</span><small id="mbSub">Toque para ver</small></div>
             <button class="mini" id="mbBtn">Voltar ao Normal</button>
@@ -765,7 +767,14 @@ function refreshPage() {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
 window.openSettings = () => go("p-ajustes");  // compatibilidade com o modo de teste
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePanel(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if ($("sheet").classList.contains("show")) closeSheet(); else closePanel(); return; }
+  // linhas clicaveis (Feed, Modos, barra do modo) funcionam com Enter/espaco, como um botao
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-kb]")) { e.preventDefault(); e.target.click(); }
+});
+// refazer a lista nao pode tirar o foco do teclado da linha onde ele estava
+const kbFocused = box => { const a = document.activeElement; return a && box.contains(a) && a.matches("[data-kb]") ? a.dataset.kb : ""; };
+const kbRefocus = (box, k) => { if (!k) return; const el = [...box.querySelectorAll("[data-kb]")].find(x => x.dataset.kb === k); if (el) el.focus({ preventScroll: true }); };
 document.addEventListener("contextmenu", e => { if (!e.target.closest(".bubble,.t,.sub")) e.preventDefault(); });
 
 /* ---------- controles */
@@ -888,7 +897,8 @@ async function tick() {
 /* ---------- feed */
 let feedMode = "atividade", feedKind = "", feedKey = "";
 const feedOpen = new Set();  // ids dos itens que voce abriu: continuam abertos quando o feed e refeito
-function toggleOpen(row, id) { const open = row.classList.toggle("open"); open ? feedOpen.add(id) : feedOpen.delete(id); return open; }
+function toggleOpen(row, id) { const open = row.classList.toggle("open"); open ? feedOpen.add(id) : feedOpen.delete(id);
+  row.setAttribute("aria-expanded", open); return open; }
 document.querySelectorAll("#feedSeg button").forEach(b => b.onclick = () => { feedMode = b.dataset.v; segTo("feedSeg", feedMode);
   $("chips").style.display = feedMode === "atividade" ? "" : "none"; loadFeed(); });
 document.querySelectorAll("#chips .chip").forEach(c => c.onclick = () => { feedKind = c.dataset.k;
@@ -915,6 +925,7 @@ function evRow(ev, pendingView) {
   const [col, ico] = KIND[ev.kind] || KIND.sistema;
   const row = document.createElement("div");
   row.className = "ev" + (feedOpen.has(ev.id) ? " open" : ""); row.style.setProperty("--k", col);
+  row.tabIndex = 0; row.dataset.kb = "e" + ev.id; row.setAttribute("role", "button"); row.setAttribute("aria-expanded", feedOpen.has(ev.id));
   let sub = ev.detail || "";
   if (ev.kind === "briefing" && ev.meta) {  // resumo: texto falado + secoes ao abrir
     row.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ico}</svg></span>
@@ -957,6 +968,7 @@ async function loadFeed() {
     box.innerHTML = `<div class="empty-list" style="padding-top: 40px">${feedMode === "pendencias" ? "Nada esperando por você." : "Ainda não há atividade. Fale com o Donnie e tudo aparece aqui."}</div>`;
     return;
   }
+  const kb = kbFocused(box);
   box.innerHTML = "";
   let day = null, list = null;
   items.forEach(ev => {
@@ -965,6 +977,7 @@ async function loadFeed() {
       list = document.createElement("div"); list.className = "list"; box.appendChild(list); }
     list.appendChild(evRow(ev, feedMode === "pendencias"));
   });
+  kbRefocus(box, kb);
 }
 async function clearFeed() { if (confirm("Apagar todo o histórico do feed? Não dá para desfazer.")) { await api("clear_feed"); feedKey = ""; loadFeed(); } }
 setInterval(() => { if (page === "p-feed" && document.body.classList.contains("opening")) loadFeed(); }, 3000);
@@ -998,12 +1011,13 @@ let modesCache = [], openMode = "", curMode = "normal", curModeRendered = "";
 async function renderModes() {
   modesCache = await api("modes") || [];
   curModeRendered = (modesCache.find(m => m.active) || {}).id || "normal";
-  const box = $("modeList");
+  const box = $("modeList"), kb = kbFocused(box);
   box.innerHTML = "";
   modesCache.forEach(m => {
     const [col, ico] = MODE_LOOK[m.id] || MODE_LOOK.normal;
     const row = document.createElement("div");
     row.className = "mode" + (openMode === m.id ? " open" : ""); row.style.setProperty("--k", col);
+    row.tabIndex = 0; row.dataset.kb = m.id; row.setAttribute("role", "button"); row.setAttribute("aria-expanded", openMode === m.id);
     const opts = (MODE_OPTS[m.id] || []).map(([k, lbl]) => `<div class="item"><span class="k" style="font-size:12.5px">${lbl}</span>
       <label class="sw"><input type="checkbox" data-k="${k}" ${m.opts[k] !== false && m.opts[k] !== undefined ? "checked" : ""}><span></span></label></div>`).join("");
     row.innerHTML = `<span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ico}</svg></span>
@@ -1023,6 +1037,7 @@ async function renderModes() {
     if (b) b.onclick = e => { e.stopPropagation(); b.dataset.act === "off" ? switchMode("normal") : askMode(m); };
     box.appendChild(row);
   });
+  kbRefocus(box, kb);
 }
 function askMode(m) {
   if (m.id !== "reuniao" && m.id !== "aula") return switchMode(m.id);

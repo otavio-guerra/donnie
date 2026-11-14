@@ -153,19 +153,14 @@ select option { background: #151a30; }
 /* ---------------------------------------------------------------- listas */
 .feed { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; max-width: 900px; }
 .fi { display: flex; gap: 14px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); transition: background .2s, border-color .2s; }
-.fi.long { cursor: pointer; }
-.fi.long:hover { background: var(--panel2); }
 .fi.pend { border-color: color-mix(in srgb, var(--amber) 35%, transparent); background: color-mix(in srgb, var(--amber) 6%, var(--panel)); }
 .fday { font-size: 11.5px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; padding: 12px 4px 2px; }
 .fday:first-child { padding-top: 0; }
-.fi .more { color: var(--accent); font-size: 12px; font-weight: 600; margin-top: 4px; }
 .fi .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--panel2); }
 .fi .ic svg { width: 16px; height: 16px; }
 .fi .b { flex: 1; min-width: 0; }
 .fi .t { font-weight: 500; }
-.fi .d { color: var(--soft); font-size: 12.5px; margin-top: 2px; white-space: pre-wrap; word-wrap: break-word; -webkit-user-select: text; user-select: text;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.fi.open .d { -webkit-line-clamp: unset; display: block; }
+.fi .tx { color: var(--soft); font-size: 12.5px; line-height: 1.45; margin-top: 2px; white-space: pre-wrap; word-wrap: break-word; -webkit-user-select: text; user-select: text; }
 .fi .w { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
 .split { display: grid; grid-template-columns: 300px 1fr; gap: 14px; margin-top: 18px; height: calc(100% - 90px); min-height: 380px; }
 .flist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
@@ -530,6 +525,20 @@ function longTx(text, key, style = "") {
   return `<div class="tx clamp${open ? " open" : ""}"${st}>${esc(t)}</div><button class="morebtn" data-ck="${esc(key)}" aria-expanded="${open}">${open ? "Mostrar menos" : "Mostrar tudo"}</button>`;
 }
 const openAttr = key => `data-dk="${esc(key)}"${detailsOpen.has(key) ? " open" : ""}`;
+// listas que crescem sem fim (Fatos, Mudancas em mim): mostram as primeiras n e "Mostrar mais"
+const listOpen = new Set();
+function capList(arr, key, n, row) {
+  const all = listOpen.has(key), rest = arr.length - n;
+  return (all ? arr : arr.slice(0, n)).map(row).join("") + (rest > 0
+    ? `<button class="morebtn" data-lk="${esc(key)}" aria-expanded="${all}" style="margin-top:8px">${all ? "Mostrar menos" : `Mostrar mais ${rest}`}</button>` : "");
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest(".morebtn[data-lk]"); if (!b) return;
+  const k = b.dataset.lk; listOpen.has(k) ? listOpen.delete(k) : listOpen.add(k);
+  const kb = document.activeElement === b;
+  mindSig = ""; loadMind().then(() => {  // so a Mente usa por enquanto; o botao e refeito, o foco volta nele
+    const nb = [...document.querySelectorAll(".morebtn[data-lk]")].find(x => x.dataset.lk === k); if (kb && nb) nb.focus(); });
+});
 document.addEventListener("click", ev => {
   const b = ev.target.closest(".morebtn[data-ck]"); if (!b) return;
   const k = b.dataset.ck, open = !clampOpen.has(k);
@@ -641,37 +650,27 @@ $("micBtn").onclick = () => api("listen_now");
 /* ---------------------------------------------------------------- atividade */
 const ICON = { conversa: "chat", acao: "ok", erro: "err", tarefa: "task", modo: "rec", sistema: "sys", agente: "bot", mente: "spark" };
 let feedKind = "";
-const feedOpen = new Set();  // itens longos que voce abriu
 document.querySelectorAll("#feedFilters .chip").forEach(c => c.onclick = () => {
   feedKind = c.dataset.k; document.querySelectorAll("#feedFilters .chip").forEach(x => x.classList.toggle("on", x === c)); loadFeed(); });
 async function loadFeed() {
   const items = await api("feed", feedKind, 150) || [];
   items.sort((a, b) => (b.pending && !b.resolved_at) - (a.pending && !a.resolved_at) || b.ts - a.ts);
-  // pendencias primeiro; o resto agrupado por dia. Textos longos mostram 3 linhas e abrem no clique
-  // (o que voce abriu continua aberto quando a lista atualiza sozinha)
+  // pendencias primeiro; o resto agrupado por dia. Textos longos usam longTx (botao "Mostrar tudo",
+  // o que voce abriu continua aberto quando a lista atualiza sozinha)
   const day = ts => { const d = new Date(ts * 1000), n = new Date(), y = new Date(n - 864e5);
     return d.toDateString() === n.toDateString() ? "Hoje" : d.toDateString() === y.toDateString() ? "Ontem"
       : d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); };
   let last = null;
   const html = items.map(e => {
-    const pend = e.pending && !e.resolved_at, key = `${e.ts}|${e.title}`, long = (e.detail || "").length > 260;
+    const pend = e.pending && !e.resolved_at;
     const head = pend ? (last === "pend" ? "" : "Esperando você") : (day(e.ts) === last ? "" : day(e.ts));
     last = pend ? "pend" : day(e.ts);
     return (head ? `<div class="fday">${esc(head)}</div>` : "") +
-      `<div class="fi${pend ? " pend" : ""}${long ? " long" : ""}${feedOpen.has(key) ? " open" : ""}" data-key="${esc(key)}"><div class="ic" style="color:${e.kind === "erro" ? "var(--red)" : pend ? "var(--amber)" : "var(--soft)"}"><svg><use href="#i-${ICON[e.kind] || "sys"}"/></svg></div>
-    <div class="b"><div class="t">${esc(e.title)}</div>${e.detail ? `<div class="d">${esc(e.detail)}</div>` : ""}${long ? `<div class="more">${feedOpen.has(key) ? "Mostrar menos" : "Mostrar tudo"}</div>` : ""}</div><div class="w">${when(e.ts)}</div></div>`;
+      `<div class="fi${pend ? " pend" : ""}"><div class="ic" style="color:${e.kind === "erro" ? "var(--red)" : pend ? "var(--amber)" : "var(--soft)"}"><svg><use href="#i-${ICON[e.kind] || "sys"}"/></svg></div>
+    <div class="b"><div class="t">${esc(e.title)}</div>${e.detail ? longTx(e.detail, `f${e.ts}|${e.title}`) : ""}</div><div class="w">${when(e.ts)}</div></div>`;
   }).join("");
   $("feedList").innerHTML = html || '<div class="empty">Nada por aqui ainda.</div>';
 }
-
-$("feedList").addEventListener("click", ev => {
-  const fi = ev.target.closest(".fi.long");
-  if (!fi || String(getSelection()).length) return;  // selecionando texto: nao abre/fecha
-  const k = fi.dataset.key, open = !feedOpen.has(k);
-  open ? feedOpen.add(k) : feedOpen.delete(k);
-  fi.classList.toggle("open", open);
-  fi.querySelector(".more").textContent = open ? "Mostrar menos" : "Mostrar tudo";
-});
 
 /* ---------------------------------------------------------------- markdown simples */
 function md(text) {
@@ -748,7 +747,7 @@ async function loadMind() {
     : `Última reflexão: <b>${ago(m.last_reflection)}</b> · última pesquisa: <b>${ago(m.last_research)}</b> · ${m.counts.conversa || 0} conversas na memória longa`;
   $("whoTxt").textContent = m.who || "Ainda em branco. Ele escreve aqui sozinho, quando sentir que algo mudou em como se vê.";
   $("whoMeta").textContent = m.who_versions ? `${m.who_versions} versão(ões) anterior(es) guardada(s).` : "";
-  $("changeList").innerHTML = m.changes.length ? m.changes.map(c => `<div class="entry"><div class="top"><span class="tx" style="margin:0">${esc(c.text)}</span><span class="w">${when(c.ts)}</span></div></div>`).join("")
+  $("changeList").innerHTML = m.changes.length ? capList(m.changes, "changes", 20, c => `<div class="entry"><div class="top"><span class="tx" style="margin:0">${esc(c.text)}</span><span class="w">${when(c.ts)}</span></div></div>`)
     : '<div class="muted">Nenhuma ainda.</div>';
   $("diaryList").innerHTML = m.reflections.length ? m.reflections.map(r => `<div class="entry"><div class="top"><span class="q">${dayLabel(r.ts)}</span><span class="w">${when(r.ts)}</span></div>${longTx(r.text, "r" + r.ts)}</div>`).join("")
     : '<div class="empty">Ele ainda não refletiu. Deixe o PC parado um tempo ou clique em “Pensar agora”.</div>';
@@ -761,7 +760,7 @@ async function loadMind() {
   $("qList").innerHTML = m.questions.length ? m.questions.map(q => `<div class="entry"><div class="top"><span class="tx" style="margin:0;color:inherit">${esc(q.text)}</span>${mdel(q.id)}</div>
     <div class="w" style="margin-top:6px">${origin(q)}${q.meta.pesquisas ? ` · pesquisada ${q.meta.pesquisas}x` : ""}</div></div>`).join("")
     : '<div class="muted">Nenhuma em aberto.</div>';
-  $("factList").innerHTML = m.facts.length ? m.facts.map(f => `<div class="set"><div><div class="k" style="font-weight:400">${esc(f.text)}</div><div class="h">${when(f.ts)} · ${esc(f.source || "")}</div></div><div class="ctl" style="min-width:0">${mdel(f.id)}</div></div>`).join("")
+  $("factList").innerHTML = m.facts.length ? capList(m.facts, "facts", 20, f => `<div class="set"><div><div class="k" style="font-weight:400">${esc(f.text)}</div><div class="h">${when(f.ts)} · ${esc(f.source || "")}</div></div><div class="ctl" style="min-width:0">${mdel(f.id)}</div></div>`)
     : '<div class="muted">Nada ainda.</div>';
   const waiting = m.proposals.filter(p => p.status === "nova" || p.status === "pronta").length;
   $("propCount").textContent = waiting ? ` · ${waiting}` : "";
