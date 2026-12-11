@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import ctypes
 import re
+import shutil
 import ctypes.wintypes
 import io
 import os
@@ -421,6 +422,9 @@ class App:
                     time.sleep(1.2)
                     self.panel.evaluate_js(f"go('{page}')")
 
+        # o WebView2 guarda app.html/painel.html no cache HTTP e mostra a tela velha depois de uma atualizacao;
+        # so o cache de paginas sai (localStorage e logins ficam)
+        shutil.rmtree(HERE / ".webview" / "EBWebView" / "Default" / "Cache", ignore_errors=True)
         webview.start(after_start, private_mode=False, storage_path=str(HERE / ".webview"))
         self._bd_stop.set()
         self.assistant.stop()
