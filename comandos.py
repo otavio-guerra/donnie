@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+import contas
 from nucleo import normalize, strip_wake
 
 FILLER = re.compile(r"\b(por favor|pfv|pf|ai|ae|ok|beleza|ta|tá)\b")
@@ -40,7 +41,7 @@ def clean(text: str, wake: re.Pattern | None = None) -> str:
 
 def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = None):
     """wake: o regex do nome (Assistant.wake_re), para tirar o 'Donnie' da frase."""
-    t = clean(text, wake)
+    t = clean(text.replace("%", " por cento "), wake)  # o normalize apagaria o %
     if not t or len(t.split()) > 7:
         return None
     now = now or dt.datetime.now()
@@ -60,6 +61,8 @@ def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = N
         return "energia", {"acao": "bloquear"}
     if PC.fullmatch(t):
         return "", estado_pc()
+    if r := contas.responder(t, now.date()):
+        return "", r
     return None
 
 
@@ -115,6 +118,8 @@ if __name__ == "__main__":  # autoteste: python comandos.py
     for f in ("como está meu PC?", "Donnie, o computador tá lento", "quanto de RAM tem livre"):
         r = match(f, wake, now)
         assert r and r[0] == "" and "Memória" in r[1], (f, r)
+    for f in ("Donnie, quantos dias faltam pro carnaval?", "quanto é 25 vezes 4", "15% de 200", "quando cai a Páscoa?"):
+        print(f, "->", match(f, wake, now))
     print(match("como tá o PC", wake, now)[1])
     ia = ["Aumenta mais um pouco", "pausa o vídeo do YouTube e abre o Spotify", "que horas é o jogo do Galo",
           "me lembra de tomar água daqui a 10 minutos", "desliga o PC", "abaixa o volume do Discord",
