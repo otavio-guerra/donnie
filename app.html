@@ -483,7 +483,13 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
       </div>
       <h2>Respostas</h2>
       <div class="card">
-        <div class="set"><div><div class="k">Modelo</div><div class="h">Modelo local no Ollama.</div></div><div class="ctl"><select id="model" style="width:240px"></select></div></div>
+        <div class="set"><div><div class="k">Cérebro</div><div class="h">Groq: respostas mais espertas e rápidas pela internet (plano gratuito). Se cair ou bater o limite, usa o modelo do PC sozinho.</div></div>
+          <div class="ctl"><div class="seg" id="brainSeg"><button data-v="auto">Automático</button><button data-v="groq">Groq</button><button data-v="local">Só no PC</button></div></div></div>
+        <div class="set"><div><div class="k">Chave da Groq</div><div class="h" id="groqMsg">Crie grátis em console.groq.com/keys. Fica protegida pela sua conta do Windows.</div></div>
+          <div class="ctl"><input class="txt" id="groqKey" type="password" autocomplete="off" placeholder="gsk_..." style="width:200px"><button class="btn pri" id="groqSave">Salvar e testar</button></div></div>
+        <div class="set"><div><div class="k">WhatsApp, e-mail e tela na nuvem</div><div class="h">Desligado: conversas que leem essas coisas ficam só no PC.</div></div>
+          <div class="ctl"><label class="sw"><input type="checkbox" id="cloudPriv"><span></span></label></div></div>
+        <div class="set"><div><div class="k">Modelo do PC</div><div class="h">Modelo local no Ollama (usado sem internet ou sem a Groq).</div></div><div class="ctl"><select id="model" style="width:240px"></select></div></div>
         <div class="set"><div><div class="k">Pensar antes de agir</div><div class="h">Automático: pondera quando você corrige ou algo falha (alguns segundos a mais). Sempre: em toda ação.</div></div>
           <div class="ctl"><div class="seg" id="thinkSeg"><button data-v="auto">Automático</button><button data-v="sempre">Sempre</button><button data-v="nunca">Nunca</button></div></div></div>
         <div class="set"><div><div class="k">Tamanho das respostas</div></div>
@@ -971,6 +977,17 @@ async function loadSettings() {
   });
   seg("sttSeg", s.stt_engine || "parakeet", "stt_engine");
   seg("thinkSeg", s.think || "auto", "think");
+  seg("brainSeg", s.brain || "auto", "brain");
+  $("cloudPriv").checked = !!s.cloud_private;
+  $("cloudPriv").onchange = e => { api("set_setting", "cloud_private", e.target.checked); toast(e.target.checked ? "Liberado na nuvem" : "Fica só no PC"); };
+  const g = (await api("status") || {}).groq || {};
+  $("groqKey").placeholder = g.key ? "Chave salva (cole outra para trocar)" : "gsk_...";
+  if (g.key) $("groqMsg").textContent = g.paused_s ? `Pausada: ${g.why} (volta em ${Math.ceil(g.paused_s / 60)} min)` : (g.model ? "Usando " + g.model : "Chave salva.");
+  $("groqSave").onclick = async () => {
+    $("groqMsg").textContent = "Testando...";
+    const r = await api("set_groq_key", $("groqKey").value) || {};
+    $("groqKey").value = ""; $("groqMsg").textContent = r.msg || ""; toast(r.ok ? "Groq ligada" : "Groq não respondeu");
+  };
   seg("lenSeg", s.length || "curta", "length");
   const models = await api("models") || [];
   const cur = s.model || "";
