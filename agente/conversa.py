@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from nucleo import *  # noqa: F401,F403 (mesmos nomes de antes da divisao)
+import nuvem
 
 
 class ConversaMixin:
@@ -111,6 +112,18 @@ class ConversaMixin:
     def _chat(self, model: str, messages: list[dict], tools: list[dict], max_tokens: int,
               think: bool = False, on_text: Callable[[str], None] | None = None) -> dict:
         """on_text: recebe o texto conforme o modelo escreve (para comecar a falar antes de ele terminar)."""
+        cloud = self._use_cloud(messages)
+        if cloud and max_tokens <= 1:  # aquecer: com a nuvem o modelo local nem precisa ocupar a RAM
+            return {"role": "assistant", "content": ""}
+        if cloud:
+            try:
+                return nuvem.chat(messages, tools, max_tokens, think, on_text, test=bool(os.environ.get("DONNIE_TESTE")))
+            except Exception as e:
+                log.warning("nuvem falhou (%s): usando o modelo local", e)
+                if not getattr(self, "_cloud_warned", False):  # avisa uma vez por pausa, sem incomodar a cada frase
+                    self._cloud_warned = True
+                    self.events.add("erro", "Usando o modelo local", f"A Groq não respondeu: {nuvem.status()['why'] or e}."
+                                    " Volto para ela sozinho quando passar.")
         ctx = 12288  # um tamanho so em todo o Donnie: trocar o tamanho recarrega o modelo (~17 s)
         predict = max_tokens if max_tokens <= 1 else max(max_tokens, 400 if tools else 0)
         if think:
@@ -166,6 +179,16 @@ class ConversaMixin:
                  data.get("prompt_eval_count"), (data.get("prompt_eval_duration") or 0) / ns,
                  data.get("eval_count"), (data.get("eval_duration") or 0) / ns, (data.get("load_duration") or 0) / ns)
         return data["message"]
+
+    def _use_cloud(self, messages: list[dict]) -> bool:
+        """Groq quando escolhida (ou 'auto' com chave), fora de pausa e respeitando a privacidade."""
+        brain = self.settings.get("brain", "auto")
+        if brain == "local" or not nuvem.available():
+            return False
+        if nuvem.private(messages) and not self.settings.get("cloud_private"):
+            return False
+        self._cloud_warned = False
+        return True
 
     @staticmethod
     def _clean(answer: str) -> str:

@@ -448,6 +448,7 @@ class Api:
             "recording": a.recording is not None,
             "finalizing": a.finalizing,
             "alarm": a.alarm.status(),
+            "groq": __import__("nuvem").status(),
         }
 
     def _pending_count(self) -> int:
@@ -771,6 +772,20 @@ class Api:
     def set_setting(self, key: str, value) -> None:
         if key in jv.DEFAULTS:
             self._app.assistant.update_setting(key, value)
+
+    def set_groq_key(self, key: str) -> dict:
+        """Guarda a chave protegida pelo Windows e testa; a chave nunca volta para a pagina nem vai para o log."""
+        import nuvem
+        if not (key or "").strip():
+            return {"ok": nuvem.has_key(), "msg": "Cole a chave antes de salvar." if not nuvem.has_key() else "Chave mantida."}
+        nuvem.save_key(key)
+        try:
+            nuvem.chat([{"role": "user", "content": "Responda so: ok"}], [], 5)
+            return {"ok": True, "msg": "Chave salva e testada: " + nuvem.status()["model"]}
+        except Exception as e:
+            code = getattr(e, "code", None)
+            why = "chave recusada" if code in (401, 403) else f"{type(e).__name__}"
+            return {"ok": False, "msg": f"Chave salva, mas o teste falhou ({why})."}
 
     def listen_now(self) -> None:
         self._app.assistant.listen_now()

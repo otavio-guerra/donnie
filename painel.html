@@ -519,7 +519,13 @@ body.onboarding .shell, body.onboarding nav { opacity: 0; visibility: hidden; po
           </div>
           <div class="sec">Respostas</div>
           <div class="list">
-            <div class="item"><span class="k">Modelo</span><select id="model"></select></div>
+            <div class="item col"><div><div class="k">Cérebro</div><div class="hint" id="brainHint">Groq: respostas mais espertas e rápidas pela internet (plano gratuito). Se a Groq cair ou bater o limite, o Donnie usa o modelo do PC sozinho.</div></div>
+              <div class="seg tight" id="brainSeg"><div class="thumb"></div><button data-v="auto">Automático</button><button data-v="groq">Groq</button><button data-v="local">Só no PC</button></div>
+              <input class="txt" id="groqKey" type="password" placeholder="Chave da Groq (console.groq.com/keys)" autocomplete="off">
+              <div class="row2"><span class="ok-msg" id="groqMsg"></span><button class="mini" onclick="saveGroq()">Salvar chave</button></div></div>
+            <div class="item"><div><div class="k">WhatsApp, e-mail e tela na nuvem</div><div class="hint">Desligado: conversas que leem essas coisas ficam só no PC.</div></div>
+              <label class="sw"><input type="checkbox" id="cloudPriv"><span></span></label></div>
+            <div class="item"><span class="k">Modelo do PC</span><select id="model"></select></div>
             <div class="item col"><div><div class="k">Pensar antes de agir</div><div class="hint">Automático: pondera em ações, correções e tarefas em andamento (alguns segundos a mais). Papo rápido continua rápido.</div></div>
               <div class="seg tight" id="thinkSeg"><div class="thumb"></div><button data-v="auto">Automático</button><button data-v="sempre">Sempre</button><button data-v="nunca">Nunca</button></div></div>
             <div class="item col"><div class="row2"><span class="k">Continuar a conversa</span><span class="v" id="followV">8 s</span></div>
@@ -786,6 +792,20 @@ function segTo(id, v) {
   btns.forEach((b, k) => b.classList.toggle("on", k === i));
 }
 document.querySelectorAll("#lenSeg button").forEach(b => b.onclick = () => { segTo("lenSeg", b.dataset.v); api("set_setting", "length", b.dataset.v); });
+document.querySelectorAll("#brainSeg button").forEach(b => b.onclick = () => { segTo("brainSeg", b.dataset.v); api("set_setting", "brain", b.dataset.v); });
+$("cloudPriv").onchange = e => api("set_setting", "cloud_private", e.target.checked);
+async function saveGroq() {
+  const r = await api("set_groq_key", $("groqKey").value) || {};
+  $("groqKey").value = ""; $("groqMsg").className = "ok-msg" + (r.ok ? "" : " bad"); $("groqMsg").textContent = r.msg || "";
+}
+function showGroq(g) {
+  if (!g) return;
+  $("groqKey").placeholder = g.key ? "Chave salva (cole outra para trocar)" : "Chave da Groq (console.groq.com/keys)";
+  if (!$("groqMsg").textContent || $("groqMsg").dataset.auto) {
+    $("groqMsg").dataset.auto = 1; $("groqMsg").className = "ok-msg" + (g.paused_s ? " bad" : "");
+    $("groqMsg").textContent = !g.key ? "" : g.paused_s ? `Pausada: ${g.why} (volta em ${Math.ceil(g.paused_s / 60)} min)` : (g.model ? "Usando " + g.model : "Chave salva");
+  }
+}
 document.querySelectorAll("#thinkSeg button").forEach(b => b.onclick = () => { segTo("thinkSeg", b.dataset.v); api("set_setting", "think", b.dataset.v); });
 document.querySelectorAll("#sttSeg button").forEach(b => b.onclick = () => { segTo("sttSeg", b.dataset.v); api("set_setting", "whisper_model", b.dataset.v); });
 document.querySelectorAll("#packSeg button").forEach(b => b.onclick = () => {
@@ -830,7 +850,7 @@ function toggleLearn() { const on = !(settings && settings.learning); api("set_s
 function applySettings(s) {
   settings = s;
   showSpeed(+s.voice_speed);
-  segTo("lenSeg", s.length); segTo("thinkSeg", s.think || "auto"); segTo("sttSeg", s.whisper_model || "base"); segTo("packSeg", s.sound_pack || "vidro");
+  segTo("lenSeg", s.length); segTo("thinkSeg", s.think || "auto"); segTo("brainSeg", s.brain || "auto"); $("cloudPriv").checked = !!s.cloud_private; segTo("sttSeg", s.whisper_model || "base"); segTo("packSeg", s.sound_pack || "vidro");
   const set = (id, v, txt) => { $(id).value = v; paint($(id)); };
   set("follow", s.followup_s); $("followV").textContent = +s.followup_s ? s.followup_s + " s" : "Desligado";
   set("sens", s.sensitivity); $("sensV").textContent = sensLabel(+s.sensitivity);
@@ -1084,7 +1104,7 @@ setInterval(() => { if (page === "p-modos") recTick(); }, 1000);
 
 let alarmSeen = false;
 function renderModebar(s) {
-  curMode = s.mode || "normal";
+  curMode = s.mode || "normal"; showGroq(s.groq);
   const bar = $("modebar"), al = s.alarm;
   $("mbSnooze").style.display = al ? "" : "none";
   if (al) {  // alarme tocando: tem prioridade sobre o modo
