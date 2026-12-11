@@ -5,6 +5,8 @@ from __future__ import annotations
 from nucleo import *  # noqa: F401,F403 (mesmos nomes de antes da divisao)
 from audio import Mic, Speaker  # noqa: E402,F401
 
+PARAKEET_IDLE_S = 20 * 60  # sem ninguem falar por 20 min, a Parakeet sai da RAM
+
 
 class VozMixin:
     """Parte da classe Assistant (metodos movidos sem alteracao)."""
@@ -71,13 +73,46 @@ class VozMixin:
 
     def _stt_text(self, audio: np.ndarray) -> str:
         """Transcricao rapida usada durante as pausas (Parakeet; ou o Whisper leve, se for o motor)."""
-        if getattr(self, "parakeet", None) is not None:
+        p = getattr(self, "parakeet", None)  # referencia local: o vigia pode soltar a Parakeet a qualquer momento
+        if p is not None:
             t0 = time.monotonic()
             with self._stt_lock:
-                text = self.parakeet(audio)
+                text = p(audio)
             log.info("stt parakeet %.2fs (%.1fs de fala)", time.monotonic() - t0, len(audio) / SAMPLE_RATE)
             return text
+        self._parakeet_back()
         return self._whisper_text(audio, fast=True)
+
+    def _parakeet_back(self) -> None:
+        """Parakeet solta por falta de uso: recarrega em segundo plano (~4 s); ate la o Whisper leve transcreve."""
+        if not getattr(self, "_parakeet_threads", 0) or self.parakeet is not None or getattr(self, "_parakeet_loading", False):
+            return
+        self._parakeet_loading = True
+
+        def run() -> None:
+            try:
+                import escuta
+                self.parakeet = escuta.Parakeet(self._parakeet_threads)
+                self._parakeet_t = time.time()
+                log.info("parakeet de volta")
+            except Exception:
+                log.exception("recarregar a Parakeet")
+            finally:
+                self._parakeet_loading = False
+
+        threading.Thread(target=run, name="parakeet-volta", daemon=True).start()
+
+    def _parakeet_idle(self) -> None:
+        """Sem ninguem falar por PARAKEET_IDLE_S, solta a Parakeet (~680 MB); ela volta na proxima fala."""
+        import gc
+        while not self.should_stop():
+            time.sleep(30)
+            if (self.parakeet is not None and self.state == AGUARDANDO
+                    and time.time() - max(self.last_stt_ts, self._parakeet_t) > PARAKEET_IDLE_S):
+                with self._stt_lock:
+                    self.parakeet = None
+                gc.collect()
+                log.info("parakeet solta: ninguem falou em %d min", PARAKEET_IDLE_S // 60)
 
     def _transcribe(self, audio: np.ndarray, fast: bool = False) -> str:
         spec = getattr(getattr(self, "mic", None), "spec", None)
@@ -86,6 +121,7 @@ class VozMixin:
         if getattr(self, "parakeet", None) is not None:
             self.last_stt_ts = time.time()
             return self._stt_text(audio)
+        self._parakeet_back()
         return self._whisper_text(audio, fast)
 
     def _whisper_text(self, audio: np.ndarray, fast: bool = False) -> str:
@@ -193,6 +229,7 @@ class VozMixin:
 
         threads = max(1, int(self.settings.get("whisper_threads", 4)))
         self.parakeet = None
+        self._parakeet_threads = 0  # 0 = Parakeet desligada (Whisper): nada para recarregar
         if self.settings.get("stt_engine", "parakeet") == "parakeet":
             try:
                 import escuta
@@ -200,6 +237,10 @@ class VozMixin:
                 if escuta.available():
                     self.on_event("info", "Carregando reconhecimento de voz (Parakeet)...")
                     self.parakeet = escuta.Parakeet(threads)
+                    self._parakeet_threads, self._parakeet_t = threads, time.time()
+                    if not getattr(self, "_parakeet_vigia", None):
+                        self._parakeet_vigia = threading.Thread(target=self._parakeet_idle, name="parakeet-vigia", daemon=True)
+                        self._parakeet_vigia.start()
                     # whisper leve so para confirmar o nome em falas curtas (a Parakeet as vezes acha que e frances)
                     self.whisper_fast = WhisperModel("base", device="cpu", compute_type="int8", cpu_threads=threads)
                     self.whisper = self.whisper_fast
