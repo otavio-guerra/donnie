@@ -72,6 +72,9 @@ class App:
                 self.turns.clear()
         elif kind == "stopped":
             threading.Thread(target=self.shutdown, daemon=True).start()
+        elif kind == "alarm" and data and self.panel and not self.panel_visible:
+            # alarme tocando: abre o painel com o botao Parar (a faixa do topo mostra Parar e Soneca)
+            threading.Thread(target=self.toggle_panel, name="alarme_painel", daemon=True).start()
         elif kind == "briefing_overlay":
             threading.Thread(target=self._brief_overlay, args=(data,), name="overlay", daemon=True).start()
         self.turns = self.turns[-20:]
@@ -444,6 +447,7 @@ class Api:
             "mode": a.mode,
             "recording": a.recording is not None,
             "finalizing": a.finalizing,
+            "alarm": a.alarm.status(),
         }
 
     def _pending_count(self) -> int:
@@ -637,6 +641,12 @@ class Api:
 
     def cancel_reminder(self, rid: int) -> None:
         self._app.assistant.actions.cancel(int(rid))
+
+    def stop_alarm(self) -> None:
+        self._app.assistant.stop_alarm()
+
+    def snooze_alarm(self, minutes: int = 5) -> None:
+        self._app.assistant.snooze_alarm(int(minutes))
 
     def approve_action(self, eid: int, ok: bool) -> str:
         a = self._app.assistant

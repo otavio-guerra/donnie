@@ -415,6 +415,7 @@ body.onboarding .shell, body.onboarding nav { opacity: 0; visibility: hidden; po
           <div class="modebar" id="modebar" role="button" tabindex="0" data-kb="modebar">
             <span class="recdot" id="mbDot"></span>
             <div class="mt"><span id="mbTitle">Modo Foco</span><small id="mbSub">Toque para ver</small></div>
+            <button class="mini" id="mbSnooze" style="display:none">Soneca</button>
             <button class="mini" id="mbBtn">Voltar ao Normal</button>
           </div>
           <div class="grid">
@@ -1081,9 +1082,28 @@ function finishRec(discard) {
 }
 setInterval(() => { if (page === "p-modos") recTick(); }, 1000);
 
+let alarmSeen = false;
 function renderModebar(s) {
   curMode = s.mode || "normal";
-  const bar = $("modebar"), show = curMode !== "normal" || s.recording || !!s.finalizing;
+  const bar = $("modebar"), al = s.alarm;
+  $("mbSnooze").style.display = al ? "" : "none";
+  if (al) {  // alarme tocando: tem prioridade sobre o modo
+    if (!alarmSeen && page !== "p-agora") go("p-agora");
+    alarmSeen = true;
+    bar.classList.add("show");
+    bar.style.setProperty("--mk", "#FF5468");
+    $("mbDot").style.display = "";
+    $("mbTitle").textContent = al.label + " tocando";
+    $("mbSub").textContent = "Diga “para” ou “soneca”";
+    $("mbBtn").style.display = "";
+    $("mbBtn").textContent = "Parar";
+    $("mbBtn").onclick = e => { e.stopPropagation(); api("stop_alarm"); };
+    $("mbSnooze").onclick = e => { e.stopPropagation(); api("snooze_alarm", 5); };
+    bar.onclick = null;
+    return;
+  }
+  alarmSeen = false;
+  const show = curMode !== "normal" || s.recording || !!s.finalizing;
   bar.classList.toggle("show", show);
   if (!show) return;
   const [col] = MODE_LOOK[curMode] || MODE_LOOK.normal;

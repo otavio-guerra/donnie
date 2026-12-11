@@ -46,6 +46,15 @@ TOOLS = [
             "horario": {"type": "string", "description": "HH:MM em 24h para um horario especifico (seis da tarde = 18:00)"},
             "data": {"type": "string", "description": "AAAA-MM-DD se nao for hoje"}}, "required": ["texto"]}}},
     {"type": "function", "function": {
+        "name": "criar_alarme", "description": ("Alarme/despertador que toca ate o usuario mandar parar ('me acorda as"
+                                                " 7h', 'poe um alarme pras 6:30', 'alarme todo dia util as 6h')."),
+        "parameters": {"type": "object", "properties": {
+            "horario": {"type": "string", "description": "HH:MM em 24h"},
+            "em_minutos": {"type": "number", "description": "daqui a quantos minutos (para 'daqui a X')"},
+            "data": {"type": "string", "description": "AAAA-MM-DD se nao for hoje nem amanha"},
+            "dias": {"type": "string", "description": "so se repete: todo_dia, dias_uteis, fim_de_semana ou 'segunda,quarta'"},
+            "texto": {"type": "string", "description": "motivo, se o usuario disse (ex.: 'reuniao')"}}}}},
+    {"type": "function", "function": {
         "name": "criar_rotina", "description": ("Agenda algo que se REPETE: todo dia, dias uteis ou certos dias da"
                                                 " semana, num horario. Na hora voce mesmo faz o pedido (ex.: 'todo dia"
                                                 " as 8h me fala o tempo e o dolar', 'toda segunda as 9h me lembra de"
@@ -196,7 +205,7 @@ TOOLS = [
             "required": ["destino"]}}},
 ]
 
-CATEGORY = {"criar_lembrete": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
+CATEGORY = {"criar_lembrete": "lembrete", "criar_alarme": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
             "anotar": "nota", "lista": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
             "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_email": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
@@ -334,6 +343,9 @@ class Actions:
             c.execute("""CREATE TABLE IF NOT EXISTS jarvis_routines (
                 id INTEGER PRIMARY KEY, pedido TEXT NOT NULL, hh INTEGER NOT NULL, mm INTEGER NOT NULL,
                 dias TEXT NOT NULL, created REAL, last_run REAL DEFAULT 0, cancelled INTEGER DEFAULT 0)""")
+            for table in ("jarvis_reminders", "jarvis_routines"):  # 'alarme' toca ate mandar parar
+                if "kind" not in {r[1] for r in c.execute(f"PRAGMA table_info({table})")}:
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN kind TEXT DEFAULT 'lembrete'")
 
     @contextmanager
     def _db(self):
@@ -416,6 +428,8 @@ class Actions:
                     "limpar": f"limpar a {dito}"}.get(args.get("acao"), f"ler a {dito}")
         if name == "criar_lembrete":
             return f"criar o lembrete \u201c{args.get('texto', '')}\u201d"
+        if name == "criar_alarme":
+            return f"criar um alarme {args.get('horario') or ''}".strip()
         if name == "cancelar_lembrete":
             return f"cancelar o lembrete \u201c{args.get('texto', '')}\u201d"
         if name == "criar_rotina":
@@ -501,6 +515,68 @@ class Actions:
         when = self._when(due)
         self.a.events.add("acao", f"Lembrete criado: {texto}", f"Vou avisar {when}.")
         return f"Pronto. Vou te lembrar {when}."
+
+    def _do_criar_alarme(self, horario: str | None = None, em_minutos: float | None = None, data: str | None = None,
+                         dias: str | None = None, texto: str | None = None) -> str:
+        """Alarme que toca ate mandar parar. Com `dias` vira rotina (kind=alarme); senao, um alarme so."""
+        import rotinas
+
+        now = dt.datetime.now()
+        motivo = (texto or "").strip()
+        if re.fullmatch(r"(o |um )?(alarme|despertador|acordar|me acord\w*|hora de acordar)?", _norm(motivo)):
+            motivo = ""
+        codigo = rotinas.dias(dias or "")
+        if codigo == "uma_vez":
+            codigo = None
+        hm = rotinas.hora(horario or "")
+        if em_minutos and not codigo:
+            due = now + dt.timedelta(minutes=float(em_minutos))
+        elif hm:
+            hh, mm = (int(x) for x in hm.split(":"))
+            if codigo:
+                label = f"Alarme {hm}" + (f" ({motivo})" if motivo else "")
+                with self._db() as c:
+                    same = c.execute("SELECT id FROM jarvis_routines WHERE cancelled=0 AND kind='alarme' AND hh=? AND mm=?"
+                                     " AND dias=?", (hh, mm, codigo)).fetchone()
+                    if not same:
+                        c.execute("INSERT INTO jarvis_routines(pedido, hh, mm, dias, created, kind) VALUES (?,?,?,?,?,?)",
+                                  (label, hh, mm, codigo, time.time(), "alarme"))
+                quando = f"{rotinas.dias_falado(codigo)} às {hm}"
+                first = rotinas.proxima(hh, mm, codigo, now)
+                self.a.events.add("acao", f"Alarme criado: {quando}", motivo.capitalize())
+                prox = f" O primeiro toca {self._when(first)}." if first else ""
+                return (f"Pronto. Alarme {quando}; toca até você dizer 'para' ou 'soneca'.{prox} Diga isso ao usuario.")
+            day = dt.date.fromisoformat(data) if data and re.match(r"^\d{4}-\d{2}-\d{2}$", data) else now.date()
+            due = dt.datetime.combine(day, dt.time(hh % 24, mm % 60))
+            if due <= now:
+                due += dt.timedelta(days=1)  # "me acorda as 7" dito a noite: amanha
+        else:
+            return ("FALTA horario: pergunte ao usuario a que horas tocar o alarme e chame criar_alarme de novo com"
+                    " horario=HH:MM (ou em_minutos).")
+        label = f"Alarme {due.strftime('%H:%M')}" + (f" ({motivo})" if motivo else "")
+        with self._db() as c:
+            c.execute("INSERT INTO jarvis_reminders(due, text, created, kind) VALUES (?,?,?,?)",
+                      (due.timestamp(), label, time.time(), "alarme"))
+        when = self._when(due)
+        self.a.events.add("acao", f"Alarme criado: {when}", motivo.capitalize())
+        return f"Pronto. O alarme toca {when}, até você dizer 'para' ou 'soneca'. Diga isso ao usuario."
+
+    def snooze(self, label: str, minutes: int) -> dt.datetime:
+        due = dt.datetime.now() + dt.timedelta(minutes=minutes)
+        with self._db() as c:
+            c.execute("INSERT INTO jarvis_reminders(due, text, created, kind) VALUES (?,?,?,?)",
+                      (due.timestamp(), label, time.time(), "alarme"))
+        return due
+
+    def _ring(self, label: str, late_s: float = 0) -> None:
+        """Hora do alarme: fala, toca ate mandar parar (mesmo nos modos silenciosos) e avisa no Feed."""
+        if late_s > 15 * 60:  # o PC estava desligado/suspenso: tocar agora nao acorda ninguem a tempo
+            self.a.events.add("acao", f"{label} não tocou", "O PC estava desligado ou suspenso na hora.",
+                              pending=True, source="lembrete")
+            toast("Alarme do Donnie", f"{label} não tocou: o PC estava desligado na hora.")
+            return
+        toast("Alarme do Donnie", f"{label}. Diga 'para' ou 'soneca'.")
+        self.a.start_alarm(label)
 
     @staticmethod
     def _when(due: dt.datetime) -> str:
@@ -604,6 +680,9 @@ class Actions:
             with self._db() as c:
                 c.execute("UPDATE jarvis_routines SET last_run=?, cancelled=? WHERE id=?",
                           (now, 1 if r["dias"] == "uma_vez" else 0, r["id"]))
+            if r.get("kind") == "alarme":
+                self._ring(r["pedido"], now - sched)
+                continue
             if now - sched > 2 * 3600:
                 continue  # o PC estava desligado na hora: nao roda atrasado demais
             threading.Thread(target=self._fire_routine, args=(r,), name="rotina", daemon=True).start()
@@ -640,6 +719,9 @@ class Actions:
                     for r in due:
                         c.execute("UPDATE jarvis_reminders SET fired=1 WHERE id=?", (r["id"],))
                 for r in due:
+                    if r.get("kind") == "alarme":
+                        self._ring(r["text"], now - r["due"])
+                        continue
                     late = now - r["due"] > 120
                     self.a.events.add("acao", f"Lembrete: {r['text']}", "Atrasado: o PC estava desligado na hora." if late else "",
                                       pending=True, source="lembrete")

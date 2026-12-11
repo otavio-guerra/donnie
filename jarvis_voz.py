@@ -35,6 +35,7 @@ from typing import Callable
 import numpy as np
 import sounddevice as sd
 
+import alarme
 import futebol
 import listas
 import notificacoes
@@ -147,8 +148,19 @@ WA_READ_RX = _WaReadRx()
 MAIL_WORDS = r"(e ?mails?|gmail|outlook|caixa de entrada|inbox)"
 MAIL_READ = (r"(ve|ver|veja|checa\w*|cheque|confer\w*|olha\w*|ler|le|leia|tem|tenho|chegou|chegaram|novos?|"
              r"importantes?|nao lidos?|recebi|quem (me )?mandou|resum\w*)")
+# alarme/despertador (criar; cancelar e listar ficam com os lembretes)
+ALARM_RX = re.compile(r"^(?!.*\b(cancel\w*|desativ\w*|desliga\w*|tira\w*|apaga\w*|remov\w*|quais|lista\w*|"
+                      r"tem algum)\b).*\b(alarmes?|despertador\w*|me acord\w*|me desperta\w*)\b")
+
+
+def alarm_text(text: str) -> str:
+    """Tira o 'um/uma' de 'poe um alarme' (o leitor de horario achava que era 1 hora)."""
+    return re.sub(r"(?i)\b(um|uma|o|a)\s+(alarme|despertador)", r"\2", text)
+
+
 # pedido que claramente e de uma ferramenta: se ela nao foi usada, ele confere antes de responder
 TOOL_HINTS = [
+    ("criar_alarme", ALARM_RX),  # antes da rotina: "todo dia util as 6h me acorda" e alarme que se repete
     ("criar_rotina", ROUTINE_RX),  # antes de todas: "todo dia as 8h me fala o dolar" nao e buscar o dolar agora
     ("ler_copiado", re.compile(r"\b(copiei|copiado|copiou|ctrl c|area de transferencia)\b")),
     # antes do WhatsApp: "tem notificacao do zap?" e a central de notificacoes do Windows (ler_tela("notificacoes"),
@@ -181,7 +193,7 @@ TOOL_HINTS = [
                             r"ultimo download|meus downloads|pasta (de |dos? |das? |minha |meus |minhas )?(downloads?|"
                             r"documentos|imagens|fotos|videos|musicas|area de trabalho))\b")),
     ("midia", re.compile(r"\b(volume|musica|proxima musica|pausa a)\b")),
-    ("criar_lembrete", re.compile(r"\b(me lembr\w*|me avis\w*|lembrete|timer|alarme)\b")),
+    ("criar_lembrete", re.compile(r"\b(me lembr\w*|me avis\w*|lembrete|timer)\b")),
     ("lista", LIST_RX),  # lista de compras/tarefas (depois do lembrete: "me lembra de ver a lista" e lembrete)
     # depois do lembrete: "me lembra da reuniao" e lembrete; "tenho reuniao amanha?" e leitura da agenda
     ("agenda", re.compile(r"\b(minha agenda|na agenda|da agenda|compromisso\w*|reunio\w*|reuniao|"
@@ -193,7 +205,7 @@ TOOL_HINTS = [
 # agenda o que o usuario disse com todas as letras e pode ser cancelada)
 # (e a lista, que so recebe os itens que o usuario disse e e um arquivo de texto dele)
 FORCEABLE = {"ler_copiado", "tempo", "ler_whatsapp", "ler_email", "buscar_web", "ler_tela", "agenda", "arquivos", "criar_rotina",
-             "lista"}
+             "lista", "criar_alarme"}  # o alarme so agenda o horario que o usuario disse (e pode ser cancelado)
 
 
 def force_args(name: str, text: str) -> dict:
@@ -214,6 +226,18 @@ def force_args(name: str, text: str) -> dict:
         return {"busca": text, "abrir": bool(re.search(r"\babr(e|a|ir)\b", normalize(text)))}
     if name == "criar_rotina":  # "todo dia as 8h me fala o tempo" -> pedido, horario e dias tirados da frase
         return rotinas.do_texto(text) or {"pedido": text}
+    if name == "criar_alarme":  # "me acorda as 7", "alarme daqui a 20 minutos", "todo dia util as 6h"
+        text = alarm_text(text)
+        said = normalize(text)
+        m = re.search(r"\bdaqui a (\d+|um|uma|meia) ?(minutos?|horas?)\b", said)
+        if m:
+            n = {"um": 1, "uma": 1, "meia": 0.5}.get(m.group(1)) or float(m.group(1))
+            return {"em_minutos": n * (60 if m.group(2).startswith("hora") else 1)}
+        rot = rotinas.do_texto(text) or {}
+        args = {"horario": rotinas.hora(text), "dias": rot.get("dias")}
+        if "depois de amanh" in said:
+            args["data"] = (__import__("datetime").date.today() + __import__("datetime").timedelta(days=2)).isoformat()
+        return {k: v for k, v in args.items() if v}
     if name == "lista":  # "poe arroz e feijao na lista": acao, itens e nome tirados da frase
         return {k: v for k, v in (listas.do_texto(text) or {"acao": "ver"}).items() if v}
     if name == "ler_tela" and NOTIF_RX.search(normalize(text)):  # "tem notificacao do zap?": so desse app
@@ -344,7 +368,8 @@ def forceable(name: str | None, text: str) -> bool:
 # ou o texto de uma mensagem: "mensagem" exige que a maior parte das palavras tenha sido dita)
 GROUNDED = {"tempo": ("cidade",), "whatsapp": ("destino", "mensagem"), "ler_whatsapp": ("conversa",),
             "delegar": ("projeto",), "fechar_app": ("nome",), "lista": ("itens",),
-            "criar_lembrete": ("em_minutos", "horario"), "criar_rotina": ("horario",)}
+            "criar_lembrete": ("em_minutos", "horario"), "criar_rotina": ("horario",),
+            "criar_alarme": ("em_minutos", "horario")}
 # horario/minutos so valem se o usuario falou algum tempo (o modelo inventava "daqui a 10 minutos")
 TIME_SAID_RE = re.compile(r"\d|\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|"
                           r"trinta|quarenta|cinquenta|meia|meio dia|meia noite|minuto\w*|hora\w*|manha|tarde|noite|"
@@ -893,6 +918,53 @@ class Assistant:
         self.force_listen = threading.Event()
         self._stop = threading.Event()
         self._speaking = False
+        # o som pausa enquanto ele fala ou ouve (para o "para" ser entendido)
+        self.alarm = alarme.Alarm(on_end=self._alarm_ended,
+                                  hold=lambda: self.state in (FALANDO, OUVINDO) or self.force_listen.is_set())
+
+    # -- alarme (toca ate mandar parar)
+    def start_alarm(self, label: str) -> None:
+        if not self.alarm.ring(label):
+            return
+        self.events.add("acao", f"{label} tocando", "Diga “para” ou “soneca”, ou toque em Parar no painel.",
+                        pending=True, source="alarme")
+        self.on_event("alarm", label)
+        h, m = time.localtime().tm_hour, time.localtime().tm_min
+        why = re.search(r"\((.+)\)$", label)
+        hora_dita = f"{h} e {m}" if m else f"{h} {'hora' if h == 1 else 'horas'}"
+        self.say_async(f"Alarme! São {hora_dita}." + (f" {why.group(1).capitalize()}." if why else ""))
+
+    def _alarm_ended(self, label: str, reason: str) -> None:
+        self.events.resolve_kind("acao", "alarme")
+        self.on_event("alarm", None)
+        if reason == "sem_resposta":
+            self.events.add("acao", f"{label}: ninguém desligou", f"Toquei {alarme.RING_MAX_S // 60} minutos e parei sozinho.",
+                            pending=True, source="lembrete")
+
+    def alarm_command(self, text: str) -> bool:
+        """Enquanto o alarme toca: 'para', 'ja acordei', 'soneca', 'mais 10 minutos' (com ou sem o nome)."""
+        if not self.alarm.ringing:
+            return False
+        cmd = alarme.command(normalize(strip_wake(text, self.wake_re)))
+        if not cmd:
+            return False
+        if cmd[0] == "soneca":
+            self.snooze_alarm(cmd[1])
+        else:
+            self.stop_alarm()
+        return True
+
+    def stop_alarm(self) -> None:
+        if self.alarm.stop("parado"):
+            log.info("alarme desligado")
+            self.say_async("Alarme desligado.")
+
+    def snooze_alarm(self, minutes: int = alarme.SNOOZE_DEFAULT) -> None:
+        label = self.alarm.stop("soneca")
+        if label:
+            self.actions.snooze(label, int(minutes))
+            log.info("soneca de %s min", minutes)
+            self.say_async(f"Soneca de {int(minutes)} minuto{'s' if int(minutes) != 1 else ''}.")
 
     # -- controle vindo do painel
     def update_setting(self, key: str, value) -> None:
@@ -1536,6 +1608,29 @@ class Assistant:
         de uma vez so) para agora. Repeticao + horario na fala viram uma chamada de criar_rotina."""
         names = {(t.get("function") or {}).get("name") for t in tools}
         got = [(c.get("function") or {}).get("name", "") for c in calls]
+        if "criar_alarme" in names and ALARM_RX.search(normalize(text)):
+            # "me acorda as 7" / "alarme todo dia as 6": o modelo as vezes chama lembrete ou rotina (toca uma vez so)
+            if "criar_alarme" in got or not {"criar_lembrete", "criar_rotina"} & set(got):
+                return calls
+            args = {}
+            for c in calls:
+                fn = c.get("function") or {}
+                a = fn.get("arguments") or {}
+                if isinstance(a, str):
+                    try:
+                        a = json.loads(a)
+                    except Exception:
+                        a = {}
+                for k in ("horario", "em_minutos", "data", "dias"):
+                    if a.get(k):
+                        args.setdefault(k, a[k])
+            rot = rotinas.do_texto(alarm_text(text)) or {}
+            if rot.get("dias"):
+                args["dias"] = rot["dias"]
+            if rot.get("horario"):
+                args["horario"] = rot["horario"]
+            log.warning("pedido de alarme: %s virou criar_alarme %s", ",".join(got), args)
+            return [{"function": {"name": "criar_alarme", "arguments": args}}]
         if ("criar_rotina" not in names or "criar_rotina" in state["tools"] or "criar_rotina" in got
                 or not set(got) - {"listar_lembretes", "cancelar_lembrete"}):
             return calls
@@ -1921,7 +2016,7 @@ class Assistant:
                 dropped = []
                 for key in GROUNDED.get(name, ()):
                     # so a fala de agora: a mensagem do usuario tambem leva o contexto (data e hora atuais)
-                    said_time = key in ("em_minutos", "horario") and TIME_SAID_RE.search(normalize(text))
+                    said_time = key in ("em_minutos", "horario") and TIME_SAID_RE.search(normalize(alarm_text(text)))
                     if key in ("em_minutos", "horario") and args.get(key) and not said_time:
                         log.warning("%s=%r sem nenhum horario dito pelo usuario: ignorado", key, args[key])
                         args = {k: v for k, v in args.items() if k != key}
@@ -2143,6 +2238,8 @@ class Assistant:
     def _converse(self, request: str) -> None:
         """Responde e segue ouvindo alguns segundos sem precisar do nome."""
         while request and not self.should_stop():
+            if self.alarm_command(request):
+                return
             self.learner.ingest(request, "jarvis")
             self.on_event("heard", request)
             if self.settings.get("sound_end", True):
@@ -2347,7 +2444,7 @@ class Assistant:
                 continue
 
             # modo Jogo: nao transcreve nada (CPU livre); so o atalho Ctrl+Alt+J faz ele ouvir
-            if self.mode == "jogo" and self.opt("wake", False) is False:
+            if self.mode == "jogo" and self.opt("wake", False) is False and not self.alarm.ringing:
                 continue
             rec = self.recording
             if rec is not None and not self.opt("capture_mic", True):
@@ -2356,6 +2453,9 @@ class Assistant:
             if not text:
                 continue
             text = self._fix_wake(text)  # "Jervis", "Járvis", "Charvis"... viram "Donnie"
+            # alarme tocando: "para" / "soneca" valem sem o nome (frases curtas, para nao pegar a TV)
+            if self.alarm.ringing and len(normalize(text).split()) <= 8 and self.alarm_command(text):
+                continue
             if (rec is None and getattr(self, "parakeet", None) is not None and getattr(self, "whisper_fast", None)
                     and len(audio) < 3.5 * SAMPLE_RATE and not self.wake_re.search(normalize(text))):
                 # a Parakeet detecta o idioma sozinha e um "Donnie" curto vira "J'ai" (frances):

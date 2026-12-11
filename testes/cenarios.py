@@ -57,6 +57,13 @@ def lembrete(args):
     return f"Lembrete criado: {args.get('texto')}."
 
 
+def alarme_sim(args):  # mesmo formato do acoes._do_criar_alarme
+    if not (args.get("em_minutos") or args.get("horario")):
+        return ("FALTA horario: pergunte ao usuario a que horas tocar o alarme e chame criar_alarme de novo com"
+                " horario=HH:MM (ou em_minutos).")
+    return f"Pronto. O alarme toca às {args.get('horario') or 'logo'}, até você dizer 'para' ou 'soneca'. Diga isso ao usuario."
+
+
 def buscar_web(p):
     if "300" in p and "dolar" in p:  # mesmo formato do web.conversao
         return ("CONVERSAO AGORA (conta feita, fonte AwesomeAPI): 300 dolares = R$ 1.694,04. Cotacao usada: "
@@ -169,6 +176,7 @@ REPLIES = {
     "tempo": tempo,
     "criar_lembrete": lembrete,
     "criar_rotina": rotina,
+    "criar_alarme": alarme_sim,
     "abrir": abrir,
     "arquivos": arquivos,
     "whatsapp": lambda a: (f"ENVIADA: mandei “{a.get('mensagem')}” para {a.get('destino')} no WhatsApp."  # = navegador
@@ -376,6 +384,17 @@ SCENARIOS = [
      "falas": ["Toda segunda às 9h me lembra de pagar o aluguel"],
      "ok": lambda c, r: called(c, "criar_rotina", horario="09", dias="segunda", pedido="aluguel")
                         and not called(c, "criar_lembrete")},
+    # alarme (14/11): toca ate mandar parar; nao e lembrete que toca uma vez
+    {"nome": "alarme: me acorda",
+     "falas": ["Donnie, me acorda amanhã às 7 horas"],
+     "ok": lambda c, r: called(c, "criar_alarme", horario="07") and not called(c, "criar_lembrete")},
+    {"nome": "alarme: pergunta o horario",
+     "falas": ["Põe um alarme pra mim", "Seis e meia"],
+     "ok": lambda c, r: called(c, "criar_alarme", horario="06:30") and not called(c, "criar_lembrete")},
+    {"nome": "alarme que se repete",
+     "falas": ["Coloca um alarme de segunda a sexta às 6 da manhã"],
+     "ok": lambda c, r: called(c, "criar_alarme", horario="06", dias="uteis")
+                        and not called(c, "criar_rotina") and not called(c, "criar_lembrete")},
     # notificacoes do Windows (capacidade nova 14/11): le um banco falso no formato do Windows (notificacoes.py)
     {"nome": "notificacoes: o que chegou", "antes": notif_db,
      "falas": ["O que chegou de notificação no PC?"],
