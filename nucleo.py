@@ -422,6 +422,7 @@ DEFAULTS = {
     "muted": False,
     "always_on_top": True,
     "beep": True,  # bipe ao ouvir "Donnie"
+    "island_engine": "rust",  # rust (ilha/donnie-ilha.exe) | python (hud_ilha.py)
     "island_anchor": "baixo-direita",  # canto da Dynamic Island: topo|baixo - esquerda|centro|direita
     "hud_x": None,  # (antigo) posicao livre da luz
     "hud_y": None,

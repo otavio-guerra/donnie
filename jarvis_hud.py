@@ -32,6 +32,7 @@ import webview  # noqa: E402
 from PIL import ImageGrab  # noqa: E402
 
 import hud_ilha  # noqa: E402
+import hud_ilha_rust  # noqa: E402
 import hud_luz  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
@@ -58,7 +59,10 @@ class App:
         self._bd_stop = threading.Event()
         self.assistant = jv.Assistant(self._on_event)
         s = self.assistant.settings
-        self.luz = hud_ilha.Ilha(self._luz_status, self.toggle_panel, self.toggle_mute,
+        # ilha em Rust (leve, nao engasga) quando o exe existe; se cair, ela mesma volta para a do Python
+        ilha = hud_ilha_rust.IlhaRust if (s.get("island_engine", "rust") == "rust" and hud_ilha_rust.available()) \
+            else hud_ilha.Ilha
+        self.luz = ilha(self._luz_status, self.toggle_panel, self.toggle_mute,
                                  self._moved, anchor=s.get("island_anchor", "baixo-direita"))
 
     # ------------------------------------------------ eventos do motor

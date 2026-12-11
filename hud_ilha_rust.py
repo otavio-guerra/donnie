@@ -1,0 +1,114 @@
+"""Ponte para a ilha em Rust (ilha/): mesma cara do hud_ilha.Ilha para o jarvis_hud.
+
+O Python so manda o estado (uma linha ~30 vezes por segundo) e recebe cliques; o desenho de cada quadro
+fica no donnie-ilha.exe (~9 MB, <1% de CPU), e nao engasga quando o Donnie esta ocupado.
+Se o exe faltar ou cair, volta sozinho para a ilha em Python.
+"""
+from __future__ import annotations
+
+import logging
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import hud_ilha
+
+log = logging.getLogger("jarvis_voz.ilha")
+EXE = Path(__file__).resolve().parent / "ilha" / "target" / "release" / "donnie-ilha.exe"
+
+
+def available() -> bool:
+    return EXE.exists()
+
+
+class IlhaRust:
+    def __init__(self, get_status, on_click, on_right_click, on_moved, anchor: str = "baixo-direita") -> None:
+        self.get_status, self.on_click, self.on_right_click, self.on_moved = get_status, on_click, on_right_click, on_moved
+        self.anchor_name = anchor if anchor in hud_ilha.ANCHORS else "baixo-direita"
+        self._rect: tuple[int, int, int, int] | None = None
+        self._got_rect = threading.Event()
+        self._quit = threading.Event()
+        self._proc: subprocess.Popen | None = None
+        self._fallback: hud_ilha.Ilha | None = None
+
+    # ------------------------------------------------ o que o jarvis_hud usa
+    @property
+    def halign(self) -> str:
+        return self._fallback.halign if self._fallback else self.anchor_name.split("-")[1]
+
+    @property
+    def top(self) -> bool:
+        return self._fallback.top if self._fallback else self.anchor_name.startswith("topo")
+
+    def island_rect(self) -> tuple[int, int, int, int]:
+        if self._fallback:
+            return self._fallback.island_rect()
+        self._got_rect.wait(2.0)
+        return self._rect or (0, 0, 92, 32)
+
+    def stop(self) -> None:
+        self._quit.set()
+        if self._fallback:
+            self._fallback.stop()
+        p = self._proc
+        if p and p.poll() is None:
+            try:
+                p.stdin.write("q\n")
+                p.stdin.flush()
+            except Exception:
+                pass
+
+    # ------------------------------------------------ processo
+    def _read(self, p: subprocess.Popen) -> None:
+        for line in p.stdout:
+            parts = line.split()
+            if not parts:
+                continue
+            if parts[0] == "rect" and len(parts) == 5:
+                self._rect = tuple(int(v) for v in parts[1:])
+                self._got_rect.set()
+            elif parts[0] == "click":
+                threading.Thread(target=self.on_click, daemon=True).start()
+            elif parts[0] == "rclick":
+                threading.Thread(target=self.on_right_click, daemon=True).start()
+            elif parts[0] == "moved" and len(parts) == 2:
+                self.anchor_name = parts[1]
+                threading.Thread(target=self.on_moved, args=(parts[1],), daemon=True).start()
+
+    def run(self) -> None:
+        try:
+            p = self._proc = subprocess.Popen(
+                [str(EXE), self.anchor_name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                bufsize=1, creationflags=subprocess.CREATE_NO_WINDOW)
+        except Exception:
+            log.exception("ilha em Rust nao abriu; usando a ilha em Python")
+            return self._use_python()
+        threading.Thread(target=self._read, args=(p,), name="ilha-cliques", daemon=True).start()
+        last = None
+        while not self._quit.is_set() and p.poll() is None:
+            try:
+                st = self.get_status()
+                anchor = st.get("anchor") or self.anchor_name
+                if anchor in hud_ilha.ANCHORS:
+                    self.anchor_name = anchor
+                line = (f"s {st.get('state', 'aguardando')} {float(st.get('level', 0.0)):.3f} "
+                        f"{1 if st.get('learning') else 0} {self.anchor_name}\n")
+                if line != last or st.get("level"):
+                    p.stdin.write(line)
+                    p.stdin.flush()
+                    last = line
+            except (BrokenPipeError, OSError):
+                break
+            except Exception:
+                log.exception("ilha: estado")
+            time.sleep(1 / 30)
+        if not self._quit.is_set():
+            log.error("ilha em Rust fechou (codigo %s); usando a ilha em Python", p.poll())
+            self._use_python()
+
+    def _use_python(self) -> None:
+        self._fallback = hud_ilha.Ilha(self.get_status, self.on_click, self.on_right_click, self.on_moved,
+                                       anchor=self.anchor_name)
+        if not self._quit.is_set():
+            self._fallback.run()

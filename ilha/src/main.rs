@@ -1,0 +1,535 @@
+//! Ilha do Donnie em Rust: o mesmo desenho do `hud_ilha.py` (pilula preta, luz, brilho de borda e onda),
+//! sem Python no caminho de cada quadro. O Donnie conversa por linhas de texto:
+//!   entrada:  `s <estado> <nivel 0..1> <aprendendo 0|1> <canto>`   (e `q` ou fim da entrada = sair)
+//!   saida:    `rect x0 y0 x1 y1` (ilha em repouso, na tela) | `click` | `rclick` | `moved <canto>`
+#![windows_subsystem = "windows"]
+
+use std::io::{BufRead, Write};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+
+use windows_sys::Win32::Foundation::*;
+use windows_sys::Win32::Graphics::Gdi::*;
+use windows_sys::Win32::Media::{timeBeginPeriod, timeEndPeriod};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+const W: i32 = 460;
+const H: i32 = 120;
+const IDLE: f32 = 32.0;
+const IDLE_W: f32 = 92.0;
+const ACTIVE_W: f32 = 208.0;
+const ACTIVE_H: f32 = 38.0;
+const REC_W: f32 = 150.0;
+const PAD: f32 = 22.0;
+const EDGE: i32 = 10;
+const MARGIN: f32 = 30.0;
+const BODY: [f32; 3] = [6.0 / 255.0, 6.0 / 255.0, 9.0 / 255.0];
+const TEXT: [f32; 3] = [244.0, 245.0, 250.0];
+const ANCHORS: [&str; 6] = ["topo-esquerda", "topo-centro", "topo-direita", "baixo-esquerda", "baixo-centro", "baixo-direita"];
+
+fn look(state: &str) -> ([f32; 3], [f32; 3]) {
+    let (a, b) = match state {
+        "iniciando" => ((141, 147, 173), (140, 133, 255)),
+        "ouvindo" => ((90, 169, 255), (140, 133, 255)),
+        "entendendo" => ((140, 133, 255), (244, 114, 182)),
+        "pensando" => ((255, 181, 71), (255, 138, 101)),
+        "falando" => ((127, 255, 212), (52, 211, 194)),
+        "pausado" => ((141, 147, 173), (141, 147, 173)),
+        "erro" => ((255, 100, 112), (255, 138, 101)),
+        "gravando" => ((255, 84, 104), (255, 138, 101)),
+        "gerando" => ((255, 181, 71), (140, 133, 255)),
+        _ => ((108, 99, 255), (140, 133, 255)),
+    };
+    let f = |c: (u8, u8, u8)| [c.0 as f32, c.1 as f32, c.2 as f32];
+    (f(a), f(b))
+}
+
+fn glow_of(state: &str) -> f32 {
+    match state {
+        "ouvindo" => 1.0,
+        "falando" => 0.85,
+        "entendendo" => 0.55,
+        "pensando" => 0.5,
+        "gravando" => 0.35,
+        "gerando" => 0.45,
+        _ => 0.0,
+    }
+}
+
+// ------------------------------------------------ animacao (iguais ao Python)
+struct Spring { x: f32, v: f32, omega: f32, zeta: f32 }
+
+impl Spring {
+    fn step(&mut self, target: f32, dt: f32) -> f32 {
+        let dt = dt.min(0.1);
+        let n = ((dt / 0.008) as i32).max(1);
+        let h = dt / n as f32;
+        for _ in 0..n {
+            let a = self.omega * self.omega * (target - self.x) - 2.0 * self.zeta * self.omega * self.v;
+            self.v += a * h;
+            self.x += self.v * h;
+        }
+        self.x
+    }
+    fn moving(&self) -> bool { self.v.abs() > 0.5 }
+}
+
+fn ease_to(cur: f32, target: f32, dt: f32, rate: f32) -> f32 {
+    cur + (target - cur) * (1.0 - (-rate * dt.min(0.1)).exp())
+}
+
+fn clamp01(v: f32) -> f32 { v.clamp(0.0, 1.0) }
+fn mix3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] { [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] }
+fn norm(c: [f32; 3]) -> [f32; 3] { [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0] }
+
+// ------------------------------------------------ estado vindo do Donnie
+#[derive(Clone)]
+struct Status { state: String, level: f32, learning: bool, anchor: String }
+
+struct Ilha {
+    hwnd: HWND,
+    x: i32,
+    y: i32,
+    anchor: String,
+    sw: Spring,
+    sh: Spring,
+    level: f32,
+    text_a: f32,
+    glow_x: f32,
+    learn_x: f32,
+    mic_x: f32,
+    bars: [f32; 7],
+    last_active: f32,
+    animating: bool,
+    t0: Instant,
+    last_t: f32,
+    drag: Option<(i32, i32, i32, i32, bool)>,
+    canvas: Vec<f32>, // rgba, W*H*4
+}
+
+static mut ILHA: *mut Ilha = std::ptr::null_mut();
+
+fn say(line: &str) {
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(out, "{line}");
+    let _ = out.flush();
+}
+
+fn work_area() -> RECT {
+    let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut r as *mut _ as *mut _, 0) };
+    r
+}
+
+impl Ilha {
+    fn halign(&self) -> &str { self.anchor.split('-').nth(1).unwrap_or("direita") }
+    fn top(&self) -> bool { self.anchor.starts_with("topo") }
+
+    fn place(&mut self, anchor: &str) {
+        self.anchor = if ANCHORS.contains(&anchor) { anchor.to_string() } else { "baixo-direita".to_string() };
+        let r = work_area();
+        let pad = PAD as i32;
+        self.x = match self.halign() {
+            "esquerda" => r.left + EDGE - pad,
+            "direita" => r.right - W + pad - EDGE,
+            _ => (r.left + r.right) / 2 - W / 2,
+        };
+        self.y = if self.top() { r.top + EDGE - pad } else { r.bottom - H + pad - EDGE };
+        if !self.hwnd.is_null() {
+            unsafe { SetWindowPos(self.hwnd, HWND_TOPMOST, self.x, self.y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE) };
+        }
+        let (cx, cy) = self.shape_center(IDLE_W, IDLE);
+        let x0 = (self.x as f32 + cx - IDLE_W / 2.0) as i32;
+        let y0 = (self.y as f32 + cy - IDLE / 2.0) as i32;
+        say(&format!("rect {} {} {} {}", x0, y0, x0 + IDLE_W as i32, y0 + IDLE as i32));
+    }
+
+    fn nearest_anchor(&self) -> String {
+        let r = work_area();
+        let (cx, cy) = (self.x as f32 + W as f32 / 2.0, self.y as f32 + H as f32 / 2.0);
+        let wdt = (r.right - r.left) as f32;
+        let col = if cx < r.left as f32 + wdt / 3.0 { "esquerda" } else if cx > r.left as f32 + 2.0 * wdt / 3.0 { "direita" } else { "centro" };
+        format!("{}-{}", if cy < (r.top + r.bottom) as f32 / 2.0 { "topo" } else { "baixo" }, col)
+    }
+
+    fn shape_center(&self, w: f32, h: f32) -> (f32, f32) {
+        let cx = match self.halign() {
+            "esquerda" => PAD + w / 2.0,
+            "direita" => W as f32 - PAD - w / 2.0,
+            _ => W as f32 / 2.0,
+        };
+        let cy = if self.top() { PAD + h / 2.0 } else { H as f32 - PAD - h / 2.0 };
+        (cx, cy)
+    }
+
+    /// Um quadro inteiro no `canvas` (rgb ja multiplicado pelo alpha, como o Python manda ao Windows).
+    fn frame(&mut self, st: &Status) {
+        let now = self.t0.elapsed().as_secs_f32();
+        let dt = (now - self.last_t).min(1.0 / 45.0);
+        self.last_t = now;
+        let t = now;
+        if st.anchor != self.anchor && self.drag.is_none() && !st.anchor.is_empty() {
+            let a = st.anchor.clone();
+            self.place(&a);
+        }
+        let state = st.state.as_str();
+        let (ca, cb) = look(state);
+        self.level = ease_to(self.level, st.level, dt, 9.0);
+        let lvl = self.level;
+        if state != "aguardando" && state != "pausado" {
+            self.last_active = now;
+        }
+        let live = matches!(state, "ouvindo" | "entendendo" | "pensando" | "falando" | "gerando");
+        let (mut tw, th) = if live { (ACTIVE_W, ACTIVE_H) } else if state == "gravando" { (REC_W, IDLE + 2.0) } else { (IDLE_W, IDLE) };
+        if state == "ouvindo" {
+            tw += 10.0 * lvl;
+        }
+        let w = self.sw.step(tw, dt);
+        let h = self.sh.step(th, dt);
+        let span = (tw - IDLE_W).max(1.0);
+        let progress = if tw > IDLE_W { clamp01((w - IDLE_W) / span) } else { 0.0 };
+        let bars_on = live || state == "gravando";
+        self.text_a = ease_to(self.text_a, if bars_on && progress > 0.45 { 1.0 } else { 0.0 }, dt, if bars_on { 12.0 } else { 20.0 });
+        let ta = self.text_a;
+        self.glow_x = ease_to(self.glow_x, glow_of(state) * (0.75 + 0.35 * lvl), dt, 3.0);
+        let g_amt = self.glow_x;
+        self.learn_x = ease_to(self.learn_x, if st.learning { 1.0 } else { 0.0 }, dt, 4.0);
+        let l_amt = self.learn_x;
+        self.animating = self.sw.moving() || self.sh.moving() || (ta - if bars_on { 1.0 } else { 0.0 }).abs() > 0.01;
+        let mic_on = !matches!(state, "pausado" | "erro" | "iniciando");
+        self.mic_x = ease_to(self.mic_x, (1.0 - ta) * if mic_on { 1.0 } else { 0.0 }, dt, 8.0);
+
+        self.canvas.iter_mut().for_each(|v| *v = 0.0);
+        let (cx, cy) = self.shape_center(w, h);
+        let (hw, hh) = (w / 2.0, h / 2.0);
+        let x0 = (cx - hw - MARGIN).max(0.0) as i32;
+        let x1 = ((cx + hw + MARGIN) as i32).min(W);
+        let y0 = (cy - hh - MARGIN).max(0.0) as i32;
+        let y1 = ((cy + hh + MARGIN) as i32).min(H);
+        let seg = (hw - hh).max(0.0);
+        let (c1, c2) = (norm(ca), norm(cb));
+        let thinking = matches!(state, "pensando" | "entendendo" | "gerando");
+
+        // luz do Donnie (raio animado como no Python)
+        let (ox, oy) = (cx - hw + hh, cy);
+        let mut r_orb = hh * 0.52;
+        if state == "ouvindo" {
+            r_orb *= 1.0 + 0.18 * lvl;
+        } else if state == "falando" {
+            r_orb *= 1.0 + 0.045 * (0.5 + 0.5 * (t * 4.2).sin());
+        }
+        r_orb *= 1.0 + 0.03 * (t * 1.5).sin();
+        let reach = hh * 0.52 * 2.6 + 10.0;
+        let speed = match state { "ouvindo" => 1.0, "entendendo" => 1.3, "pensando" => 1.6, "falando" => 1.1, _ => 0.35 };
+        let blobs: Vec<(f32, f32, [f32; 3])> = [(0.45f32, 1.0f32), (0.35, -1.6), (0.25, 2.3)].iter().enumerate().map(|(k, &(amp, sp))| {
+            let aa = t * speed * sp + k as f32 * 2.1;
+            let c = if k % 2 == 0 { c2 } else { c1 };
+            (aa.cos() * r_orb * amp, aa.sin() * r_orb * amp, [c[0] * 0.55 + 0.25, c[1] * 0.55 + 0.25, c[2] * 0.55 + 0.25])
+        }).collect();
+        let halo_c = [c1[0] * 0.6 + c2[0] * 0.4, c1[1] * 0.6 + c2[1] * 0.4, c1[2] * 0.6 + c2[2] * 0.4];
+        let mint = norm([127.0, 255.0, 212.0]);
+        let orange = norm([255.0, 159.0, 10.0]);
+        let (mx, my) = (cx + hw - hh * 0.95, cy);
+
+        for py in y0..y1 {
+            for px in x0..x1 {
+                let (xf, yf) = (px as f32, py as f32);
+                // capsula (raio = metade da altura)
+                let qx = xf.clamp(cx - seg, cx + seg);
+                let (dxn, dyn_) = (xf - qx, yf - cy);
+                let dist = (dxn * dxn + dyn_ * dyn_).sqrt() + 1e-6;
+                let d = dist - hh;
+                let ny = dyn_ / dist;
+                let ds = (dxn * dxn + (dyn_ - 3.0) * (dyn_ - 3.0)).sqrt() - hh;
+                let shadow = (-(ds.max(0.0)).powi(2) / (2.0 * 49.0)).exp() * 0.38 * clamp01(d + 0.5);
+
+                let (mut grgb, mut ga) = ([0.0f32; 3], 0.0f32);
+                if g_amt > 0.01 {
+                    let ang = dyn_.atan2((xf - cx) * (h / w.max(1.0)));
+                    let col = mix3(c1, c2, 0.5 + 0.5 * (ang * 2.0 + t * 1.2).sin());
+                    let spread = 5.0 + 3.5 * lvl;
+                    ga = (-(d.max(0.0)).powi(2) / (2.0 * spread * spread)).exp() * g_amt * 0.62;
+                    if thinking {
+                        ga *= 0.35 + 0.65 * (0.5 + 0.5 * (ang - t * 3.2).cos()).powi(3);
+                    }
+                    ga *= clamp01(d + 1.0);
+                    grgb = [col[0] * ga, col[1] * ga, col[2] * ga];
+                }
+                let inside = clamp01(0.5 - d);
+                let top_l = clamp01(1.0 - (yf - (cy - hh)) / h.max(1.0));
+                let rim = (-((d + 0.8) * (d + 0.8)) / (2.0 * 0.49)).exp();
+                let light = clamp01(-ny);
+                let mut rgb = [0.0f32; 3];
+                for c in 0..3 {
+                    let mut b = BODY[c] + top_l.powi(3) * 0.05 + rim * (0.05 + 0.20 * light.powf(1.6));
+                    if g_amt > 0.01 {
+                        b += rim * g_amt * 0.35 * (grgb[c] / ga.max(1e-3));
+                    }
+                    rgb[c] = clamp01(b) * inside + grgb[c] * (1.0 - inside);
+                }
+                let mut a = inside + (ga + shadow * (1.0 - ga)) * (1.0 - inside);
+
+                // luz do Donnie
+                let (dx, dy) = (xf - ox, yf - oy);
+                if dx.abs() < reach && dy.abs() < reach {
+                    let r = r_orb;
+                    let dd = (dx * dx + dy * dy).sqrt();
+                    let ang = dy.atan2(dx);
+                    let mut body = mix3(c1, c2, 0.5 + 0.5 * (ang * 2.0 + t * speed * 1.7).sin());
+                    for &(bx, by, bc) in &blobs {
+                        let g = (-((dx - bx).powi(2) + (dy - by).powi(2)) / (2.0 * (r * 0.42).powi(2))).exp() * 0.6;
+                        for c in 0..3 { body[c] += bc[c] * g; }
+                    }
+                    let hl = (-((dx + r * 0.35).powi(2) + (dy + r * 0.45).powi(2)) / (2.0 * (r * 0.35).powi(2))).exp() * 0.4;
+                    let core = clamp01(r + 0.6 - dd);
+                    let halo = if dd > r { (-(dd - r).powi(2) / (2.0 * (r * 0.6).powi(2))).exp() * 0.55 } else { 0.0 };
+                    for c in 0..3 {
+                        let bb = clamp01(body[c] + hl);
+                        rgb[c] += halo_c[c] * halo * (1.0 - rgb[c]);
+                        rgb[c] = bb * core + rgb[c] * (1.0 - core);
+                    }
+                    a = core + a * (1.0 - core);
+                    if l_amt > 0.02 { // anel mint: aprendizado ligado
+                        let mut ring = (-((dd - (r + 2.6)).powi(2)) / (2.0 * 0.75 * 0.75)).exp() * 0.9 * l_amt;
+                        if state == "aguardando" { ring *= 0.75 + 0.25 * (t * 1.2).sin(); }
+                        for c in 0..3 { rgb[c] = mint[c] * ring + rgb[c] * (1.0 - ring); }
+                        a = ring + a * (1.0 - ring);
+                    }
+                }
+
+                // ponto do microfone (laranja, como o do iOS)
+                if self.mic_x > 0.02 {
+                    let dd = ((xf - mx).powi(2) + (yf - my).powi(2)).sqrt();
+                    let dot = clamp01(2.9 - dd) * self.mic_x;
+                    let halo = (-dd * dd / (2.0 * 3.2 * 3.2)).exp() * 0.35 * self.mic_x;
+                    for c in 0..3 {
+                        rgb[c] += orange[c] * halo * (1.0 - rgb[c]);
+                        rgb[c] = orange[c] * dot + rgb[c] * (1.0 - dot);
+                    }
+                }
+                let i = ((py * W + px) * 4) as usize;
+                self.canvas[i..i + 3].copy_from_slice(&rgb);
+                self.canvas[i + 3] = a;
+            }
+        }
+        if ta > 0.02 {
+            self.wave(cx, cy, hw, hh, ta, state, ca, t);
+        }
+    }
+
+    /// Onda de audio na ponta direita.
+    fn wave(&mut self, cx: f32, cy: f32, hw: f32, hh: f32, ta: f32, state: &str, ca: [f32; 3], t: f32) {
+        let n = 7usize;
+        let (gap, bw) = (4.6f32, 3.0f32);
+        let span = n as f32 * gap;
+        let right = cx + hw - hh * 0.95;
+        let e = ta.min(1.0);
+        let alpha = e * e * (3.0 - 2.0 * e);
+        let col = norm(mix3(ca, TEXT, 0.12));
+        let lvl = self.level;
+        for i in 0..n {
+            let fi = i as f32;
+            let mid = 1.0 - (fi - (n as f32 - 1.0) / 2.0).abs() / ((n as f32 - 1.0) / 2.0);
+            let target = match state {
+                "ouvindo" | "gravando" => 0.14 + lvl * (0.45 + 0.55 * mid) * (0.7 + 0.3 * (t * 7.0 + fi * 1.7).sin()),
+                "falando" => 0.2 + (0.25 + 0.4 * mid) * (0.5 + 0.5 * (t * (4.0 + fi * 0.6) + fi * 1.3).sin()),
+                _ => 0.14 + 0.22 * (0.5 + 0.5 * (t * 3.0 - fi * 0.8).sin()) * (0.6 + 0.4 * mid),
+            };
+            self.bars[i] += (target - self.bars[i]) * 0.2;
+            let bh = (self.bars[i] * hh * 1.5).max(3.0);
+            let bx = right - span + fi * gap;
+            let (rx0, rx1) = (bx, bx + bw);
+            let (ry0, ry1) = (cy - bh / 2.0, cy + bh / 2.0);
+            let rad = 1.5f32;
+            let (bcx, bcy) = ((rx0 + rx1) / 2.0, (ry0 + ry1) / 2.0);
+            let (ex, ey) = ((rx1 - rx0) / 2.0 - rad, (ry1 - ry0) / 2.0 - rad);
+            for py in (ry0.floor() as i32 - 1).max(0)..(ry1.ceil() as i32 + 1).min(H) {
+                for px in (rx0.floor() as i32 - 1).max(0)..(rx1.ceil() as i32 + 1).min(W) {
+                    let qx = ((px as f32 + 0.5 - bcx).abs() - ex).max(0.0);
+                    let qy = ((py as f32 + 0.5 - bcy).abs() - ey).max(0.0);
+                    let cov = clamp01(0.5 - ((qx * qx + qy * qy).sqrt() - rad)) * alpha;
+                    if cov <= 0.0 { continue; }
+                    let k = ((py * W + px) * 4) as usize;
+                    for c in 0..3 { self.canvas[k + c] = col[c] * cov + self.canvas[k + c] * (1.0 - cov); }
+                    self.canvas[k + 3] = cov + self.canvas[k + 3] * (1.0 - cov);
+                }
+            }
+        }
+    }
+}
+
+unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    let il = ILHA;
+    if il.is_null() {
+        return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+    let il = &mut *il;
+    let mut pt = POINT { x: 0, y: 0 };
+    match msg {
+        WM_MOUSEACTIVATE => MA_NOACTIVATE as LRESULT,
+        WM_LBUTTONDOWN => {
+            GetCursorPos(&mut pt);
+            il.drag = Some((pt.x, pt.y, il.x, il.y, false));
+            SetCapture(hwnd);
+            0
+        }
+        WM_MOUSEMOVE => {
+            if let Some((sx, sy, wx, wy, moved)) = il.drag {
+                GetCursorPos(&mut pt);
+                if moved || (pt.x - sx).abs() + (pt.y - sy).abs() > 5 {
+                    il.x = wx + pt.x - sx;
+                    il.y = wy + pt.y - sy;
+                    il.drag = Some((sx, sy, wx, wy, true));
+                }
+            }
+            0
+        }
+        WM_LBUTTONUP => {
+            if let Some((_, _, _, _, moved)) = il.drag.take() {
+                ReleaseCapture();
+                if moved {
+                    let a = il.nearest_anchor();
+                    il.place(&a); // gruda no canto mais perto
+                    say(&format!("moved {a}"));
+                } else {
+                    say("click");
+                }
+            }
+            0
+        }
+        WM_RBUTTONUP => {
+            say("rclick");
+            0
+        }
+        WM_DESTROY => {
+            PostQuitMessage(0);
+            0
+        }
+        _ => DefWindowProcW(hwnd, msg, wp, lp),
+    }
+}
+
+fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
+
+fn main() {
+    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new() }));
+    let quit = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    {
+        let (status, quit) = (status.clone(), quit.clone());
+        std::thread::spawn(move || { // o Donnie manda o estado; fim da entrada = o Donnie fechou
+            for line in std::io::stdin().lock().lines() {
+                let Ok(line) = line else { break };
+                let p: Vec<&str> = line.split_whitespace().collect();
+                match p.as_slice() {
+                    ["q"] => break,
+                    ["s", st, lvl, learn, anchor] => {
+                        let mut s = status.lock().unwrap();
+                        s.state = st.to_string();
+                        s.level = lvl.parse().unwrap_or(0.0);
+                        s.learning = *learn == "1";
+                        s.anchor = anchor.to_string();
+                    }
+                    _ => {}
+                }
+            }
+            quit.store(true, std::sync::atomic::Ordering::SeqCst);
+        });
+    }
+    let anchor = std::env::args().nth(1).unwrap_or_else(|| "baixo-direita".into());
+
+    unsafe {
+        SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE); // igual ao jarvis_hud (awareness 2)
+        timeBeginPeriod(1); // sem isso cada espera vira ~15,6 ms e a animacao engasga
+        let hinst = GetModuleHandleW(std::ptr::null());
+        let class = wide("DonnieIlhaRust");
+        let wc = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: 0,
+            lpfnWndProc: Some(wndproc),
+            cbClsExtra: 0,
+            cbWndExtra: 0,
+            hInstance: hinst,
+            hIcon: std::ptr::null_mut(),
+            hCursor: LoadCursorW(std::ptr::null_mut(), IDC_HAND),
+            hbrBackground: std::ptr::null_mut(),
+            lpszMenuName: std::ptr::null(),
+            lpszClassName: class.as_ptr(),
+            hIconSm: std::ptr::null_mut(),
+        };
+        RegisterClassExW(&wc);
+        let mut il = Box::new(Ilha {
+            hwnd: std::ptr::null_mut(), x: 0, y: 0, anchor: String::new(),
+            sw: Spring { x: IDLE_W, v: 0.0, omega: 11.0, zeta: 0.80 },
+            sh: Spring { x: IDLE, v: 0.0, omega: 13.0, zeta: 0.90 },
+            level: 0.0, text_a: 0.0, glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, bars: [0.0; 7],
+            last_active: 0.0, animating: false, t0: Instant::now(), last_t: 0.0, drag: None,
+            canvas: vec![0.0; (W * H * 4) as usize],
+        });
+        il.place(&anchor);
+        il.hwnd = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+            class.as_ptr(), wide("Donnie").as_ptr(), WS_POPUP, il.x, il.y, W, H,
+            std::ptr::null_mut(), std::ptr::null_mut(), hinst, std::ptr::null());
+        ILHA = &mut *il;
+
+        let screen = GetDC(std::ptr::null_mut());
+        let mem = CreateCompatibleDC(screen);
+        let mut bmi: BITMAPINFO = std::mem::zeroed();
+        bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bmi.bmiHeader.biWidth = W;
+        bmi.bmiHeader.biHeight = -H;
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+        let dib = CreateDIBSection(mem, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+        SelectObject(mem, dib);
+        ShowWindow(il.hwnd, SW_SHOWNOACTIVATE);
+
+        let mut msg: MSG = std::mem::zeroed();
+        let start = Instant::now();
+        let (mut last_render, mut last_top, mut period) = (-1.0f32, 0.0f32, 1.0f32 / 8.0);
+        while !quit.load(std::sync::atomic::Ordering::SeqCst) {
+            let tick = Instant::now();
+            while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            let now = start.elapsed().as_secs_f32();
+            let dragging = il.drag.map(|d| d.4).unwrap_or(false);
+            if dragging || now - last_render >= period - 0.002 {
+                last_render = now;
+                let st = status.lock().unwrap().clone();
+                il.frame(&st);
+                let px = std::slice::from_raw_parts_mut(bits as *mut u8, (W * H * 4) as usize);
+                for (i, p) in px.chunks_exact_mut(4).enumerate() {
+                    let c = &il.canvas[i * 4..i * 4 + 4];
+                    p[0] = (clamp01(c[2]) * 255.0) as u8;
+                    p[1] = (clamp01(c[1]) * 255.0) as u8;
+                    p[2] = (clamp01(c[0]) * 255.0) as u8;
+                    p[3] = (clamp01(c[3]) * 255.0) as u8;
+                }
+                let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+                let dst = POINT { x: il.x, y: il.y };
+                let size = SIZE { cx: W, cy: H };
+                let src = POINT { x: 0, y: 0 };
+                UpdateLayeredWindow(il.hwnd, screen, &dst, &size, mem, &src, 0, &blend, ULW_ALPHA);
+                if now - last_top > 10.0 { // continua por cima mesmo com apps em tela cheia
+                    SetWindowPos(il.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    last_top = now;
+                }
+                let busy = il.animating || il.glow_x > 0.02 || (il.t0.elapsed().as_secs_f32() - il.last_active) < 3.0;
+                period = if il.animating || dragging { 1.0 / 60.0 } else if busy { 1.0 / 30.0 } else { 1.0 / 4.0 };
+            }
+            let spent = tick.elapsed().as_secs_f32();
+            if spent < 1.0 / 60.0 {
+                std::thread::sleep(std::time::Duration::from_secs_f32(1.0 / 60.0 - spent));
+            }
+        }
+        timeEndPeriod(1);
+        DestroyWindow(il.hwnd);
+        ILHA = std::ptr::null_mut();
+    }
+}
