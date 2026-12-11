@@ -58,13 +58,19 @@ O HUD foi feito para pesar pouco (cerca de 1% de CPU em repouso). Se a sua placa
 | Arquivo | Papel |
 |---|---|
 | `jarvis_hud.py` | Ponto de entrada: ilha, painel e ponte com a página |
-| `jarvis_voz.py` | Motor de voz: microfone, reconhecimento, conversa, modos |
+| `jarvis_voz.py` | Classe `Assistant` (estado, alarme, controles do painel, laço principal) |
+| `nucleo.py` | Ajustes, constantes, travas do agente (dicas de ferramenta, argumentos forçados) e utilitários |
+| `audio.py` | Microfone (escuta com VAD) e fala progressiva |
+| `agente/` | Cérebro: `conversa.py` (prompt e modelo), `travas.py` (correções do modelo pequeno), `loop.py` (loop do agente) |
+| `partes/` | `modos.py`, `bomdia.py` e `voz.py` (fala, transcrição e conversa por voz) |
 | `hud_ilha.py`, `hud_luz.py` | A ilha (janela com alpha por pixel) |
 | `painel.html` | O painel (Agora, Feed, Modos, Memória, Ajustes) |
 | `mente.py` | Memória longa, reflexão, curiosidade e iniciativa |
 | `evolucao.py` | Propostas de mudança: cópia separada, conferência, aplicar e desfazer |
 | `mente_modelo/constituicao.md` | Princípios e limites (copiada para a pasta de dados na 1ª vez) |
-| `acoes.py` | Ações (ferramentas do modelo) e permissões |
+| `acoes.py` | Classe `Actions`: executa as ferramentas, pede permissão e registra |
+| `acoes_base.py` | Catálogo das ferramentas (`TOOLS`), categorias e permissões padrão |
+| `ferramentas/` | As ferramentas, um arquivo por grupo (lembretes, internet, sistema, pc, abrir...) |
 | `bomdia.py` | Fontes e montagem do "Bom dia" |
 | `modos.py` | Modos, gravação de reunião/aula e atas |
 | `voz_aprendizado.py` | Aprendizado do jeito de falar |

@@ -2,11 +2,11 @@
 
 Três pontos de extensão, cada um num arquivo só. Nenhum precisa mexer no resto do app.
 
-## 1. Uma ação nova (`acoes.py`)
+## 1. Uma ação nova (`acoes_base.py` + `ferramentas/`)
 
 O modelo escolhe a ferramenta sozinho (tool calling do Ollama).
 
-1. Descreva a ferramenta em `TOOLS`:
+1. Descreva a ferramenta em `TOOLS` (`acoes_base.py`):
 
 ```python
 {"type": "function", "function": {
@@ -20,7 +20,9 @@ O modelo escolhe a ferramenta sozinho (tool calling do Ollama).
 CATEGORY["tocar_musica"] = "abrir"
 ```
 
-3. Implemente `_do_<nome>` na classe `Actions`. Os argumentos chegam como parâmetros e o texto devolvido é o que ele fala:
+3. Implemente `_do_<nome>` no arquivo do grupo em `ferramentas/` (por exemplo `ferramentas/sistema.py`, que já
+   cuida de mídia; um grupo novo vira um arquivo novo com uma classe `XMixin`, incluída na lista de bases de
+   `Actions` em `acoes.py`). Os argumentos chegam como parâmetros e o texto devolvido é o que ele fala:
 
 ```python
 def _do_tocar_musica(self, busca: str) -> str:

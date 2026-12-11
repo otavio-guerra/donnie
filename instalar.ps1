@@ -96,6 +96,11 @@ $origem = $PSScriptRoot
 $pular = @('ajustes*', 'Iniciar_Jarvis*', 'Parar_Jarvis*', 'jarvis_painel.py', '*.log')  # coisas so da maquina do autor
 Get-ChildItem $origem -File | Where-Object { $n = $_.Name; $_.Extension -in '.py', '.html', '.txt', '.md', '.ps1' -and -not ($pular | Where-Object { $n -like $_ }) } |
     Copy-Item -Destination $app -Force
+foreach ($pasta in 'agente', 'partes', 'ferramentas') {  # modulos do Donnie divididos em pastas (2026-12)
+    $destino = Join-Path $app $pasta
+    New-Item -ItemType Directory -Force $destino | Out-Null
+    Get-ChildItem (Join-Path $origem $pasta) -File -Filter *.py | Copy-Item -Destination $destino -Force
+}
 Ok "App copiado para $app"
 if (-not (Test-Path (Join-Path $venv 'Scripts\python.exe'))) {
     Info "Criando o ambiente Python..."
