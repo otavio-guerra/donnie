@@ -457,6 +457,7 @@ class Api:
             "finalizing": a.finalizing,
             "alarm": a.alarm.status(),
             "groq": __import__("nuvem").status(),
+            "gemini": __import__("nuvem").status("gemini"),
         }
 
     def _pending_count(self) -> int:
@@ -782,14 +783,20 @@ class Api:
             self._app.assistant.update_setting(key, value)
 
     def set_groq_key(self, key: str) -> dict:
+        return self.set_cloud_key("groq", key)
+
+    def set_cloud_key(self, provider: str, key: str) -> dict:
         """Guarda a chave protegida pelo Windows e testa; a chave nunca volta para a pagina nem vai para o log."""
         import nuvem
+        if provider not in nuvem.PROVIDERS:
+            return {"ok": False, "msg": "Provedor desconhecido."}
         if not (key or "").strip():
-            return {"ok": nuvem.has_key(), "msg": "Cole a chave antes de salvar." if not nuvem.has_key() else "Chave mantida."}
-        nuvem.save_key(key)
+            has = nuvem.has_key(provider)
+            return {"ok": has, "msg": "Chave mantida." if has else "Cole a chave antes de salvar."}
+        nuvem.save_key(key, provider)
         try:
-            nuvem.chat([{"role": "user", "content": "Responda so: ok"}], [], 5)
-            return {"ok": True, "msg": "Chave salva e testada: " + nuvem.status()["model"]}
+            nuvem.chat([{"role": "user", "content": "Responda so: ok"}], [], 5, only=provider)
+            return {"ok": True, "msg": "Chave salva e testada: " + nuvem.status(provider)["model"]}
         except Exception as e:
             code = getattr(e, "code", None)
             why = "chave recusada" if code in (401, 403) else f"{type(e).__name__}"

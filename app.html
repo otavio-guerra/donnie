@@ -487,6 +487,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
           <div class="ctl"><div class="seg" id="brainSeg"><button data-v="auto">Automático</button><button data-v="groq">Groq</button><button data-v="local">Só no PC</button></div></div></div>
         <div class="set"><div><div class="k">Chave da Groq</div><div class="h" id="groqMsg">Crie grátis em console.groq.com/keys. Fica protegida pela sua conta do Windows.</div></div>
           <div class="ctl"><input class="txt" id="groqKey" type="password" autocomplete="off" placeholder="gsk_..." style="width:200px"><button class="btn pri" id="groqSave">Salvar e testar</button></div></div>
+        <div class="set"><div><div class="k">Chave do Gemini (reserva)</div><div class="h" id="gemMsg">Opcional e grátis em aistudio.google.com/apikey. Entra quando a Groq bate o limite.</div></div>
+          <div class="ctl"><input class="txt" id="gemKey" type="password" autocomplete="off" placeholder="AIza..." style="width:200px"><button class="btn" id="gemSave">Salvar e testar</button></div></div>
         <div class="set"><div><div class="k">WhatsApp, e-mail e tela na nuvem</div><div class="h">Desligado: conversas que leem essas coisas ficam só no PC.</div></div>
           <div class="ctl"><label class="sw"><input type="checkbox" id="cloudPriv"><span></span></label></div></div>
         <div class="set"><div><div class="k">Modelo do PC</div><div class="h">Modelo local no Ollama (usado sem internet ou sem a Groq).</div></div><div class="ctl"><select id="model" style="width:240px"></select></div></div>
@@ -983,6 +985,14 @@ async function loadSettings() {
   const g = (await api("status") || {}).groq || {};
   $("groqKey").placeholder = g.key ? "Chave salva (cole outra para trocar)" : "gsk_...";
   if (g.key) $("groqMsg").textContent = g.paused_s ? `Pausada: ${g.why} (volta em ${Math.ceil(g.paused_s / 60)} min)` : (g.model ? "Usando " + g.model : "Chave salva.");
+  const gm = (await api("status") || {}).gemini || {};
+  $("gemKey").placeholder = gm.key ? "Chave salva (cole outra para trocar)" : "AIza...";
+  if (gm.key) $("gemMsg").textContent = gm.paused_s ? `Pausado: ${gm.why}` : (gm.model ? "Reserva pronta: " + gm.model : "Chave salva.");
+  $("gemSave").onclick = async () => {
+    $("gemMsg").textContent = "Testando...";
+    const r = await api("set_cloud_key", "gemini", $("gemKey").value) || {};
+    $("gemKey").value = ""; $("gemMsg").textContent = r.msg || ""; toast(r.ok ? "Gemini ligado" : "Gemini não respondeu");
+  };
   $("groqSave").onclick = async () => {
     $("groqMsg").textContent = "Testando...";
     const r = await api("set_groq_key", $("groqKey").value) || {};
