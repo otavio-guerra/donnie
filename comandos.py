@@ -29,6 +29,8 @@ TIMER = re.compile(r"(poe|coloca|cria|marca|faz|liga|inicia)? ?(um )?(timer|temp
 HORA = re.compile(r"(que horas (sao|e)|me (diz|fala) as horas|horas)")
 DATA = re.compile(r"(que dia (e )?hoje|hoje e que dia|qual (e )?a data( de hoje)?|que dia e hoje)")
 BLOQUEIO = re.compile(r"(bloqueia|trava) (o pc|a tela|o computador)")
+PC = re.compile(r"(como ((ta|esta|anda) )?(o |meu |o meu )?(pc|computador)|(o |meu )?(pc|computador) ((ta|esta) )?(lento|pesado|travando)"
+                r"|quanto de (ram|memoria) (tem livre|livre|esta livre|sobrou)|como ta a memoria)")
 
 
 def clean(text: str, wake: re.Pattern | None = None) -> str:
@@ -56,7 +58,42 @@ def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = N
         return "criar_lembrete", {"texto": "Timer", "em_minutos": n}
     if BLOQUEIO.fullmatch(t):
         return "energia", {"acao": "bloquear"}
+    if PC.fullmatch(t):
+        return "", estado_pc()
     return None
+
+
+def estado_pc() -> str:
+    """RAM, CPU, discos e o programa que mais pesa, em uma fala curta (sem IA)."""
+    import psutil
+
+    mem = psutil.virtual_memory()
+    cpu = psutil.cpu_percent(interval=0.5)
+    partes = [f"Memória: {mem.available / 2**30:.1f} GB livres de {mem.total / 2**30:.0f}".replace(".", ","),
+              f"processador em {cpu:.0f}%"]
+    for d in ("C:\\", "E:\\"):
+        try:
+            livre = psutil.disk_usage(d).free / 2**30
+            partes.append(f"disco {d[0]} com {livre:.0f} GB livres" + (" (quase cheio!)" if livre < 5 else ""))
+        except OSError:
+            pass
+    bat = psutil.sensors_battery()
+    if bat:
+        partes.append(f"bateria em {bat.percent:.0f}%" + (" carregando" if bat.power_plugged else ""))
+    soma: dict[str, int] = {}
+    for pr in psutil.process_iter(["name", "memory_info"]):
+        try:
+            nome = (pr.info["name"] or "").removesuffix(".exe")
+            soma[nome] = soma.get(nome, 0) + pr.info["memory_info"].rss
+        except (psutil.Error, AttributeError, TypeError):
+            pass
+    nome, rss = max(soma.items(), key=lambda kv: kv[1], default=("", 0))
+    frase = ", ".join(partes) + "."
+    if nome:
+        frase += f" Quem mais usa memória agora é o {nome}, com {rss / 2**30:.1f} GB.".replace(f"{rss / 2**30:.1f}", f"{rss / 2**30:.1f}".replace(".", ","))
+    if mem.percent >= 85:
+        frase += " A memória está quase cheia: fechar o que não está usando deve ajudar."
+    return frase
 
 
 if __name__ == "__main__":  # autoteste: python comandos.py
@@ -75,6 +112,10 @@ if __name__ == "__main__":  # autoteste: python comandos.py
         "timer de 2 horas": ("criar_lembrete", {"texto": "Timer", "em_minutos": 120}),
         "bloqueia o PC": ("energia", {"acao": "bloquear"}),
     }
+    for f in ("como está meu PC?", "Donnie, o computador tá lento", "quanto de RAM tem livre"):
+        r = match(f, wake, now)
+        assert r and r[0] == "" and "Memória" in r[1], (f, r)
+    print(match("como tá o PC", wake, now)[1])
     ia = ["Aumenta mais um pouco", "pausa o vídeo do YouTube e abre o Spotify", "que horas é o jogo do Galo",
           "me lembra de tomar água daqui a 10 minutos", "desliga o PC", "abaixa o volume do Discord",
           "toca Legião Urbana", "qual a data do carnaval"]
