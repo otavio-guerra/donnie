@@ -203,8 +203,9 @@ def _chat(p: str, messages: list[dict], tools: list[dict], max_tokens: int, thin
         payload["tools"] = tools
     if test and p == "groq":
         payload["seed"] = 7
-    if "gpt-oss" in model:
+    if "gpt-oss" in model:  # o raciocinio conta no limite: sem folga, a resposta curta sai vazia
         payload["reasoning_effort"] = "medium" if think else "low"
+        payload["max_tokens"] += 2048 if think else 1024
     t0 = time.monotonic()
     try:
         r = _req("/chat/completions", payload, key, 30, p)
