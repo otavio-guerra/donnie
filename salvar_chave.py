@@ -17,6 +17,7 @@ key = getpass.getpass(f"Cole a chave da {name} e aperte Enter (ela nao aparece e
 if not key.strip():
     sys.exit("Nada colado; nada mudou.")
 nuvem.save_key(key, p)
+print(f"Guardada (criptografada) em {nuvem._key_file(p)}")
 del key
 try:
     nuvem.chat([{"role": "user", "content": "Responda so: ok"}], [], 5, only=p)
