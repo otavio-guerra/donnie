@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from nucleo import *  # noqa: F401,F403 (mesmos nomes de antes da divisao)
+import comandos
 import nuvem
 
 
@@ -70,6 +71,9 @@ class ConversaMixin:
         return system, tools, max_tokens, model
 
     def _ask(self, text: str) -> str:
+        quick = self._exact(text)
+        if quick is not None:
+            return quick
         t = self.brain.task
         recent = bool(t and time.time() - t["ts"] < 10 * 60)
         task_text = (t["goal"] + " " if recent else "") + text  # "deixa azul" ainda e sobre o Desigma
@@ -91,6 +95,31 @@ class ConversaMixin:
             self.mind.record_conversation(text, answer)
         except Exception:
             log.exception("memoria longa")
+        return answer
+
+    def _exact(self, text: str) -> str | None:
+        """Comando exato (hora, volume, musica, timer, bloquear): executa sem IA. None = segue para a IA."""
+        hit = comandos.match(text, self.wake_re)
+        if not hit:
+            return None
+        name, args = hit
+        if not name:
+            answer = args
+            msgs = [{"role": "user", "content": text}]
+        else:
+            if not self.settings.get("actions_enabled", True):
+                return None
+            res = self.actions.handle(name, args, "voz")
+            if res.get("confirm"):  # pede "sim" (permissao nos ajustes): a IA cuida da conversa da aprovacao
+                return None
+            answer = res["say"]
+            self.brain.log_action(name, args, answer)
+            # no historico como se a IA tivesse chamado: "aumenta mais um pouco" depois continua funcionando
+            msgs = [{"role": "user", "content": text},
+                    {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": name, "arguments": args}}]},
+                    {"role": "tool", "tool_name": name, "content": answer}]
+        self.brain.add_turn(f"t{time.time():.3f}", [*msgs, {"role": "assistant", "content": answer}])
+        log.info("comando exato: %s %s -> %s", name or "resposta", args if name else "", answer)
         return answer
 
     def _warm_model(self) -> None:
