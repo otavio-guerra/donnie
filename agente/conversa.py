@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from nucleo import *  # noqa: F401,F403 (mesmos nomes de antes da divisao)
 import comandos
+import erros
 import nuvem
 
 
@@ -96,6 +97,10 @@ class ConversaMixin:
         except Exception:
             log.exception("memoria longa")
         return answer
+
+    def _brain_error(self, e: BaseException) -> str:
+        """O que falar quando a IA inteira falhou: causa e o que fazer, nunca o nome tecnico do erro."""
+        return erros.cerebro(e, nuvem.status(), self.settings.get("model") or self.default_model)
 
     def _exact(self, text: str) -> str | None:
         """Comando exato (hora, volume, musica, timer, bloquear): executa sem IA. None = segue para a IA."""

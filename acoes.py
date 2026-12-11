@@ -16,6 +16,7 @@ Permissoes por categoria (ajustes.json, actions_perm): auto | perguntar | bloque
 from __future__ import annotations
 
 from acoes_base import *  # noqa: F401,F403 (mesmos nomes de antes da divisao)
+import erros  # noqa: E402
 from ferramentas.lembretes import LembretesMixin  # noqa: E402
 from ferramentas.notas import NotasMixin  # noqa: E402
 from ferramentas.abrir import AbrirMixin  # noqa: E402
@@ -154,7 +155,7 @@ class Actions(LembretesMixin, NotasMixin, AbrirMixin, CanaisMixin, SistemaMixin,
             except Exception as e:
                 log.exception("mcp %s", name)
                 self.a.events.add("erro", f"O {mcp[0]} falhou em {mcp[1]}", str(e)[:300])
-                return f"ERRO: o {mcp[0]} falhou: {e}"
+                return f"ERRO: o {mcp[0]} falhou: {erros.motivo(e)}. Explique ao usuario em uma frase."
             self.a.events.add("acao", f"{mcp[0]}: {mcp[1].replace('_', ' ')}", out[:300],
                               meta={"mcp": mcp[0], "args": args})
             return out
@@ -180,8 +181,8 @@ class Actions(LembretesMixin, NotasMixin, AbrirMixin, CanaisMixin, SistemaMixin,
             log.exception("acao %s", name)
             self.a.events.add("erro", f"Não consegui {self.describe(name, args)}", str(e))
             self._report("excecao", name, f"{name}({args}) levantou {type(e).__name__}: {e}")
-            return (f"ERRO ao executar {name}: {type(e).__name__}: {str(e)[:200]}. Explique ao usuario em uma frase"
-                    " o que deu errado; nao repita a mesma chamada.")
+            return (f"ERRO: nao consegui {self.describe(name, args)}: {erros.motivo(e)}. Explique ao usuario em"
+                    " uma frase o que aconteceu e o que ele pode fazer; nao repita a mesma chamada.")
         return say
 
     def _report(self, kind: str, tool: str, evidence: str) -> None:

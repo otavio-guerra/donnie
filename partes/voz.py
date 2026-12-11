@@ -190,7 +190,14 @@ class VozMixin:
                 self._set_state(ERRO)
                 if self.settings.get("sound_errors", True):
                     self.sound("erro")
-                time.sleep(1.5)
+                why = self._brain_error(e)  # antes ficava vermelho e calado: agora diz o motivo e o que fazer
+                self.on_event("answer", why)
+                self._set_state(FALANDO)
+                try:
+                    self._say(why)
+                except Exception:
+                    log.exception("falar o erro")
+                self._set_state(self._idle_state())
                 return
             log.info("resposta: %s", answer)
             self.on_event("answer", answer)

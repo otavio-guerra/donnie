@@ -342,7 +342,7 @@ class AgenteMixin:
             except Exception as e:
                 log.exception("pedido digitado")
                 self.events.add("erro", "Não consegui responder", f"Pedido: {text}\nMotivo: {e}")
-                answer = f"Deu um erro: {e}"
+                answer = self._brain_error(e)
             finally:
                 self._speaker = None
             if sp is not None:
