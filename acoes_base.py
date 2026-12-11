@@ -39,7 +39,7 @@ TOOLS = [
         "name": "criar_alarme", "description": ("Alarme/despertador que toca ate o usuario mandar parar ('me acorda as"
                                                 " 7h', 'poe um alarme pras 6:30', 'alarme todo dia util as 6h')."),
         "parameters": {"type": "object", "properties": {
-            "horario": {"type": "string", "description": "HH:MM em 24h"},
+            "horario": {"type": "string", "description": "HH:MM em 24h; sem 'da tarde/noite' e de manha (seis e meia = 06:30)"},
             "em_minutos": {"type": "number", "description": "daqui a quantos minutos (para 'daqui a X')"},
             "data": {"type": "string", "description": "AAAA-MM-DD se nao for hoje nem amanha"},
             "dias": {"type": "string", "description": "so se repete: todo_dia, dias_uteis, fim_de_semana ou 'segunda,quarta'"},

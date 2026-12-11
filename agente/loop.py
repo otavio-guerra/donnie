@@ -89,8 +89,14 @@ class AgenteMixin:
         if sp is not None:  # frase dizendo que fez algo so sai da boca dele se a acao rodou mesmo
             sp.gate = honest
         for _step in range(7):
-            msg = self._chat(model, messages, tools, max_tokens, think=think,
-                             on_text=sp.feed if sp is not None else None)
+            if flags.pop("force_now", False):  # modelo grande: a ferramenta e obvia, chama sem gastar outra chamada
+                msg = {"role": "assistant", "content": "", "cloud": True}
+            else:
+                msg = self._chat(model, messages, tools, max_tokens, think=think,
+                                 on_text=sp.feed if sp is not None else None)
+            # modelo grande da nuvem: dispensa as travas de "adivinhar a ferramenta" feitas para o de 4B
+            # (elas custam uma chamada a mais e o limite gratis e 8 mil tokens/min); honestidade continua valendo
+            big = bool(msg.pop("cloud", False))
             if msg.get("thinking"):
                 log.info("pensou (%.1fs): %s", time.monotonic() - t0, re.sub(r"\s+", " ", msg["thinking"])[:400])
             calls = (msg.get("tool_calls") or [])[:5]
@@ -150,7 +156,14 @@ class AgenteMixin:
                 hint = next((h for h, rx in TOOL_HINTS if h in names and not state["used"]
                              and rx.search(normalize(text))), None)
                 refused = not state["used"] and REFUSAL_RE.search(normalize(answer))
-                if tools and not flags["refusal"] and (refused or hint):
+                if big and hint and not flags["refusal"] and forceable(hint, text):
+                    # o modelo grande perguntou/recusou algo que uma ferramenta de leitura resolve: chama direto
+                    flags["refusal"], flags["force"], flags["force_now"] = True, hint, True
+                    log.warning("chamando %s direto (o modelo da nuvem nao chamou): %r", hint, answer[:120])
+                    if sp is not None:
+                        sp.drop_held()
+                    continue
+                if tools and not flags["refusal"] and (refused or (hint and not big)):  # grande: so se recusou
                     # disse que nao consegue, ou o pedido e claramente de uma ferramenta que ele nao usou
                     flags["refusal"] = True
                     if forceable(hint, text):
@@ -169,7 +182,7 @@ class AgenteMixin:
                          " agora. Se nenhuma faz, repita sua resposta."))})
                     think = True
                     continue
-                if multi and not flags["parts"] and state["used"] and "criar_rotina" not in state["tools"]:
+                if multi and not big and not flags["parts"] and state["used"] and "criar_rotina" not in state["tools"]:
                     done = {(m.get("tool_calls") or [{}])[0].get("function", {}).get("name") for m in messages
                             if m.get("role") == "assistant" and m.get("tool_calls")}
                     n_calls = sum(len(m.get("tool_calls") or []) for m in messages[start:] if m.get("role") == "assistant")

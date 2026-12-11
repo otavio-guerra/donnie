@@ -204,9 +204,14 @@ def chat(messages: list[dict], tools: list[dict], max_tokens: int, think: bool =
                          (lambda t: (sent.append(t), on_text(t))) if on_text else None, test)
         except urllib.error.HTTPError as e:
             err = e
-            if test and e.code == 429 and not sent:  # bateria de testes: espera o limite em vez de cair no local
+            if e.code == 400 and not sent:  # a Groq as vezes gera uma chamada de ferramenta torta: tenta de novo 1x
+                try:
+                    return _chat(p, messages, tools, max_tokens, think, on_text, test)
+                except Exception as again:
+                    e = err = again
+            if test and getattr(e, "code", 0) == 429 and not sent:  # bateria de testes: espera o limite em vez de cair no local
                 for _ in range(6):
-                    time.sleep(min(float(e.headers.get("retry-after") or 20), 60) + 2)
+                    time.sleep(min(float(e.headers.get("retry-after") or 20), 60) + 2)  # noqa
                     _states[p]["until"] = 0.0
                     try:
                         return _chat(p, messages, tools, max_tokens, think, on_text, test)
@@ -261,6 +266,11 @@ def _chat(p: str, messages: list[dict], tools: list[dict], max_tokens: int, thin
             _pause(3600, "chave recusada", p)
         elif e.code >= 500:
             _pause(120, f"{name} fora do ar ({e.code})", p)
+        elif e.code == 400:  # pedido mal formado: o motivo vem no corpo (sem a chave, so a mensagem de erro)
+            try:
+                log.warning("%s recusou o pedido: %s", name, e.read()[:400].decode("utf-8", "replace"))
+            except Exception:
+                pass
         raise
     except Exception as e:
         _pause(60, f"sem internet ou {name} lenta ({type(e).__name__})", p)
@@ -297,4 +307,4 @@ def _chat(p: str, messages: list[dict], tools: list[dict], max_tokens: int, thin
             args = {}
         tool_calls.append({"id": c.get("id"), "function": {"name": f.get("name", ""), "arguments": args}})
     log.info("nuvem: %s respondeu em %.1fs (%d ferramentas)", model, time.monotonic() - t0, len(tool_calls))
-    return {"role": "assistant", "content": "".join(content), "thinking": "", "tool_calls": tool_calls}
+    return {"role": "assistant", "content": "".join(content), "thinking": "", "tool_calls": tool_calls, "cloud": True}

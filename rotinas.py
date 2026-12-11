@@ -91,8 +91,8 @@ def dias(texto: str) -> str | None:
     if re.search(r"\b((fim|fins) de semana|sabado e domingo|domingo e sabado)\b", t):
         return "fim_de_semana"
     achados = [d for d in DIAS if re.search(rf"\b{d}s?\b", t)]
-    if achados:
-        return ",".join(achados)
+    if achados:  # lista que e um grupo ('segunda,terca,...,sexta' do modelo grande) vira o nome do grupo
+        return next((g for g, ds in GRUPOS.items() if ds == {DIAS.index(d) for d in achados}), ",".join(achados))
     if re.search(r"\b(todo dia|todos os dias|todo santo dia|diariamente|toda (manha|tarde|noite)|todas as "
                  r"(manhas|tardes|noites)|todo)\b", t) or t.strip() in ("todo dia", "todos", "diario", "sempre"):
         return "todo_dia"

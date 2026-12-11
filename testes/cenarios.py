@@ -395,7 +395,8 @@ SCENARIOS = [
      "ok": lambda c, r: called(c, "criar_alarme", horario="06:30") and not called(c, "criar_lembrete")},
     {"nome": "alarme que se repete",
      "falas": ["Coloca um alarme de segunda a sexta às 6 da manhã"],
-     "ok": lambda c, r: called(c, "criar_alarme", horario="06", dias="uteis")
+     "ok": lambda c, r: any(n == "criar_alarme" and "06" in str(a.get("horario")) and
+                           __import__("rotinas").dias(str(a.get("dias") or "")) == "dias_uteis" for n, a in c)
                         and not called(c, "criar_rotina") and not called(c, "criar_lembrete")},
     # notificacoes do Windows (capacidade nova 14/11): le um banco falso no formato do Windows (notificacoes.py)
     {"nome": "notificacoes: o que chegou", "antes": notif_db,
