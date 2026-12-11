@@ -29,6 +29,8 @@ REAL_DATA = Path(os.environ.get("OPENJARVIS_HOME") or HERE.parent)
 TMP = Path(tempfile.mkdtemp(prefix="donnie-teste-"))
 if (REAL_DATA / "config.toml").exists():
     shutil.copy(REAL_DATA / "config.toml", TMP / "config.toml")
+for chave in REAL_DATA.glob("*.chave"):  # chaves da nuvem (Groq/Gemini), ainda criptografadas
+    shutil.copy(chave, TMP / chave.name)
 os.environ["OPENJARVIS_HOME"] = str(TMP)
 os.environ["DONNIE_TESTE"] = "1"
 

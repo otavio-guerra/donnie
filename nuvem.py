@@ -13,6 +13,7 @@ import ctypes
 import ctypes.wintypes as wt
 import json
 import logging
+import os
 import time
 import urllib.error
 import urllib.request
@@ -84,7 +85,8 @@ def has_key(p: str | None = None) -> bool:
 
 # ------------------------------------------------ estado
 def _ok(p: str) -> bool:
-    return _key_file(p).exists() and time.time() >= _states[p]["until"]
+    # na bateria de testes a pausa nao vale: ela espera o limite (sem isso o teste cairia no modelo do PC)
+    return _key_file(p).exists() and (time.time() >= _states[p]["until"] or bool(os.environ.get("DONNIE_TESTE")))
 
 
 def available() -> bool:
@@ -133,6 +135,33 @@ def _model(key: str, p: str = "groq") -> str:
     return st["model"]
 
 
+def _short(text: str, limit: int) -> str:
+    """Primeira frase: as descricoes longas foram escritas para o modelo de 4B; o grande entende com menos."""
+    text = " ".join(str(text or "").split())
+    cut = text.find(". ")
+    text = text[:cut + 1] if 0 < cut < limit else text
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "..."
+
+
+def compact_tools(tools: list[dict]) -> list[dict]:
+    """Mesmas ferramentas com descricoes curtas: ~2/3 menos tokens (o plano gratis da Groq e 8 mil por minuto)."""
+    out = []
+    for t in tools:
+        f = dict(t.get("function") or {})
+        f["description"] = _short(f.get("description", ""), 200)
+        params = dict(f.get("parameters") or {})
+        props = {}
+        for k, v in (params.get("properties") or {}).items():
+            v = dict(v)
+            if "description" in v:
+                v["description"] = _short(v["description"], 90)
+            props[k] = v
+        params["properties"] = props
+        f["parameters"] = params
+        out.append({**t, "function": f})
+    return out
+
+
 def _to_openai(messages: list[dict]) -> list[dict]:
     """Ollama -> OpenAI: chamadas ganham id e argumentos em texto; resultados apontam para a chamada."""
     out, pending = [], []
@@ -173,6 +202,21 @@ def chat(messages: list[dict], tools: list[dict], max_tokens: int, think: bool =
         try:  # se ja comecou a falar e caiu no meio, nao tenta o proximo (repetiria a frase)
             return _chat(p, messages, tools, max_tokens, think,
                          (lambda t: (sent.append(t), on_text(t))) if on_text else None, test)
+        except urllib.error.HTTPError as e:
+            err = e
+            if test and e.code == 429 and not sent:  # bateria de testes: espera o limite em vez de cair no local
+                for _ in range(6):
+                    time.sleep(min(float(e.headers.get("retry-after") or 20), 60) + 2)
+                    _states[p]["until"] = 0.0
+                    try:
+                        return _chat(p, messages, tools, max_tokens, think, on_text, test)
+                    except urllib.error.HTTPError as again:
+                        if again.code != 429:
+                            raise
+                        e = err = again
+            if sent:
+                raise
+            log.warning("%s falhou (%s); tentando o proximo", PROVIDERS[p]["name"], e)
         except Exception as e:
             err = e
             if sent:
@@ -200,7 +244,7 @@ def _chat(p: str, messages: list[dict], tools: list[dict], max_tokens: int, thin
                "max_tokens": max(max_tokens, 400 if tools else 0, 1400 if think else 0),
                "stream": on_text is not None}
     if tools:
-        payload["tools"] = tools
+        payload["tools"] = compact_tools(tools)
     if test and p == "groq":
         payload["seed"] = 7
     if "gpt-oss" in model:  # o raciocinio conta no limite: sem folga, a resposta curta sai vazia
