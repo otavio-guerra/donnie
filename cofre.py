@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import string
+import unicodedata
 from pathlib import Path
 from urllib.parse import quote
 
@@ -74,9 +75,14 @@ def graph(configured: str = "") -> dict:
     return {"ok": True, "vault": vault.name, "total": len(notes), "nodes": out_nodes, "edges": out_edges, "hub": hub}
 
 
+def _fold(s: str) -> str:
+    """minusculas e sem acento: 'preferências' casa com 'preferencias'."""
+    return "".join(c for c in unicodedata.normalize("NFKD", str(s).lower()) if not unicodedata.combining(c))
+
+
 def search(query: str, configured: str = "", limit: int = 8) -> list:
     """Busca no texto das notas (so leitura): devolve titulo, pasta e o trecho em volta do achado."""
-    q = " ".join(str(query).lower().split())
+    q = " ".join(_fold(query).split())
     vault = find_vault(configured)
     if len(q) < 3 or not vault:
         return []
@@ -84,13 +90,13 @@ def search(query: str, configured: str = "", limit: int = 8) -> list:
     hits = []
     for f in _files(vault):
         body = _body(f)
-        low = body.lower()
-        if not all(w in low or w in f.stem.lower() for w in words):
+        low, stem = _fold(body), _fold(f.stem)
+        if not all(w in low or w in stem for w in words):
             continue
         i = low.find(words[0])
         a = max(0, i - 50) if i >= 0 else 0
         snip = " ".join(body[a:a + 160].split())
-        score = (3 if words[0] in f.stem.lower() else 0) + low.count(words[0])
+        score = (3 if words[0] in stem else 0) + low.count(words[0])
         rel = f.relative_to(vault)
         hits.append((score, {"id": rel.as_posix(), "title": f.stem, "group": rel.parts[0] if len(rel.parts) > 1 else "Raiz", "snip": snip}))
     hits.sort(key=lambda h: -h[0])
@@ -135,4 +141,5 @@ if __name__ == "__main__":
     assert note(n["id"])["ok"]
     r = search(n["title"])
     assert r and all(k in r[0] for k in ("id", "title", "snip")) and search("ab") == []
+    assert search("preferencias") and len(search("PREFERÊNCIAS")) == len(search("preferencias"))
     print(f"ok: {len(g['nodes'])} notas, {len(g['edges'])} ligacoes, hub={n['title']}")
