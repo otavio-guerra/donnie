@@ -85,7 +85,7 @@ class IlhaRust:
             log.exception("ilha em Rust nao abriu; usando a ilha em Python")
             return self._use_python()
         threading.Thread(target=self._read, args=(p,), name="ilha-cliques", daemon=True).start()
-        last = None
+        last, last_t = None, None
         while not self._quit.is_set() and p.poll() is None:
             try:
                 st = self.get_status()
@@ -98,6 +98,12 @@ class IlhaRust:
                     p.stdin.write(line)
                     p.stdin.flush()
                     last = line
+                tm = st.get("timer")
+                tline = f"t {tm[0]} {tm[1]:.1f}\n" if tm else "t -\n"
+                if tline != last_t:
+                    p.stdin.write(tline)
+                    p.stdin.flush()
+                    last_t = tline
             except (BrokenPipeError, OSError):
                 break
             except Exception:

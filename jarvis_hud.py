@@ -113,7 +113,29 @@ class App:
         return {"state": state, "level": level, "line": line, "info": self.info,
                 "anchor": a.settings.get("island_anchor", "baixo-direita"),
                 "learning": bool(a.settings.get("learning")) and not a.settings.get("muted"),
-                "learning_busy": a.learner.state == "consolidando"}
+                "learning_busy": a.learner.state == "consolidando", "timer": self._island_timer()}
+
+    def _island_timer(self) -> tuple[str, float] | None:
+        """Timer ou fase do pomodoro mais proximo (ate 3 h) para a contagem na ilha; le o banco a cada 2 s."""
+        now = time.time()
+        cache = getattr(self, "_timer_cache", (0.0, None))
+        if now - cache[0] < 2:
+            return cache[1]
+        found = None
+        try:
+            for r in self.assistant.actions.reminders():  # ja vem em ordem de horario
+                if r["due"] - now > 3 * 3600:
+                    break
+                if r.get("kind") == "pomodoro":
+                    found = ("pausa" if ": pausa" in r["text"] else "foco", r["due"])
+                elif r["text"].strip().lower().startswith(("timer", "temporizador")):
+                    found = ("timer", r["due"])
+                if found:
+                    break
+        except Exception:
+            jv.log.exception("ilha: timer")
+        self._timer_cache = (now, found)
+        return found
 
     def _moved(self, anchor: str) -> None:
         self.assistant.update_setting("island_anchor", anchor)

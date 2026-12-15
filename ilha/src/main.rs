@@ -1,12 +1,13 @@
 //! Ilha do Donnie em Rust: o mesmo desenho do `hud_ilha.py` (pilula preta, luz, brilho de borda e onda),
 //! sem Python no caminho de cada quadro. O Donnie conversa por linhas de texto:
 //!   entrada:  `s <estado> <nivel 0..1> <aprendendo 0|1> <canto>`   (e `q` ou fim da entrada = sair)
+//!             `t <foco|pausa|timer> <fim em segundos unix>` | `t -`   (contagem regressiva na ilha parada)
 //!   saida:    `rect x0 y0 x1 y1` (ilha em repouso, na tela) | `click` | `rclick` | `moved <canto>`
 #![windows_subsystem = "windows"]
 
 use std::io::{BufRead, Write};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Gdi::*;
@@ -23,6 +24,7 @@ const IDLE_W: f32 = 92.0;
 const ACTIVE_W: f32 = 208.0;
 const ACTIVE_H: f32 = 38.0;
 const REC_W: f32 = 150.0;
+const TIMER_W: f32 = 150.0;
 const PAD: f32 = 22.0;
 const EDGE: i32 = 10;
 const MARGIN: f32 = 30.0;
@@ -87,7 +89,7 @@ fn norm(c: [f32; 3]) -> [f32; 3] { [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0] }
 
 // ------------------------------------------------ estado vindo do Donnie
 #[derive(Clone)]
-struct Status { state: String, level: f32, learning: bool, anchor: String }
+struct Status { state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)> }
 
 struct Ilha {
     hwnd: HWND,
@@ -98,6 +100,8 @@ struct Ilha {
     sh: Spring,
     level: f32,
     text_a: f32,
+    timer_a: f32,
+    tcache: (String, Vec<u8>, i32, i32),
     glow_x: f32,
     learn_x: f32,
     mic_x: f32,
@@ -183,7 +187,11 @@ impl Ilha {
             self.last_active = now;
         }
         let live = matches!(state, "ouvindo" | "entendendo" | "pensando" | "falando" | "gerando");
-        let (mut tw, th) = if live { (ACTIVE_W, ACTIVE_H) } else if state == "gravando" { (REC_W, IDLE + 2.0) } else { (IDLE_W, IDLE) };
+        let unix = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+        let timer = st.timer.as_ref().filter(|_| matches!(state, "aguardando" | "pausado"))
+            .map(|(k, due)| (k.clone(), (due - unix).max(0.0)));
+        let (mut tw, th) = if live { (ACTIVE_W, ACTIVE_H) } else if state == "gravando" { (REC_W, IDLE + 2.0) }
+            else if timer.is_some() { (TIMER_W, IDLE) } else { (IDLE_W, IDLE) };
         if state == "ouvindo" {
             tw += 10.0 * lvl;
         }
@@ -194,13 +202,15 @@ impl Ilha {
         let bars_on = live || state == "gravando";
         self.text_a = ease_to(self.text_a, if bars_on && progress > 0.45 { 1.0 } else { 0.0 }, dt, if bars_on { 12.0 } else { 20.0 });
         let ta = self.text_a;
+        self.timer_a = ease_to(self.timer_a, if timer.is_some() && progress > 0.45 { 1.0 } else { 0.0 }, dt, 12.0);
         self.glow_x = ease_to(self.glow_x, glow_of(state) * (0.75 + 0.35 * lvl), dt, 3.0);
         let g_amt = self.glow_x;
         self.learn_x = ease_to(self.learn_x, if st.learning { 1.0 } else { 0.0 }, dt, 4.0);
         let l_amt = self.learn_x;
-        self.animating = self.sw.moving() || self.sh.moving() || (ta - if bars_on { 1.0 } else { 0.0 }).abs() > 0.01;
+        self.animating = self.sw.moving() || self.sh.moving() || (ta - if bars_on { 1.0 } else { 0.0 }).abs() > 0.01
+            || (self.timer_a - if timer.is_some() { 1.0 } else { 0.0 }).abs() > 0.01;
         let mic_on = !matches!(state, "pausado" | "erro" | "iniciando");
-        self.mic_x = ease_to(self.mic_x, (1.0 - ta) * if mic_on { 1.0 } else { 0.0 }, dt, 8.0);
+        self.mic_x = ease_to(self.mic_x, (1.0 - ta) * (1.0 - self.timer_a) * if mic_on { 1.0 } else { 0.0 }, dt, 8.0);
 
         self.canvas.iter_mut().for_each(|v| *v = 0.0);
         let (cx, cy) = self.shape_center(w, h);
@@ -318,6 +328,35 @@ impl Ilha {
         if ta > 0.02 {
             self.wave(cx, cy, hw, hh, ta, state, ca, t);
         }
+        if let Some((kind, left)) = timer.filter(|_| self.timer_a > 0.02) {
+            self.countdown(&kind, left, cx + hw - hh * 0.55, cy);
+        }
+    }
+
+    /// "12:34" na ponta direita: laranja no foco, verde na pausa, branco no timer.
+    fn countdown(&mut self, kind: &str, left: f64, right: f32, cy: f32) {
+        let s = left.ceil() as i64;
+        let txt = if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{:02}:{:02}", s / 60, s % 60) };
+        if self.tcache.0 != txt {
+            let (m, w, h) = unsafe { text_mask(&txt, 15) };
+            self.tcache = (txt, m, w, h);
+        }
+        let col = norm(match kind { "foco" => [255.0, 159.0, 10.0], "pausa" => [127.0, 255.0, 212.0], _ => TEXT });
+        let (w, h) = (self.tcache.2, self.tcache.3);
+        let (x0, y0) = ((right - w as f32).round() as i32, (cy - h as f32 / 2.0).round() as i32);
+        let e = self.timer_a.min(1.0);
+        let fade = e * e * (3.0 - 2.0 * e);
+        for y in 0..h {
+            for x in 0..w {
+                let (px, py) = (x0 + x, y0 + y);
+                if px < 0 || py < 0 || px >= W || py >= H { continue; }
+                let m = self.tcache.1[(y * w + x) as usize] as f32 / 255.0 * fade;
+                if m <= 0.0 { continue; }
+                let k = ((py * W + px) * 4) as usize;
+                for c in 0..3 { self.canvas[k + c] = col[c] * m + self.canvas[k + c] * (1.0 - m); }
+                self.canvas[k + 3] = m + self.canvas[k + 3] * (1.0 - m);
+            }
+        }
     }
 
     /// Onda de audio na ponta direita.
@@ -412,10 +451,44 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
     }
 }
 
+/// Texto em tons de cinza (cobertura 0..255) desenhado pelo GDI, para compor por cima da pilula.
+unsafe fn text_mask(s: &str, px: i32) -> (Vec<u8>, i32, i32) {
+    let dc = CreateCompatibleDC(std::ptr::null_mut());
+    let face = wide("Segoe UI Semibold");
+    let font = CreateFontW(-px, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET as u32, OUT_DEFAULT_PRECIS as u32, CLIP_DEFAULT_PRECIS as u32,
+                           ANTIALIASED_QUALITY as u32, (DEFAULT_PITCH | FF_DONTCARE) as u32, face.as_ptr());
+    let old_font = SelectObject(dc, font);
+    let t: Vec<u16> = s.encode_utf16().collect();
+    let mut sz = SIZE { cx: 0, cy: 0 };
+    GetTextExtentPoint32W(dc, t.as_ptr(), t.len() as i32, &mut sz);
+    let (w, h) = (sz.cx.max(1) + 2, sz.cy.max(1));
+    let mut bmi: BITMAPINFO = std::mem::zeroed();
+    bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+    bmi.bmiHeader.biWidth = w;
+    bmi.bmiHeader.biHeight = -h;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+    let dib = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+    let old_bmp = SelectObject(dc, dib);
+    SetBkMode(dc, TRANSPARENT as i32);
+    SetTextColor(dc, 0x00FF_FFFF);
+    TextOutW(dc, 1, 0, t.as_ptr(), t.len() as i32);
+    GdiFlush();
+    let raw = std::slice::from_raw_parts(bits as *const u8, (w * h * 4) as usize);
+    let mask = raw.chunks_exact(4).map(|p| p[1]).collect();
+    SelectObject(dc, old_bmp);
+    SelectObject(dc, old_font);
+    DeleteObject(dib);
+    DeleteObject(font);
+    DeleteDC(dc);
+    (mask, w, h)
+}
+
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
 
 fn main() {
-    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new() }));
+    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None }));
     let quit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let (status, quit) = (status.clone(), quit.clone());
@@ -425,6 +498,8 @@ fn main() {
                 let p: Vec<&str> = line.split_whitespace().collect();
                 match p.as_slice() {
                     ["q"] => break,
+                    ["t", "-"] => status.lock().unwrap().timer = None,
+                    ["t", kind, due] => status.lock().unwrap().timer = due.parse().ok().map(|d| (kind.to_string(), d)),
                     ["s", st, lvl, learn, anchor] => {
                         let mut s = status.lock().unwrap();
                         s.state = st.to_string();
@@ -464,7 +539,7 @@ fn main() {
             hwnd: std::ptr::null_mut(), x: 0, y: 0, anchor: String::new(),
             sw: Spring { x: IDLE_W, v: 0.0, omega: 11.0, zeta: 0.80 },
             sh: Spring { x: IDLE, v: 0.0, omega: 13.0, zeta: 0.90 },
-            level: 0.0, text_a: 0.0, glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, bars: [0.0; 7],
+            level: 0.0, text_a: 0.0, timer_a: 0.0, tcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, bars: [0.0; 7],
             last_active: 0.0, animating: false, t0: Instant::now(), last_t: 0.0, drag: None,
             canvas: vec![0.0; (W * H * 4) as usize],
         });
