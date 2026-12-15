@@ -10,7 +10,7 @@
 @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: true; }
 :root {
   --brand: #EDEDED; --accent: #FFFFFF; --btn: #F2F2F2;
-  --bg: #000; --bg2: #0B0B0B; --panel: rgba(255,255,255,.04); --panel2: rgba(255,255,255,.075);
+  --bg: #050505; --ink: #0B0B0B; --paper: #F4F4F2; --bg2: #0B0B0B; --panel: rgba(255,255,255,.04); --panel2: rgba(255,255,255,.075);
   --text: #F5F5F5; --soft: rgba(245,245,245,.70); --faint: rgba(245,245,245,.46); --hair: rgba(255,255,255,.10);
   --green: #7FFFD4; --amber: #FFB547; --red: #FF6470; --blue: #D6D6D6; --pink: #F472B6;
   --s1: var(--brand); --s2: var(--accent);
@@ -46,10 +46,10 @@ svg { display: block; flex: none; }
 .win { display: flex; }
 .win button { width: 46px; height: 36px; border: 0; background: transparent; color: var(--soft); cursor: pointer; display: grid; place-items: center; border-radius: 8px; }
 .win button:hover { background: rgba(255,255,255,.08); color: var(--text); }
-.win button.x:hover { background: #E81123; color: #fff; }
+.win button.x:hover { background: #E81123; color: var(--paper); }
 
 nav { padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--hair); overflow-y: auto; }
-nav .lbl { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; padding: 14px 12px 6px; }
+nav .lbl { font-size: 11px; color: var(--faint); padding: 14px 12px 6px; }
 nav button { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; border: 0; border-radius: 11px;
   background: transparent; color: var(--soft); cursor: pointer; text-align: left; transition: background .2s, color .2s; }
 nav button:hover { background: rgba(255,255,255,.05); color: var(--text); }
@@ -57,7 +57,7 @@ nav button.on { background: color-mix(in srgb, var(--s1) 22%, transparent); colo
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s1) 35%, transparent); }
 nav button svg { width: 18px; height: 18px; opacity: .9; }
 nav .badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--red);
-  color: #fff; font-size: 11px; font-weight: 600; display: none; place-items: center; }
+  color: var(--paper); font-size: 11px; font-weight: 600; display: none; place-items: center; }
 nav .badge.on { display: grid; }
 nav .spacer { flex: 1; }
 .navfoot { font-size: 11.5px; color: var(--faint); padding: 10px 12px; line-height: 1.6; }
@@ -78,7 +78,7 @@ nav .spacer { flex: 1; }
 .hname input { height: 34px; border-radius: 10px; border: 1px solid var(--hair); background: var(--panel2); padding: 0 12px; width: 190px; }
 .hact { display: flex; flex-direction: column; gap: 8px; align-items: stretch; } .hact .btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; }
 .bigbtn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 26px; border: 0; border-radius: 99px; font-weight: 600; font-size: 15px;
-  color: #000; cursor: pointer; background: #F2F2F2; box-shadow: 0 8px 30px rgba(255,255,255,.14); transition: transform .2s var(--spring); }
+  color: var(--ink); cursor: pointer; background: #F2F2F2; box-shadow: 0 8px 30px rgba(255,255,255,.14); transition: transform .2s var(--spring); }
 .bigbtn:hover { transform: translateY(-2px) scale(1.02); } .bigbtn:active { transform: scale(.97); } .bigbtn svg { width: 20px; height: 20px; }
 .hprog { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--soft); font-size: 12.5px; }
 .hbar { flex: 1; height: 6px; border-radius: 9px; background: var(--panel2); overflow: hidden; } .hbar i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, var(--green), var(--blue)); transition: width .8s var(--spring); }
@@ -113,7 +113,7 @@ nav .spacer { flex: 1; }
 .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
 .fcard h3 { font-size: 14px; margin-bottom: 2px; } .fcard .d { color: var(--soft); margin-bottom: 10px; } .fcard .chips { gap: 6px; }
 .fcard .chip { padding: 6px 12px; font-size: 12.5px; }
-.ic { width: 20px; height: 20px; } .icotile { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--hair); margin-bottom: 10px; color: #fff; }
+.ic { width: 20px; height: 20px; } .icotile { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--hair); margin-bottom: 10px; color: var(--paper); }
 .vmap { margin-top: 14px; border: 1px solid var(--hair); border-radius: 22px; background: radial-gradient(600px 300px at 50% 40%, color-mix(in srgb, var(--s1) 14%, transparent), transparent 75%), var(--panel); overflow: hidden; }
 .vtools { display: flex; gap: 10px; align-items: center; padding: 12px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--hair); }
 .vtools .txt { width: 220px; height: 34px; border-radius: 10px; } .vtools .chips { gap: 6px; flex: 1; }
@@ -162,8 +162,8 @@ h2 { font: 600 14px/1.3 "Segoe UI Variable Display", "Segoe UI", sans-serif; mar
   box-shadow: inset 0 0 0 1px var(--hair); transition: background .2s, transform .2s var(--spring); white-space: nowrap; }
 .btn:hover { background: rgba(255,255,255,.1); }
 .btn:active { transform: scale(.97); }
-.btn.pri { background: var(--btn); color: #000; font-weight: 600; box-shadow: none; }
-.btn.pri:hover { background: #fff; }
+.btn.pri { background: var(--btn); color: var(--ink); font-weight: 600; box-shadow: none; }
+.btn.pri:hover { background: var(--paper); }
 .btn.bad { color: var(--red); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { height: 30px; padding: 0 12px; border-radius: 99px; border: 0; background: var(--panel2); color: var(--soft); cursor: pointer;
@@ -172,7 +172,7 @@ h2 { font: 600 14px/1.3 "Segoe UI Variable Display", "Segoe UI", sans-serif; mar
 .chip .x { opacity: .6; cursor: pointer; }
 .chip .x:hover { opacity: 1; color: var(--red); }
 input.txt, textarea.txt, select { width: 100%; background: rgba(0,0,0,.25); border: 1px solid var(--hair); border-radius: 10px; padding: 8px 11px; outline: none; }
-input.txt:focus, textarea.txt:focus, select:focus { border-color: color-mix(in srgb, var(--s1) 60%, transparent); }
+input.txt:focus, textarea.txt:focus, select:focus { border-color: var(--paper); outline: 2px solid rgba(255,255,255,.35); outline-offset: 1px; }
 select { appearance: none; cursor: pointer; padding-right: 30px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; }
@@ -213,7 +213,7 @@ select option { background: #111; }
 .cbox textarea { flex: 1; resize: none; border: 0; background: transparent; outline: none; padding: 7px 8px; max-height: 160px; min-height: 36px; line-height: 1.45; }
 .ib { width: 36px; height: 36px; border-radius: 12px; border: 0; cursor: pointer; display: grid; place-items: center; background: transparent; color: var(--soft); flex: none; }
 .ib:hover { background: rgba(255,255,255,.08); color: var(--text); }
-.ib.send { background: var(--btn); color: #000; }
+.ib.send { background: var(--btn); color: var(--ink); }
 .ib.send:hover { background: var(--brand); }
 .ib.on { color: var(--green); }
 .ib svg { width: 18px; height: 18px; }
@@ -236,7 +236,7 @@ select option { background: #111; }
 .feed { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; max-width: 900px; }
 .fi { display: flex; gap: 14px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); transition: background .2s, border-color .2s; }
 .fi.pend { border-color: color-mix(in srgb, var(--amber) 35%, transparent); background: color-mix(in srgb, var(--amber) 6%, var(--panel)); }
-.fday { font-size: 11.5px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; padding: 12px 4px 2px; }
+.fday { font-size: 11.5px; font-weight: 600; color: var(--faint); padding: 12px 4px 2px; }
 .fday:first-child { padding-top: 0; }
 .fi .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--panel2); }
 .fi .ic svg { width: 16px; height: 16px; }
@@ -264,20 +264,20 @@ select option { background: #111; }
 .seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--soft); cursor: pointer; }
 .seg button.on { background: rgba(255,255,255,.14); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
 input[type=range] { -webkit-appearance: none; width: 180px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.14); outline: none; }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); box-shadow: 0 1px 4px rgba(0,0,0,.4); cursor: pointer; }
 .val { min-width: 54px; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
 .sw { position: relative; width: 42px; height: 25px; flex: none; }
 .sw input { opacity: 0; width: 0; height: 0; }
 .sw span { position: absolute; inset: 0; border-radius: 99px; background: rgba(255,255,255,.16); transition: background .25s; cursor: pointer; }
-.sw span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; transition: transform .3s var(--spring); }
+.sw span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--paper); transition: transform .3s var(--spring); }
 .sw input:checked + span { background: #34C759; }
 .sw input:checked + span::after { transform: translateX(17px); }
-.sunic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; flex: none; color: #fff;
+.sunic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; flex: none; color: var(--paper);
   background: linear-gradient(140deg, #FFB547, #F472B6); box-shadow: 0 6px 18px rgba(255,140,90,.35); }
 .sunic svg { width: 22px; height: 22px; }
 .acc { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--hair); }
 .acc:first-child { border-top: 0; padding-top: 0; }
-.logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; color: #fff; font-weight: 700; font-size: 15px;
+.logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; color: var(--paper); font-weight: 700; font-size: 15px;
   background: var(--c); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px color-mix(in srgb, var(--c) 40%, transparent); }
 .acc .b { flex: 1; min-width: 0; } .acc .u { color: var(--faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stat { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: rgba(127,255,212,.12); color: var(--green); white-space: nowrap; }
@@ -322,31 +322,31 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .screen button:nth-child(2), .screen button:nth-child(5) { justify-content: center; }
 .screen button:nth-child(3), .screen button:nth-child(6) { justify-content: flex-end; }
 .screen button:nth-child(-n+3) { align-items: flex-start; } .screen button:nth-child(n+4) { align-items: flex-end; padding-bottom: 12px; }
-.screen button::before { content: ""; width: 34px; height: 12px; border-radius: 99px; background: rgba(255,255,255,.12); transition: all .3s var(--spring); }
+.screen button::before { content: ""; width: 34px; height: 12px; border-radius: 99px; background: rgba(255,255,255,.12); transition: width .3s var(--spring), background .3s, box-shadow .3s; }
 .screen button:hover::before { background: rgba(255,255,255,.28); }
 .screen button.on::before { width: 44px; background: #050507; box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 0 14px var(--s1); }
 .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; padding: 10px 16px; border-radius: 12px;
-  background: #1B2140; box-shadow: 0 8px 24px rgba(0,0,0,.4); transition: all .3s var(--spring); pointer-events: none; z-index: 99; }
+  background: #161616; border: 1px solid var(--hair); box-shadow: 0 8px 24px rgba(0,0,0,.5); transition: opacity .3s var(--spring), transform .3s var(--spring); pointer-events: none; z-index: 99; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 1100px) { .convo { grid-template-columns: 1fr; } .aside { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
 /* ---- Fase E: acabamento preto (sobrepoe o anterior) */
-nav button.on { background: rgba(255,255,255,.09); box-shadow: none; border: 0; color: #fff; font-weight: 600; }
+nav button.on { background: rgba(255,255,255,.09); box-shadow: none; border: 0; color: var(--paper); font-weight: 600; }
 nav button.on svg { opacity: 1; }
 .card, .bcard, .fcard, .light { background: #0A0A0A; border-color: rgba(255,255,255,.09); }
 .card:hover.fcard, .fcard:hover, .bcard:hover { border-color: rgba(255,255,255,.22); }
-.bcard.on { border-color: #fff; box-shadow: 0 0 0 1px #fff inset; }
+.bcard.on { border-color: var(--paper); box-shadow: 0 0 0 1px #fff inset; }
 h1 { font-size: 30px; letter-spacing: -.03em; } .sub { color: var(--faint); }
 h2 { font-size: 13px; color: var(--soft); font-weight: 600; margin-top: 30px; }
 .chip { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.10); } .chip:hover { background: rgba(255,255,255,.12); }
-.chip.on { background: #F2F2F2; color: #000; border-color: transparent; }
+.chip.on { background: #F2F2F2; color: var(--ink); border-color: transparent; }
 .pill { background: rgba(255,255,255,.06); }
 .hero { background: #0A0A0A; border-radius: 28px; } .htxt h1 { font-size: 34px; }
-input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } input.txt:focus, .txt:focus { border-color: #fff; outline: none; }
-.sw input:checked + span { background: #F2F2F2; } .sw input:checked + span::after { background: #000; }
+input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } input.txt:focus, .txt:focus { border-color: var(--paper); }
+.sw input:checked + span { background: #F2F2F2; } .sw input:checked + span::after { background: var(--ink); }
 /* ---- conversa */
 .msg > div:last-child { max-width: min(78%, 580px); min-width: 0; } .bub { max-width: none; font-size: 14px; line-height: 1.55; }
-.msg.you .bub { background: #F2F2F2; color: #000; border-radius: 18px 18px 6px 18px; }
+.msg.you .bub { background: #F2F2F2; color: var(--ink); border-radius: 18px 18px 6px 18px; }
 .msg.jv .bub { background: #101010; border: 1px solid rgba(255,255,255,.10); border-radius: 18px 18px 18px 6px; }
 .msg.jv .av { background: radial-gradient(circle at 35% 30%, var(--o1), var(--o2) 55%, var(--o3)); box-shadow: none; }
 .msg.you .av { background: #1a1a1a; }
@@ -358,11 +358,11 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
   background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), rgba(255,255,255,.04) 65%); }
 .card .empty, #recView .empty, #agView .empty { border: 0; background: transparent; max-width: none; }
 .flist .it, .flist button { border-radius: 12px; } .flist .on, .flist .it.on { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.22); }
-.tabs button, .seg button { border-radius: 99px; } .tabs button.on, .seg button.on { background: #F2F2F2; color: #000; }
+.tabs button, .seg button { border-radius: 99px; } .tabs button.on, .seg button.on { background: #F2F2F2; color: var(--ink); }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute">
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
   <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
   <symbol id="i-feed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
   <symbol id="i-task" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></symbol>
@@ -395,28 +395,28 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
       <span class="live pywebview-drag-region" id="liveTxt"></span>
     </div>
     <div class="win">
-      <button title="Minimizar" onclick="api('app_window','min')"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"/></svg></button>
-      <button title="Maximizar" onclick="api('app_window','max')"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2" rx="1"/></svg></button>
-      <button class="x" title="Fechar (o Donnie continua rodando)" onclick="api('app_window','close')"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button title="Minimizar" onclick="api('app_window','min')"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button title="Maximizar" onclick="api('app_window','max')"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2" rx="1"/></svg></button>
+      <button class="x" title="Fechar (o Donnie continua rodando)" onclick="api('app_window','close')"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></button>
     </div>
   </div>
 
   <nav>
-    <button data-p="inicio" class="on"><svg><use href="#i-home"/></svg>Início</button>
-    <button data-p="conversa"><svg><use href="#i-chat"/></svg>Conversa</button>
-    <button data-p="atividade"><svg><use href="#i-feed"/></svg>Novidades<span class="badge" id="pendBadge"></span></button>
-    <button data-p="tarefas"><svg><use href="#i-task"/></svg>Tarefas</button>
-    <button data-p="memoria"><svg><use href="#i-brain"/></svg>Memória</button>
-    <button data-p="mente"><svg><use href="#i-spark"/></svg>Como eu penso<span class="badge" id="mindBadge"></span></button>
-    <button data-p="gravacoes"><svg><use href="#i-rec"/></svg>Reuniões e aulas</button>
-    <button data-p="cerebro"><svg><use href="#i-chip"/></svg>Cérebro</button>
-    <button data-p="funcoes"><svg><use href="#i-grid"/></svg>Funções</button>
-    <button data-p="meudonnie"><svg><use href="#i-face"/></svg>Meu Donnie</button>
-    <button data-p="acesso"><svg><use href="#i-eye"/></svg>Acessibilidade</button>
-    <button data-p="agentes"><svg><use href="#i-bot"/></svg>Ajudantes (avançado)</button>
-    <button data-p="conexoes"><svg><use href="#i-link"/></svg>Contas e conexões</button>
+    <button data-p="inicio" class="on"><svg aria-hidden="true"><use href="#i-home"/></svg>Início</button>
+    <button data-p="conversa"><svg aria-hidden="true"><use href="#i-chat"/></svg>Conversa</button>
+    <button data-p="atividade"><svg aria-hidden="true"><use href="#i-feed"/></svg>Novidades<span class="badge" id="pendBadge"></span></button>
+    <button data-p="tarefas"><svg aria-hidden="true"><use href="#i-task"/></svg>Tarefas</button>
+    <button data-p="memoria"><svg aria-hidden="true"><use href="#i-brain"/></svg>Memória</button>
+    <button data-p="mente"><svg aria-hidden="true"><use href="#i-spark"/></svg>Como eu penso<span class="badge" id="mindBadge"></span></button>
+    <button data-p="gravacoes"><svg aria-hidden="true"><use href="#i-rec"/></svg>Reuniões e aulas</button>
+    <button data-p="cerebro"><svg aria-hidden="true"><use href="#i-chip"/></svg>Cérebro</button>
+    <button data-p="funcoes"><svg aria-hidden="true"><use href="#i-grid"/></svg>Funções</button>
+    <button data-p="meudonnie"><svg aria-hidden="true"><use href="#i-face"/></svg>Meu Donnie</button>
+    <button data-p="acesso"><svg aria-hidden="true"><use href="#i-eye"/></svg>Acessibilidade</button>
+    <button data-p="agentes"><svg aria-hidden="true"><use href="#i-bot"/></svg>Ajudantes (avançado)</button>
+    <button data-p="conexoes"><svg aria-hidden="true"><use href="#i-link"/></svg>Contas e conexões</button>
     <div class="spacer"></div>
-    <button data-p="ajustes"><svg><use href="#i-gear"/></svg>Ajustes</button>
+    <button data-p="ajustes"><svg aria-hidden="true"><use href="#i-gear"/></svg>Ajustes</button>
     <div class="navfoot" id="engine"></div>
   </nav>
 
@@ -429,8 +429,8 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
           <div class="horb" id="hOrb"><i></i></div>
           <div class="htxt"><h1 id="hHello">Olá!</h1><div class="sub" id="hSub">Estou por aqui.</div>
             <div class="hname" id="hNameBox"><input id="hName" placeholder="Como posso te chamar?" maxlength="24"><button class="btn" id="hNameOk">Salvar</button></div></div>
-          <div class="hact"><button class="bigbtn" id="hTalk"><svg><use href="#i-rec"/></svg>Falar com o Donnie</button>
-            <button class="btn" id="hWrite"><svg width="16" height="16"><use href="#i-chat"/></svg>Escrever</button></div>
+          <div class="hact"><button class="bigbtn" id="hTalk"><svg aria-hidden="true"><use href="#i-rec"/></svg>Falar com o Donnie</button>
+            <button class="btn" id="hWrite"><svg aria-hidden="true" width="16" height="16"><use href="#i-chat"/></svg>Escrever</button></div>
         </div>
         <div class="hprog"><div class="hbar"><i id="hBar"></i></div><span id="hProg"></span></div>
         <h2>Está tudo pronto?</h2>
@@ -510,10 +510,10 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
             <div class="chatin"><div class="typing" id="typing"><i></i><i></i><i></i></div></div></div>
           <div class="composer">
             <div class="cbox">
-              <button class="ib" id="micBtn" title="Falar agora (Ctrl+Alt+J)"><svg><use href="#i-rec"/></svg></button>
+              <button class="ib" id="micBtn" title="Falar agora (Ctrl+Alt+J)"><svg aria-hidden="true"><use href="#i-rec"/></svg></button>
               <textarea id="input" rows="1" placeholder="Escreva para o Donnie… (Enter envia, Shift+Enter quebra linha)"></textarea>
-              <button class="ib" id="voiceBtn" title="Responder também em voz"><svg><use href="#i-vol"/></svg></button>
-              <button class="ib send" id="sendBtn" title="Enviar"><svg><use href="#i-send"/></svg></button>
+              <button class="ib" id="voiceBtn" title="Responder também em voz"><svg aria-hidden="true"><use href="#i-vol"/></svg></button>
+              <button class="ib send" id="sendBtn" title="Enviar"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
             </div>
             <div class="hint"><span>Mesmo cérebro da voz: ações, Desigma, lembretes, tudo funciona por aqui.</span><span id="voiceHint">Resposta só em texto</span></div>
           </div>
@@ -557,7 +557,7 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
       <p class="sub">O que o Donnie sabe sobre você: suas notas do Obsidian viram uma constelação. Passe o mouse, clique e arraste cada ponto. Arraste o fundo para mover o mapa. Tudo fica no seu PC.</p>
       <div class="vmap" id="vmap">
         <div class="vtools"><input class="txt" id="vSearch" placeholder="Buscar na memória…"><div class="chips" id="vLegend"></div><span class="muted" id="vCount"></span></div>
-        <div class="vstage"><canvas id="vCanvas"></canvas>
+        <div class="vstage"><canvas id="vCanvas" role="img" aria-label="Mapa da sua memória. Use a busca ou clique nos pontos para abrir as notas."></canvas>
           <div class="vsetup" id="vSetup"></div>
           <aside class="vnote" id="vNote"></aside></div>
       </div>
@@ -641,7 +641,7 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
 
       <div class="card brief" style="margin-top:20px">
         <div style="display:flex; align-items:center; gap:16px">
-          <div class="sunic"><svg><use href="#i-sun"/></svg></div>
+          <div class="sunic"><svg aria-hidden="true"><use href="#i-sun"/></svg></div>
           <div style="flex:1"><div class="k" style="font-weight:600">Bom dia, o que aconteceu?</div>
             <div class="muted" style="font-size:12.5px">Na frente da tela: o resumo aparece por cima de tudo. Ainda deitado: ele fala o resumo inteiro e mostra a tela quando você chegar.</div></div>
           <button class="btn" id="lastBrief">Ver o último</button><button class="btn pri" id="nowBrief">Montar agora</button>
@@ -838,13 +838,13 @@ setInterval(() => { if (page === "inicio") loadHome(); }, 6000);
 
 /* ---------------------------------------------------------------- cerebro */
 const ICONS = {"bolt": "<path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/>", "lock": "<rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>", "cloud": "<path d=\"M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z\"/>", "alarm": "<circle cx=\"12\" cy=\"13\" r=\"7.5\"/><path d=\"M12 9v4l2.5 2M4 5 2 7m18-2 2 2\"/>", "timer": "<path d=\"M9 2h6M12 14l3-3\"/><circle cx=\"12\" cy=\"14\" r=\"7.5\"/>", "monitor": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/>", "cal": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2.5\"/><path d=\"M3.5 10h17M8 3v4m8-4v4\"/>", "sun": "<circle cx=\"9\" cy=\"9\" r=\"3.2\"/><path d=\"M9 2.5v1.5M2.5 9H4m1-5 1 1M13 5l-1 1\"/><path d=\"M8 19a4 4 0 0 1 .3-8 5 5 0 0 1 9.4 1.3A3.4 3.4 0 0 1 17 19z\"/>", "chat": "<path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>", "dice": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3.5\"/><path d=\"M8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01\"/>", "planet": "<circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M3.5 15.5C2 12 6.5 7 13 6m7.5 2.5C22 12 17.5 17 11 18\"/>"};
-const ico = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ""}</svg>`;
+const ico = n => `<svg aria-hidden="true" class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ""}</svg>`;
 const BRAINS = [["auto", "bolt", "Automático grátis", "Usa a IA grátis da nuvem e, se o limite do dia acabar, troca sozinho para a reserva ou para o seu PC. É o jeito mais fácil.", true],
   ["local", "lock", "Só no meu PC", "Privado e funciona sem internet, mas é mais lento e precisa de um computador forte.", false],
   ["groq", "cloud", "Só na nuvem", "Respostas rápidas e espertas pela internet. Se a nuvem falhar, o Donnie avisa em vez de usar o PC.", false]];
 async function loadBrain() {
   const s = await api("status") || {}, set = s.settings || {}, cur = set.brain || "auto";
-  $("cbCards").innerHTML = BRAINS.map(b => `<button class="bcard ${b[0] === cur ? "on" : ""}" data-b="${b[0]}"><span class="tick"><svg><use href="#i-ok"/></svg></span><span class="icotile">${ico(b[1])}</span>
+  $("cbCards").innerHTML = BRAINS.map(b => `<button class="bcard ${b[0] === cur ? "on" : ""}" data-b="${b[0]}"><span class="tick"><svg aria-hidden="true"><use href="#i-ok"/></svg></span><span class="icotile">${ico(b[1])}</span>
     <b>${b[2]}${b[4] ? '<span class="rec">Recomendado</span>' : ""}</b><span class="d">${b[3]}</span></button>`).join("");
   $("cbCards").querySelectorAll("[data-b]").forEach(c => c.onclick = async () => { await api("set_setting", "brain", c.dataset.b); toast("Cérebro: " + c.querySelector("b").firstChild.textContent); loadBrain(); });
   const g = s.groq || {}, m = s.gemini || {}, nuvem = g.key || m.key;
@@ -999,7 +999,7 @@ async function loadChat(force) {
       html += `<div class="msg jv"><div class="av"></div><div><div class="bub">${esc(e.detail)}</div><div class="meta">${m.secs ? m.secs + " s · " : ""}${esc(m.model || "")}</div></div></div>`;
     } else {
       const err = e.kind === "erro";
-      html += `<div class="step${err ? " err" : ""}"><svg><use href="#i-${err ? "err" : "ok"}"/></svg><div><b>${esc(e.title)}</b>${e.detail ? `<span class="d">${esc(e.detail)}</span>` : ""}</div></div>`;
+      html += `<div class="step${err ? " err" : ""}"><svg aria-hidden="true"><use href="#i-${err ? "err" : "ok"}"/></svg><div><b>${esc(e.title)}</b>${e.detail ? `<span class="d">${esc(e.detail)}</span>` : ""}</div></div>`;
     }
   }
   box.innerHTML = html;
@@ -1065,7 +1065,7 @@ async function loadFeed() {
     const head = pend ? (last === "pend" ? "" : "Esperando você") : (day(e.ts) === last ? "" : day(e.ts));
     last = pend ? "pend" : day(e.ts);
     return (head ? `<div class="fday">${esc(head)}</div>` : "") +
-      `<div class="fi${pend ? " pend" : ""}"><div class="ic" style="color:${e.kind === "erro" ? "var(--red)" : pend ? "var(--amber)" : "var(--soft)"}"><svg><use href="#i-${ICON[e.kind] || "sys"}"/></svg></div>
+      `<div class="fi${pend ? " pend" : ""}"><div class="ic" style="color:${e.kind === "erro" ? "var(--red)" : pend ? "var(--amber)" : "var(--soft)"}"><svg aria-hidden="true"><use href="#i-${ICON[e.kind] || "sys"}"/></svg></div>
     <div class="b"><div class="t">${esc(e.title)}</div>${e.detail ? longTx(e.detail, `f${e.ts}|${e.title}`) : ""}</div><div class="w">${when(e.ts)}</div></div>`;
   }).join("");
   $("feedList").innerHTML = html || '<div class="empty">Ainda não aconteceu nada. Fale com o Donnie e tudo aparece aqui, em ordem.</div>';
