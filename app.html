@@ -344,6 +344,14 @@ h2 { font-size: 13px; color: var(--soft); font-weight: 600; margin-top: 30px; }
 .hero { background: #0A0A0A; border-radius: 28px; } .htxt h1 { font-size: 34px; }
 input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } input.txt:focus, .txt:focus { border-color: #fff; outline: none; }
 .sw input:checked + span { background: #F2F2F2; } .sw input:checked + span::after { background: #000; }
+/* ---- conversa */
+.msg > div:last-child { max-width: min(78%, 580px); min-width: 0; } .bub { max-width: none; font-size: 14px; line-height: 1.55; }
+.msg.you .bub { background: #F2F2F2; color: #000; border-radius: 18px 18px 6px 18px; }
+.msg.jv .bub { background: #101010; border: 1px solid rgba(255,255,255,.10); border-radius: 18px 18px 18px 6px; }
+.msg.jv .av { background: radial-gradient(circle at 35% 30%, var(--o1), var(--o2) 55%, var(--o3)); box-shadow: none; }
+.msg.you .av { background: #1a1a1a; }
+.step { border: 1px solid var(--hair); background: #0A0A0A; max-width: min(78%, 580px); border-radius: 12px; }
+.day { background: transparent; border: 1px solid var(--hair); }
 </style>
 </head>
 <body>
