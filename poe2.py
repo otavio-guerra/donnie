@@ -19,6 +19,8 @@ GUIAS = {"breach": "farm-breach", "delirium": "farm-delirium", "abyss": "farm-ab
          "divines": "divines-comeco-da-liga", "equipamentos": "equipamentos-campanha"}
 ATO = re.compile(r"(?:quais |me (?:diz|fala) )?(?:os )?(?:bonus|buffs?|recompensas?) (?:da |de |na )?campanha(?: (?:do|no|de))? (?:ato )?(\w+)")
 ONDE = re.compile(r"onde (?:eu )?(?:pego|ganho|consigo|acho) (?:a |o |as |os |mais )?(resistencias?|espirito|spirit|vida|pontos passivos|passivos?)")
+MARCA = re.compile(r"\b(poe2?|exile|exilado|exiled|path of|waystones?|atlas|ascendancy|ascendencia)\b")
+ESPECIFICAS = {"breach", "delirium", "abyss", "abismo", "expedition", "expedicao", "boss rush"}
 GUIA = re.compile(r"(?:guia|dica|dicas|como farmar|como fazer|como funciona|resumo)(?: de| do| da| sobre| no| na)? (.{3,24})")
 
 
@@ -69,14 +71,25 @@ def responder(t: str) -> str | None:
     return None
 
 
-def contexto(pergunta: str, limite: int = 1800) -> str:
+def _texto(b: dict) -> str:
+    """Texto falavel de um bloco do guia: paragrafos, avisos, titulos e linhas de tabela (codigo de regex fica fora)."""
+    if b.get("t") in ("p", "callout", "h"):
+        return _limpa(b.get("text") or b.get("title") or "")
+    if b.get("t") == "table":
+        return " ".join(_limpa(" - ".join(r)) + "." for r in b.get("rows", []))
+    return ""
+
+
+def contexto(pergunta: str, limite: int = 3500) -> str:
     """Trechos dos guias que casam com a pergunta, para a IA responder com base neles (vazio se nada casa)."""
     p = pergunta.lower()
-    achou = [v for k, v in GUIAS.items() if k in p]
+    jogo = bool(MARCA.search(p))  # "regex" ou "craft" soltos podem ser outra coisa: so com cara de PoE
+    achou = [v for k, v in GUIAS.items() if k in p and (jogo or k in ESPECIFICAS)]
     out = []
     for chave in dict.fromkeys(achou):
         if g := _guia(chave):
-            corpo = " ".join(_limpa(b.get("text", "")) for c in g.get("chapters", []) for b in c.get("blocks", []) if b.get("t") == "p")
+            blocos = g.get("about", []) + [b for c in g.get("chapters", []) for b in c.get("blocks", [])]
+            corpo = " ".join(filter(None, (_texto(b) for b in blocos)))
             out.append(f"[{g['title']}] {_limpa(g.get('desc', ''))} {corpo}")
     return "\n".join(out)[:limite]
 
@@ -85,5 +98,6 @@ if __name__ == "__main__":
     assert responder("bonus da campanha ato 1") and "Clearfell" in responder("bonus da campanha ato 1")
     assert responder("onde pego resistencia") and responder("bonus da campanha ato 9") is None
     assert "Breach" in responder("guia de breach") and responder("guia de culinaria") is None
-    assert contexto("como farmo delirium e breach") and contexto("oi") == ""
+    assert contexto("como farmo delirium e breach") and contexto("oi") == "" and contexto("regex pra email") == ""
+    assert contexto("regex do poe2 pra waystone")
     print("ok:", len(_bonus()), "bonus,", len(list((DADOS / "guias").glob("*.json"))), "guias")

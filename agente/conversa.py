@@ -6,6 +6,7 @@ from nucleo import *  # noqa: F401,F403 (mesmos nomes de antes da divisao)
 import comandos
 import erros
 import nuvem
+import poe2
 
 
 class ConversaMixin:
@@ -85,8 +86,15 @@ class ConversaMixin:
         except Exception:
             log.exception("lembrar")
             memories = ""
+        try:  # pergunta de Path of Exile 2: a IA responde com base nos guias do projeto Guia do Exilado
+            guias = poe2.contexto(text)
+        except Exception:
+            log.exception("guias poe2")
+            guias = ""
+        if guias:
+            guias = f"[Guias de Path of Exile 2, patch 0.5.5, podem estar defasados; use so o que ajudar: {guias}]\n"
         messages = [{"role": "system", "content": system}, *history,
-                    {"role": "user", "content": self.brain.context() + memories + text}]
+                    {"role": "user", "content": self.brain.context() + memories + guias + text}]
         think = bool(tools) and self.settings.get("think", "auto") != "nunca" and (
             self.settings.get("think") == "sempre" or self.brain.needs_thought(text))
         turn = f"t{time.time():.3f}"
