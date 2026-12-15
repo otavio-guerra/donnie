@@ -9,19 +9,17 @@
    Painel lateral = o rapido (estado, modos, pendencias). Este app = o que precisa de tela. */
 @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: true; }
 :root {
-  --brand: #6C63FF; --accent: #8C85FF; --btn: #625AF6;
-  --bg: #0B0E1A; --bg2: #10142A; --panel: rgba(255,255,255,.035); --panel2: rgba(255,255,255,.06);
-  --text: #F4F5FA; --soft: rgba(244,245,250,.70); --faint: rgba(244,245,250,.45); --hair: rgba(255,255,255,.08);
-  --green: #7FFFD4; --amber: #FFB547; --red: #FF6470; --blue: #5AA9FF; --pink: #F472B6;
+  --brand: #EDEDED; --accent: #FFFFFF; --btn: #F2F2F2;
+  --bg: #000; --bg2: #0B0B0B; --panel: rgba(255,255,255,.04); --panel2: rgba(255,255,255,.075);
+  --text: #F5F5F5; --soft: rgba(245,245,245,.70); --faint: rgba(245,245,245,.46); --hair: rgba(255,255,255,.10);
+  --green: #7FFFD4; --amber: #FFB547; --red: #FF6470; --blue: #D6D6D6; --pink: #F472B6;
   --s1: var(--brand); --s2: var(--accent);
   --spring: cubic-bezier(.32,.72,0,1); --r: 16px;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; color: var(--text); background: var(--bg);
   font: 400 13.5px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-body { background:
-  radial-gradient(900px 500px at 12% -10%, color-mix(in srgb, var(--s1) 22%, transparent), transparent 70%),
-  radial-gradient(700px 420px at 100% 110%, rgba(90,169,255,.10), transparent 70%), var(--bg); transition: background .8s; }
+body { background: radial-gradient(900px 420px at 50% -18%, rgba(255,255,255,.07), transparent 70%), var(--bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
 svg { display: block; flex: none; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -32,12 +30,12 @@ svg { display: block; flex: none; }
 /* ---------------------------------------------------------------- moldura */
 .app { display: grid; grid-template-columns: 228px 1fr; grid-template-rows: 48px 1fr; height: 100%; }
 .titlebar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 6px 0 18px;
-  border-bottom: 1px solid var(--hair); background: rgba(11,14,26,.55); }
+  border-bottom: 1px solid var(--hair); background: rgba(0,0,0,.7); }
 .drag { flex: 1; align-self: stretch; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .orb { width: 22px; height: 22px; border-radius: 50%; flex: none; position: relative;
-  background: conic-gradient(from var(--a), var(--s1), var(--s2), var(--s1));
-  box-shadow: 0 0 14px 1px color-mix(in srgb, var(--s1) 60%, transparent), inset 0 0 6px rgba(255,255,255,.4);
-  animation: spin 12s linear infinite; transform: scale(var(--sc, 1)); transition: transform .3s ease-out; }
+  background: radial-gradient(circle at 35% 30%, var(--o1), var(--o2) 55%, var(--o3));
+  box-shadow: 0 0 14px 1px color-mix(in srgb, var(--s1) 45%, transparent);
+  transform: scale(var(--sc, 1)); transition: transform .3s ease-out; }
 .orb::after { content: ""; position: absolute; inset: 3px 7px 10px 4px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, rgba(255,255,255,.8), transparent 70%); }
 @keyframes spin { to { --a: 360deg; } }
 .brand { font: 600 14px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.01em; }
@@ -66,13 +64,13 @@ nav .spacer { flex: 1; }
 
 .home { max-width: 1020px; margin: 0 auto; }
 .hero { display: flex; align-items: center; gap: 20px; padding: 22px 24px; border-radius: 26px; border: 1px solid var(--hair);
-  background: radial-gradient(500px 200px at 8% 0%, color-mix(in srgb, var(--s1) 26%, transparent), transparent 70%), var(--panel); flex-wrap: wrap; }
+  background: radial-gradient(500px 200px at 8% 0%, rgba(255,255,255,.07), transparent 70%), var(--panel); flex-wrap: wrap; }
 .horb { width: 74px; height: 74px; border-radius: 50%; flex: none; position: relative; animation: hfloat 3.4s ease-in-out infinite;
-  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--s2) 70%, #fff) 30%, var(--s1) 70%, #231d6b);
-  box-shadow: 0 0 36px color-mix(in srgb, var(--s1) 60%, transparent); transition: box-shadow .5s; }
-.horb::before, .horb::after { content: ""; position: absolute; top: 31px; width: 8px; height: 12px; border-radius: 50%; background: #17123f; animation: blink 5s infinite; }
-.horb::before { left: 22px; } .horb::after { right: 22px; }
-.horb i { position: absolute; left: 27px; top: 50px; width: 20px; height: 8px; border-bottom: 3px solid #17123f; border-radius: 0 0 20px 20px; }
+  background: radial-gradient(circle at 35% 28%, var(--o1), var(--o2) 52%, var(--o3));
+  box-shadow: 0 0 40px rgba(255,255,255,.10), inset 0 -6px 14px rgba(0,0,0,.25); transition: box-shadow .5s; }
+.horb::before, .horb::after { content: ""; position: absolute; top: 40%; width: 10%; height: 16%; border-radius: 50%; background: #0A0A0A; animation: blink 5s infinite; }
+.horb::before { left: 29%; } .horb::after { right: 29%; }
+.horb i { position: absolute; left: 37%; top: 63%; width: 26%; height: 10%; border-bottom: 3px solid #0A0A0A; border-radius: 0 0 50% 50%; }
 @keyframes hfloat { 50% { transform: translateY(-5px); } }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
 .htxt { flex: 1; min-width: 240px; } .htxt h1 { font-size: 28px; }
@@ -80,7 +78,7 @@ nav .spacer { flex: 1; }
 .hname input { height: 34px; border-radius: 10px; border: 1px solid var(--hair); background: var(--panel2); padding: 0 12px; width: 190px; }
 .hact { display: flex; flex-direction: column; gap: 8px; align-items: stretch; } .hact .btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; }
 .bigbtn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 26px; border: 0; border-radius: 99px; font-weight: 600; font-size: 15px;
-  color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--btn), color-mix(in srgb, var(--s2) 80%, #5AA9FF)); box-shadow: 0 10px 28px color-mix(in srgb, var(--s1) 40%, transparent); transition: transform .2s var(--spring); }
+  color: #000; cursor: pointer; background: #F2F2F2; box-shadow: 0 8px 30px rgba(255,255,255,.14); transition: transform .2s var(--spring); }
 .bigbtn:hover { transform: translateY(-2px) scale(1.02); } .bigbtn:active { transform: scale(.97); } .bigbtn svg { width: 20px; height: 20px; }
 .hprog { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--soft); font-size: 12.5px; }
 .hbar { flex: 1; height: 6px; border-radius: 9px; background: var(--panel2); overflow: hidden; } .hbar i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, var(--green), var(--blue)); transition: width .8s var(--spring); }
@@ -115,6 +113,7 @@ nav .spacer { flex: 1; }
 .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
 .fcard h3 { font-size: 14px; margin-bottom: 2px; } .fcard .d { color: var(--soft); margin-bottom: 10px; } .fcard .chips { gap: 6px; }
 .fcard .chip { padding: 6px 12px; font-size: 12.5px; }
+.ic { width: 20px; height: 20px; } .icotile { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--hair); margin-bottom: 10px; color: #fff; }
 .vmap { margin-top: 14px; border: 1px solid var(--hair); border-radius: 22px; background: radial-gradient(600px 300px at 50% 40%, color-mix(in srgb, var(--s1) 14%, transparent), transparent 75%), var(--panel); overflow: hidden; }
 .vtools { display: flex; gap: 10px; align-items: center; padding: 12px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--hair); }
 .vtools .txt { width: 220px; height: 34px; border-radius: 10px; } .vtools .chips { gap: 6px; flex: 1; }
@@ -122,13 +121,14 @@ nav .spacer { flex: 1; }
 .vlg i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .vlg.off { opacity: .4; }
 .vstage { position: relative; height: 440px; } .vstage canvas { width: 100%; height: 100%; display: block; cursor: grab; }
 .vsetup { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; } .vsetup.on { display: grid; }
-.vnote { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 300px; border-radius: 18px; border: 1px solid var(--hair); background: rgba(14,17,32,.88);
+.vnote { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 300px; border-radius: 18px; border: 1px solid var(--hair); background: rgba(8,8,8,.92);
   backdrop-filter: blur(14px); padding: 16px; overflow-y: auto; transform: translateX(120%); opacity: 0; transition: transform .4s var(--spring), opacity .25s; }
 .vnote.on { transform: none; opacity: 1; } .vnote h3 { font-size: 16px; margin-bottom: 2px; } .vnote .g { font-size: 12px; margin-bottom: 10px; }
 .vnote .tx { white-space: pre-wrap; color: var(--soft); font-size: 12.5px; margin: 10px 0; } .vnote .row2 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .vnote .x { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: var(--soft); cursor: pointer; font-size: 16px; }
-html[data-orb="azul"] { --orbh: -40deg; } html[data-orb="verde"] { --orbh: -110deg; } html[data-orb="rosa"] { --orbh: 70deg; } html[data-orb="laranja"] { --orbh: 140deg; }
-.horb, #orb { filter: hue-rotate(var(--orbh, 0deg)); }
+:root { --o1: #FFFFFF; --o2: #CFCFCF; --o3: #5E5E5E; }
+html[data-orb="ambar"] { --o1: #FFF1D6; --o2: #E8A35C; --o3: #5A3512; } html[data-orb="verde"] { --o1: #E6FFF3; --o2: #59D6A0; --o3: #124A36; }
+html[data-orb="rosa"] { --o1: #FFE3F0; --o2: #F472B6; --o3: #5E1B40; } html[data-orb="violeta"] { --o1: #EEE9FF; --o2: #9D8CFF; --o3: #2B2266; }
 html[data-eyes="ovais"] .horb::before, html[data-eyes="ovais"] .horb::after { width: 7px; height: 16px; top: 28px; }
 html[data-eyes="felizes"] .horb::before, html[data-eyes="felizes"] .horb::after { height: 6px; width: 12px; background: transparent; border-top: 3px solid #17123f; border-radius: 12px 12px 0 0; top: 33px; }
 .swatches { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -162,8 +162,8 @@ h2 { font: 600 14px/1.3 "Segoe UI Variable Display", "Segoe UI", sans-serif; mar
   box-shadow: inset 0 0 0 1px var(--hair); transition: background .2s, transform .2s var(--spring); white-space: nowrap; }
 .btn:hover { background: rgba(255,255,255,.1); }
 .btn:active { transform: scale(.97); }
-.btn.pri { background: var(--btn); box-shadow: none; }
-.btn.pri:hover { background: var(--brand); }
+.btn.pri { background: var(--btn); color: #000; font-weight: 600; box-shadow: none; }
+.btn.pri:hover { background: #fff; }
 .btn.bad { color: var(--red); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { height: 30px; padding: 0 12px; border-radius: 99px; border: 0; background: var(--panel2); color: var(--soft); cursor: pointer;
@@ -213,7 +213,7 @@ select option { background: #151a30; }
 .cbox textarea { flex: 1; resize: none; border: 0; background: transparent; outline: none; padding: 7px 8px; max-height: 160px; min-height: 36px; line-height: 1.45; }
 .ib { width: 36px; height: 36px; border-radius: 12px; border: 0; cursor: pointer; display: grid; place-items: center; background: transparent; color: var(--soft); flex: none; }
 .ib:hover { background: rgba(255,255,255,.08); color: var(--text); }
-.ib.send { background: var(--btn); color: #fff; }
+.ib.send { background: var(--btn); color: #000; }
 .ib.send:hover { background: var(--brand); }
 .ib.on { color: var(--green); }
 .ib svg { width: 18px; height: 18px; }
@@ -299,7 +299,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .morebtn { border: 0; background: none; padding: 0; margin-top: 4px; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
 .morebtn:hover { text-decoration: underline; }
 .entry .src { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.entry .src a { font-size: 11.5px; color: var(--blue); text-decoration: none; padding: 3px 9px; border-radius: 99px; background: rgba(90,169,255,.1); cursor: pointer; }
+.entry .src a { font-size: 11.5px; color: var(--blue); text-decoration: none; padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.1); cursor: pointer; }
 .entry .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
 .entry .w { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
 .diff { font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; white-space: pre; overflow: auto; max-height: 420px; margin-top: 10px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.35); -webkit-user-select: text; user-select: text; }
@@ -311,7 +311,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .prov .logo { width: 28px; height: 28px; border-radius: 9px; font-size: 12px; }
 .form { display: grid; gap: 10px; max-width: 560px; margin-top: 12px; }
 .form label { font-size: 12.5px; color: var(--soft); display: grid; gap: 5px; }
-.helpbox { padding: 10px 12px; border-radius: 12px; background: rgba(90,169,255,.08); border: 1px solid rgba(90,169,255,.2); color: var(--soft); font-size: 12.5px; }
+.helpbox { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); color: var(--soft); font-size: 12.5px; }
 .code { font: 600 30px/1 "Cascadia Code", Consolas, monospace; letter-spacing: .12em; padding: 14px 18px; border-radius: 14px; background: rgba(255,255,255,.06); text-align: center; -webkit-user-select: text; user-select: text; }
 .screen { position: relative; width: 236px; height: 140px; border-radius: 12px; flex: none;
   background: linear-gradient(160deg, #2a2f52, #151a30); box-shadow: inset 0 0 0 1px var(--hair), 0 8px 20px rgba(0,0,0,.3);
@@ -330,6 +330,20 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 1100px) { .convo { grid-template-columns: 1fr; } .aside { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+/* ---- Fase E: acabamento preto (sobrepoe o anterior) */
+nav button.on { background: rgba(255,255,255,.09); box-shadow: none; border: 0; color: #fff; font-weight: 600; }
+nav button.on svg { opacity: 1; }
+.card, .bcard, .fcard, .light { background: #0A0A0A; border-color: rgba(255,255,255,.09); }
+.card:hover.fcard, .fcard:hover, .bcard:hover { border-color: rgba(255,255,255,.22); }
+.bcard.on { border-color: #fff; box-shadow: 0 0 0 1px #fff inset; }
+h1 { font-size: 30px; letter-spacing: -.03em; } .sub { color: var(--faint); }
+h2 { font-size: 13px; color: var(--soft); font-weight: 600; margin-top: 30px; }
+.chip { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.10); } .chip:hover { background: rgba(255,255,255,.12); }
+.chip.on { background: #F2F2F2; color: #000; border-color: transparent; }
+.pill { background: rgba(255,255,255,.06); }
+.hero { background: #0A0A0A; border-radius: 28px; } .htxt h1 { font-size: 34px; }
+input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } input.txt:focus, .txt:focus { border-color: #fff; outline: none; }
+.sw input:checked + span { background: #F2F2F2; } .sw input:checked + span::after { background: #000; }
 </style>
 </head>
 <body>
@@ -808,12 +822,14 @@ $("hName").onkeydown = e => { if (e.key === "Enter") $("hNameOk").click(); };
 setInterval(() => { if (page === "inicio") loadHome(); }, 6000);
 
 /* ---------------------------------------------------------------- cerebro */
-const BRAINS = [["auto", "⚡", "Automático grátis", "Usa a IA grátis da nuvem e, se o limite do dia acabar, troca sozinho para a reserva ou para o seu PC. É o jeito mais fácil.", true],
-  ["local", "🔒", "Só no meu PC", "Privado e funciona sem internet, mas é mais lento e precisa de um computador forte.", false],
-  ["groq", "☁️", "Só na nuvem", "Respostas rápidas e espertas pela internet. Se a nuvem falhar, o Donnie avisa em vez de usar o PC.", false]];
+const ICONS = {"bolt": "<path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/>", "lock": "<rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>", "cloud": "<path d=\"M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z\"/>", "alarm": "<circle cx=\"12\" cy=\"13\" r=\"7.5\"/><path d=\"M12 9v4l2.5 2M4 5 2 7m18-2 2 2\"/>", "timer": "<path d=\"M9 2h6M12 14l3-3\"/><circle cx=\"12\" cy=\"14\" r=\"7.5\"/>", "monitor": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/>", "cal": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2.5\"/><path d=\"M3.5 10h17M8 3v4m8-4v4\"/>", "sun": "<circle cx=\"9\" cy=\"9\" r=\"3.2\"/><path d=\"M9 2.5v1.5M2.5 9H4m1-5 1 1M13 5l-1 1\"/><path d=\"M8 19a4 4 0 0 1 .3-8 5 5 0 0 1 9.4 1.3A3.4 3.4 0 0 1 17 19z\"/>", "chat": "<path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>", "dice": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3.5\"/><path d=\"M8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01\"/>", "planet": "<circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M3.5 15.5C2 12 6.5 7 13 6m7.5 2.5C22 12 17.5 17 11 18\"/>"};
+const ico = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ""}</svg>`;
+const BRAINS = [["auto", "bolt", "Automático grátis", "Usa a IA grátis da nuvem e, se o limite do dia acabar, troca sozinho para a reserva ou para o seu PC. É o jeito mais fácil.", true],
+  ["local", "lock", "Só no meu PC", "Privado e funciona sem internet, mas é mais lento e precisa de um computador forte.", false],
+  ["groq", "cloud", "Só na nuvem", "Respostas rápidas e espertas pela internet. Se a nuvem falhar, o Donnie avisa em vez de usar o PC.", false]];
 async function loadBrain() {
   const s = await api("status") || {}, set = s.settings || {}, cur = set.brain || "auto";
-  $("cbCards").innerHTML = BRAINS.map(b => `<button class="bcard ${b[0] === cur ? "on" : ""}" data-b="${b[0]}"><span class="tick"><svg><use href="#i-ok"/></svg></span><span class="em">${b[1]}</span>
+  $("cbCards").innerHTML = BRAINS.map(b => `<button class="bcard ${b[0] === cur ? "on" : ""}" data-b="${b[0]}"><span class="tick"><svg><use href="#i-ok"/></svg></span><span class="icotile">${ico(b[1])}</span>
     <b>${b[2]}${b[4] ? '<span class="rec">Recomendado</span>' : ""}</b><span class="d">${b[3]}</span></button>`).join("");
   $("cbCards").querySelectorAll("[data-b]").forEach(c => c.onclick = async () => { await api("set_setting", "brain", c.dataset.b); toast("Cérebro: " + c.querySelector("b").firstChild.textContent); loadBrain(); });
   const g = s.groq || {}, m = s.gemini || {}, nuvem = g.key || m.key;
@@ -844,19 +860,19 @@ async function loadBrain() {
 
 /* ---------------------------------------------------------------- funcoes */
 const FUNCS = [
-  ["⏰", "Alarmes e lembretes", "Acordar, lembrar de algo, avisar na hora certa.", ["Me acorda amanhã às 6 e meia", "Me lembra de beber água em 30 minutos", "Quais são meus lembretes?"]],
-  ["🍅", "Foco e timers", "Pomodoro, contagem regressiva e hábitos saudáveis (também aparece na ilha).", ["Começa um pomodoro", "Timer de 10 minutos", "Quanto falta no timer?"]],
-  ["🖥", "Meu computador", "Saber como está a máquina e abrir o que você precisa.", ["Como está meu PC?", "Abre a calculadora", "Quanto de bateria eu tenho?"]],
-  ["📅", "Contas e datas", "Feriados, quantos dias faltam e continhas rápidas.", ["Quanto falta para o carnaval?", "Quando é a Páscoa?", "Quanto é 15 por cento de 80?"]],
-  ["🌦", "Clima", "Previsão do tempo da sua cidade.", ["Vai chover hoje?", "Qual a previsão para amanhã?"]],
-  ["💬", "WhatsApp e e-mail", "Ler o que chegou e responder (sempre pergunto antes de enviar).", ["Ler o WhatsApp", "Tem e-mail importante?"]],
-  ["🌐", "Tradução e dúvidas", "Traduz, explica e responde com a IA.", ["Como se diz obrigado em inglês?", "Explica o que é inflação"]],
-  ["🎲", "Diversão", "Pequenos extras para o dia a dia.", ["Cara ou coroa?", "Me conta uma curiosidade"]],
+  ["alarm", "Alarmes e lembretes", "Acordar, lembrar de algo, avisar na hora certa.", ["Me acorda amanhã às 6 e meia", "Me lembra de beber água em 30 minutos", "Quais são meus lembretes?"]],
+  ["timer", "Foco e timers", "Pomodoro, contagem regressiva e hábitos saudáveis (também aparece na ilha).", ["Começa um pomodoro", "Timer de 10 minutos", "Quanto falta no timer?"]],
+  ["monitor", "Meu computador", "Saber como está a máquina e abrir o que você precisa.", ["Como está meu PC?", "Abre a calculadora", "Quanto de bateria eu tenho?"]],
+  ["cal", "Contas e datas", "Feriados, quantos dias faltam e continhas rápidas.", ["Quanto falta para o carnaval?", "Quando é a Páscoa?", "Quanto é 15 por cento de 80?"]],
+  ["sun", "Clima", "Previsão do tempo da sua cidade.", ["Vai chover hoje?", "Qual a previsão para amanhã?"]],
+  ["chat", "WhatsApp e e-mail", "Ler o que chegou e responder (sempre pergunto antes de enviar).", ["Ler o WhatsApp", "Tem e-mail importante?"]],
+  ["globe", "Tradução e dúvidas", "Traduz, explica e responde com a IA.", ["Como se diz obrigado em inglês?", "Explica o que é inflação"]],
+  ["dice", "Diversão", "Pequenos extras para o dia a dia.", ["Cara ou coroa?", "Me conta uma curiosidade"]],
 ];
 function loadFuncs() {
   const q = ($("fnSearch").value || "").toLowerCase();
   const list = FUNCS.filter(f => !q || (f[1] + " " + f[2] + " " + f[3].join(" ")).toLowerCase().includes(q));
-  $("fnGrid").innerHTML = list.length ? list.map(f => `<div class="card fcard"><div style="font-size:24px">${f[0]}</div><h3>${f[1]}</h3><div class="d">${f[2]}</div>
+  $("fnGrid").innerHTML = list.length ? list.map(f => `<div class="card fcard"><div class="icotile">${ico(f[0])}</div><h3>${f[1]}</h3><div class="d">${f[2]}</div>
     <div class="chips">${f[3].map(t => `<button class="chip">${esc(t)}</button>`).join("")}</div></div>`).join("") : '<div class="muted">Nada com esse nome ainda. Tente outra palavra.</div>';
   $("fnGrid").querySelectorAll(".chip").forEach(c => c.onclick = async () => { await api("send_text", c.textContent, false); go("conversa"); });
 }
@@ -867,14 +883,14 @@ function applyA11y(s) {
   const h = document.documentElement, f = Number(s.acc_font) || 0;
   [["f1", f === 1], ["f2", f === 2], ["f3", f >= 3], ["hc", s.acc_contrast], ["nomo", s.acc_motion], ["noglass", s.acc_glass], ["cb", s.acc_color], ["big", s.acc_big], ["simple", s.simple]]
     .forEach(([c, on]) => h.classList.toggle(c, !!on));
-  h.dataset.orb = s.orb_color || "roxo"; h.dataset.eyes = s.orb_eyes || "redondos";
+  h.dataset.orb = s.orb_color || "perola"; h.dataset.eyes = s.orb_eyes || "redondos";
 }
 async function setPref(k, v) { await api("set_setting", k, v); settings[k] = v; applyA11y(settings); }
 function loadMeu() {
   $("mdName").value = settings.nome || "";
-  const C = [["roxo", "#8C85FF"], ["azul", "#5AA9FF"], ["verde", "#7FFFD4"], ["rosa", "#F472B6"], ["laranja", "#FFB547"]], E = [["redondos", "Redondos"], ["ovais", "Ovais"], ["felizes", "Felizes"]];
-  $("mdColors").innerHTML = C.map(([k, c]) => `<button class="sw2 ${(settings.orb_color || "roxo") === k ? "on" : ""}" data-c="${k}" style="--c:${c}"><i></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join("");
-  $("mdEyes").innerHTML = E.map(([k, n]) => `<button class="sw2 ${(settings.orb_eyes || "redondos") === k ? "on" : ""}" data-e="${k}" style="--c:#cfd3ff"><i></i>${n}</button>`).join("");
+  const C = [["perola", "#E4E4E4"], ["ambar", "#E8A35C"], ["verde", "#59D6A0"], ["rosa", "#F472B6"], ["violeta", "#9D8CFF"]], E = [["redondos", "Redondos"], ["ovais", "Ovais"], ["felizes", "Felizes"]];
+  $("mdColors").innerHTML = C.map(([k, c]) => `<button class="sw2 ${(settings.orb_color || "perola") === k ? "on" : ""}" data-c="${k}" style="--c:${c}"><i></i>${{ perola: "Pérola", ambar: "Âmbar", verde: "Verde", rosa: "Rosa", violeta: "Violeta" }[k]}</button>`).join("");
+  $("mdEyes").innerHTML = E.map(([k, n]) => `<button class="sw2 ${(settings.orb_eyes || "redondos") === k ? "on" : ""}" data-e="${k}" style="--c:#d8d8d8"><i></i>${n}</button>`).join("");
   $("mdColors").querySelectorAll("[data-c]").forEach(b => b.onclick = async () => { await setPref("orb_color", b.dataset.c); loadMeu(); });
   $("mdEyes").querySelectorAll("[data-e]").forEach(b => b.onclick = async () => { await setPref("orb_eyes", b.dataset.e); loadMeu(); });
 }
@@ -929,8 +945,8 @@ let welShown = false;
 function welcomeCheck() { if (!welShown && settings.acc_font !== undefined) { welShown = true; if (!settings.app_welcome) welcome(false); } }
 
 /* ---------------------------------------------------------------- estado (barra de titulo) */
-const STATES = { aguardando: ["Esperando você", "#6C63FF"], ouvindo: ["Ouvindo", "#7FFFD4"], entendendo: ["Entendendo", "#5AA9FF"],
-  pensando: ["Pensando", "#8C85FF"], falando: ["Falando", "#F472B6"], pausado: ["Microfone pausado", "#8a8fa8"],
+const STATES = { aguardando: ["Esperando você", "#9A9A9A"], ouvindo: ["Ouvindo", "#7FFFD4"], entendendo: ["Entendendo", "#FFB547"],
+  pensando: ["Pensando", "#EDEDED"], falando: ["Falando", "#FFFFFF"], pausado: ["Microfone pausado", "#8a8fa8"],
   iniciando: ["Iniciando", "#8a8fa8"], erro: ["Algo deu errado", "#FF6470"] };
 let lastState = "", settings = {};
 async function poll() {
@@ -938,7 +954,7 @@ async function poll() {
   if (s) {
     settings = s.settings || settings; applyA11y(settings); welcomeCheck();
     const st = String(s.state || "").toLowerCase();
-    const [label, color] = STATES[st] || [s.state, "#6C63FF"];
+    const [label, color] = STATES[st] || [s.state, "#9A9A9A"];
     $("stateTxt").textContent = label;
     document.documentElement.style.setProperty("--s1", color);
     $("orb").style.setProperty("--sc", 1 + Math.min(0.35, (s.level || 0) * 0.5));
@@ -1090,13 +1106,13 @@ async function loadMemory() {
 }
 /* constelacao do cofre: posicoes por simulacao de forcas (uma vez), depois so uma flutuacao leve */
 let VG = null, vSel = -1, vHov = -1, vOff = new Set(), vView = { x: 0, y: 0, k: 1 }, vRaf = 0, vDrag = null, vQ = "";
-const VCOL = ["#8C85FF", "#7FFFD4", "#FFB547", "#F472B6", "#5AA9FF", "#FF6470", "#B6F26B", "#C792EA", "#4DD0E1", "#FFD166"];
+const VCOL = ["#EDEDED", "#7FFFD4", "#FFB547", "#F472B6", "#FF8A5B", "#FF6470", "#B6F26B", "#C792EA", "#4DD0E1", "#FFD166"];
 const gName = g => g.replace(/^\d+\s*-\s*/, "");
 async function loadVault() {
   const r = await api("vault_graph") || {};
   $("vSetup").classList.toggle("on", !r.ok);
   if (!r.ok) {
-    $("vSetup").innerHTML = `<div><div style="font-size:34px">🪐</div><b>${esc(r.why || "Sem cofre")}</b><p class="muted" style="margin:6px 0 12px">Cole o caminho da pasta do seu Obsidian para ver sua memória como constelação.</p>
+    $("vSetup").innerHTML = `<div><div class="icotile" style="margin:0 auto 12px">${ico("planet")}</div><b>${esc(r.why || "Sem cofre")}</b><p class="muted" style="margin:6px 0 12px">Cole o caminho da pasta do seu Obsidian para ver sua memória como constelação.</p>
       <div style="display:flex;gap:8px;justify-content:center"><input class="txt" id="vPath" placeholder="E:\\Meu Cofre" style="width:260px"><button class="btn pri" id="vPathOk">Usar esta pasta</button></div></div>`;
     $("vPathOk").onclick = async () => { toast(await api("vault_set", $("vPath").value) ? "Cofre ligado" : "Essa pasta não existe"); loadVault(); };
     $("vCount").textContent = ""; $("vLegend").innerHTML = ""; return;

@@ -424,7 +424,7 @@ DEFAULTS = {
     "beep": True,  # bipe ao ouvir "Donnie"
     "island_engine": "rust",  # rust (ilha/donnie-ilha.exe) | python (hud_ilha.py)
     "acc_font": 0, "acc_contrast": False, "acc_motion": False, "acc_glass": False, "acc_color": False, "acc_big": False,  # acessibilidade do app
-    "simple": False, "orb_color": "roxo", "orb_eyes": "redondos", "app_welcome": False,  # modo simples, aparencia do orbe, passo a passo do app
+    "simple": False, "orb_color": "perola", "orb_eyes": "redondos", "app_welcome": False,  # modo simples, aparencia do orbe, passo a passo do app
     "vault": "",  # pasta do cofre do Obsidian (vazio = acha sozinho)
     "nome": "",  # como o Donnie te chama na tela Inicio
     "island_anchor": "baixo-direita",  # canto da Dynamic Island: topo|baixo - esquerda|centro|direita
