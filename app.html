@@ -359,6 +359,9 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
 .card .empty, #recView .empty, #agView .empty { border: 0; background: transparent; max-width: none; }
 .flist .it, .flist button { border-radius: 12px; } .flist .on, .flist .it.on { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.22); }
 .tabs button, .seg button { border-radius: 99px; } .tabs button.on, .seg button.on { background: #F2F2F2; color: var(--ink); }
+.vnote .hit { display: block; width: 100%; text-align: left; border: 1px solid var(--hair); background: #0A0A0A; border-radius: 12px; padding: 10px 12px; margin-top: 8px; cursor: pointer; color: var(--soft); }
+.vnote .hit:hover { border-color: rgba(255,255,255,.3); } .vnote .hit b { display: block; color: var(--text); margin-bottom: 3px; } .vnote .hit span { font-size: 12px; line-height: 1.45; }
+.vnote mark { background: rgba(255,181,71,.28); color: var(--text); border-radius: 3px; padding: 0 2px; }
 </style>
 </head>
 <body>
@@ -1202,6 +1205,17 @@ function vHit(e) {
   return best;
 }
 const mdLite = t => String(t || "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/^#+\s*/gm, "").replace(/^>\s?/gm, "").replace(/^\s*[-*]\s+/gm, "• ").replace(/\*\*|__/g, "").trim();
+/* "o que voce sabe sobre ...": busca no texto das notas e lista os trechos no painel */
+async function vRecall(q) {
+  const box = $("vNote");
+  if (!VG || q.length < 3) { if (vSel < 0) box.classList.remove("on"); return; }
+  const r = await api("vault_search", q) || [], hl = t => esc(t).replace(new RegExp("(" + esc(q).split(" ").filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi"), "<mark>$1</mark>");
+  vSel = -1;
+  box.innerHTML = `<button class="x" aria-label="Fechar">✕</button><h3>O que sei sobre “${esc(q)}”</h3><div class="g muted">${r.length ? r.length + " nota" + (r.length > 1 ? "s" : "") : "Nada encontrado nas suas notas."}</div>`
+    + r.map(n => `<button class="hit" data-id="${esc(n.id)}"><b>${esc(n.title)}</b><span>${hl(n.snip)}…</span></button>`).join("");
+  box.classList.add("on"); box.querySelector(".x").onclick = () => box.classList.remove("on");
+  box.querySelectorAll(".hit").forEach(b => b.onclick = () => { const i = VG.nodes.findIndex(n => n.id === b.dataset.id); if (i >= 0) vSelect(i); else api("vault_open", b.dataset.id); });
+}
 async function vSelect(i) {
   vSel = i; const box = $("vNote");
   if (i < 0) { box.classList.remove("on"); return; }
@@ -1233,8 +1247,9 @@ async function vSelect(i) {
   c.onmouseleave = () => { vHov = -1; };
   c.onwheel = e => { e.preventDefault(); const k0 = vView.k, k1 = Math.min(3, Math.max(.3, k0 * (e.deltaY < 0 ? 1.12 : .89))), b = c.getBoundingClientRect();
     const mx = e.clientX - b.left - b.width / 2, my = e.clientY - b.top - b.height / 2; vView.x = mx - (mx - vView.x) * k1 / k0; vView.y = my - (my - vView.y) * k1 / k0; vView.k = k1; };
-  $("vSearch").oninput = e => { vQ = e.target.value.trim().toLowerCase(); };
-  $("vSearch").onkeydown = e => { if (e.key === "Enter" && VG) { const i = VG.nodes.findIndex(n => n.title.toLowerCase().includes(vQ)); if (i >= 0 && vQ) vSelect(i); } };
+  let st = 0;
+  $("vSearch").oninput = e => { vQ = e.target.value.trim().toLowerCase(); clearTimeout(st); st = setTimeout(() => vRecall(vQ), 350); };
+  $("vSearch").onkeydown = e => { if (e.key === "Enter" && VG) { clearTimeout(st); vRecall(vQ); } };
 })();
 function paintVocab() {
   $("vocabChips").innerHTML = vocab.length ? vocab.map((v, i) => `<span class="chip on">${esc(v)}<span class="x" data-i="${i}">✕</span></span>`).join("") : '<span class="muted">Nenhum nome ainda.</span>';

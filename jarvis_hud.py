@@ -942,6 +942,11 @@ class Api:
 
         return cofre.note(str(rel), self._app.assistant.settings.get("vault", ""))
 
+    def vault_search(self, query: str) -> list:
+        import cofre
+
+        return cofre.search(str(query)[:80], self._app.assistant.settings.get("vault", ""))
+
     def vault_open(self, rel: str) -> bool:
         import cofre
 

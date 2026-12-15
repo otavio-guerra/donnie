@@ -74,6 +74,29 @@ def graph(configured: str = "") -> dict:
     return {"ok": True, "vault": vault.name, "total": len(notes), "nodes": out_nodes, "edges": out_edges, "hub": hub}
 
 
+def search(query: str, configured: str = "", limit: int = 8) -> list:
+    """Busca no texto das notas (so leitura): devolve titulo, pasta e o trecho em volta do achado."""
+    q = " ".join(str(query).lower().split())
+    vault = find_vault(configured)
+    if len(q) < 3 or not vault:
+        return []
+    words = q.split()
+    hits = []
+    for f in _files(vault):
+        body = _body(f)
+        low = body.lower()
+        if not all(w in low or w in f.stem.lower() for w in words):
+            continue
+        i = low.find(words[0])
+        a = max(0, i - 50) if i >= 0 else 0
+        snip = " ".join(body[a:a + 160].split())
+        score = (3 if words[0] in f.stem.lower() else 0) + low.count(words[0])
+        rel = f.relative_to(vault)
+        hits.append((score, {"id": rel.as_posix(), "title": f.stem, "group": rel.parts[0] if len(rel.parts) > 1 else "Raiz", "snip": snip}))
+    hits.sort(key=lambda h: -h[0])
+    return [h[1] for h in hits[:limit]]
+
+
 def _resolve(vault: Path, rel: str) -> Path | None:
     p = (vault / rel).resolve()
     try:
@@ -110,4 +133,6 @@ if __name__ == "__main__":
     assert note("../../Windows/win.ini")["ok"] is False and note("..\\x.md")["ok"] is False
     n = g["nodes"][g["hub"]]
     assert note(n["id"])["ok"]
+    r = search(n["title"])
+    assert r and all(k in r[0] for k in ("id", "title", "snip")) and search("ab") == []
     print(f"ok: {len(g['nodes'])} notas, {len(g['edges'])} ligacoes, hub={n['title']}")
