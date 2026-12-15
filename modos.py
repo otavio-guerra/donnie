@@ -356,6 +356,16 @@ class Hotkey:
                     log.exception("atalho")
 
 
+def poe_rodando() -> bool:
+    """Path of Exile aberto (mesmo em janela ou borderless, onde a tela cheia nao aparece)."""
+    try:
+        import psutil
+
+        return any((p.info["name"] or "").lower().startswith("pathofexile") for p in psutil.process_iter(["name"]))
+    except Exception:
+        return False
+
+
 def fullscreen_game() -> bool:
     """True quando um jogo/app Direct3D esta em tela cheia."""
     try:

@@ -112,10 +112,14 @@ class BomDiaMixin:
         """Entra/sai do modo Jogo sozinho quando um jogo abre/fecha em tela cheia."""
         import modos
 
+        n, poe = 0, False
         while not self.should_stop():
             try:
                 if self.settings.get("game_auto", True) and modos.mode_options(self.settings, "jogo").get("auto", True):
-                    game = modos.fullscreen_game()
+                    n += 1
+                    if n % 5 == 1:  # a lista de processos e mais cara: confere a cada ~15 s
+                        poe = modos.poe_rodando()
+                    game = modos.fullscreen_game() or poe
                     if game and self.mode == "normal":
                         self.set_mode("jogo", auto=True)
                     elif not game and self.mode == "jogo" and self.mode_auto:
