@@ -16,6 +16,8 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_HiDpi",
     "Win32_Media",
     "Win32_System_Com",
+    "Win32_Graphics_Dwm",
+    "Win32_UI_Controls",
 ] }
 
 [profile.release]

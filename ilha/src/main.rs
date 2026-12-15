@@ -13,7 +13,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::Media::{timeBeginPeriod, timeEndPeriod};
-use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows_sys::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -27,6 +27,8 @@ const ACTIVE_H: f32 = 38.0;
 const REC_W: f32 = 150.0;
 const TIMER_W: f32 = 150.0;
 const MEDIA_W: f32 = 236.0;
+const BODY_A: f32 = 0.72; // corpo um pouco translucido: o vidro desfocado aparece por tras
+const GLUE_R: f32 = 13.0; // raio dos cantos de baixo quando colada no topo
 const PAD: f32 = 22.0;
 const EDGE: i32 = 10;
 const MARGIN: f32 = 30.0;
@@ -96,6 +98,8 @@ struct Status { state: String, level: f32, learning: bool, anchor: String, timer
 
 struct Ilha {
     hwnd: HWND,
+    glass: HWND,
+    glass_rect: (i32, i32, i32, i32),
     x: i32,
     y: i32,
     anchor: String,
@@ -146,7 +150,7 @@ impl Ilha {
             "direita" => r.right - W + pad - EDGE,
             _ => (r.left + r.right) / 2 - W / 2,
         };
-        self.y = if self.top() { r.top + EDGE - pad } else { r.bottom - H + pad - EDGE };
+        self.y = if self.top() { r.top } else { r.bottom - H + pad - EDGE }; // topo: encostada na borda
         if !self.hwnd.is_null() {
             unsafe { SetWindowPos(self.hwnd, HWND_TOPMOST, self.x, self.y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE) };
         }
@@ -170,7 +174,7 @@ impl Ilha {
             "direita" => W as f32 - PAD - w / 2.0,
             _ => W as f32 / 2.0,
         };
-        let cy = if self.top() { PAD + h / 2.0 } else { H as f32 - PAD - h / 2.0 };
+        let cy = if self.top() { h / 2.0 } else { H as f32 - PAD - h / 2.0 };
         (cx, cy)
     }
 
@@ -229,6 +233,7 @@ impl Ilha {
         let y0 = (cy - hh - MARGIN).max(0.0) as i32;
         let y1 = ((cy + hh + MARGIN) as i32).min(H);
         let seg = (hw - hh).max(0.0);
+        let glued = self.top();
         let (c1, c2) = (norm(ca), norm(cb));
         let thinking = matches!(state, "pensando" | "entendendo" | "gerando");
 
@@ -257,17 +262,27 @@ impl Ilha {
             for px in x0..x1 {
                 let (xf, yf) = (px as f32, py as f32);
                 // capsula (raio = metade da altura)
-                let qx = xf.clamp(cx - seg, cx + seg);
-                let (dxn, dyn_) = (xf - qx, yf - cy);
-                let dist = (dxn * dxn + dyn_ * dyn_).sqrt() + 1e-6;
-                let d = dist - hh;
-                let ny = dyn_ / dist;
-                let ds = (dxn * dxn + (dyn_ - 3.0) * (dyn_ - 3.0)).sqrt() - hh;
+                let (d, ny, ds) = if glued {
+                    // retangulo que passa da borda de cima: topo reto, so os cantos de baixo redondos
+                    let ext = GLUE_R + 6.0;
+                    let (bcy, bhh) = (cy - ext / 2.0, hh + ext / 2.0);
+                    let sd = |y: f32| {
+                        let qx = (xf - cx).abs() - (hw - GLUE_R);
+                        let qy = (y - bcy).abs() - (bhh - GLUE_R);
+                        qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - GLUE_R
+                    };
+                    (sd(yf), ((yf - cy) / hh.max(1.0)).clamp(-1.0, 1.0), sd(yf - 3.0))
+                } else {
+                    let qx = xf.clamp(cx - seg, cx + seg);
+                    let (dxn, dyn_) = (xf - qx, yf - cy);
+                    let dist = (dxn * dxn + dyn_ * dyn_).sqrt() + 1e-6;
+                    (dist - hh, dyn_ / dist, (dxn * dxn + (dyn_ - 3.0) * (dyn_ - 3.0)).sqrt() - hh)
+                };
                 let shadow = (-(ds.max(0.0)).powi(2) / (2.0 * 49.0)).exp() * 0.38 * clamp01(d + 0.5);
 
                 let (mut grgb, mut ga) = ([0.0f32; 3], 0.0f32);
                 if g_amt > 0.01 {
-                    let ang = dyn_.atan2((xf - cx) * (h / w.max(1.0)));
+                    let ang = (yf - cy).atan2((xf - cx) * (h / w.max(1.0)));
                     let col = mix3(c1, c2, 0.5 + 0.5 * (ang * 2.0 + t * 1.2).sin());
                     let spread = 5.0 + 3.5 * lvl;
                     ga = (-(d.max(0.0)).powi(2) / (2.0 * spread * spread)).exp() * g_amt * 0.62;
@@ -287,9 +302,9 @@ impl Ilha {
                     if g_amt > 0.01 {
                         b += rim * g_amt * 0.35 * (grgb[c] / ga.max(1e-3));
                     }
-                    rgb[c] = clamp01(b) * inside + grgb[c] * (1.0 - inside);
+                    rgb[c] = clamp01(b) * inside * BODY_A + grgb[c] * (1.0 - inside);
                 }
-                let mut a = inside + (ga + shadow * (1.0 - ga)) * (1.0 - inside);
+                let mut a = inside * BODY_A + (ga + shadow * (1.0 - ga)) * (1.0 - inside);
 
                 // luz do Donnie
                 let (dx, dy) = (xf - ox, yf - oy);
@@ -334,6 +349,11 @@ impl Ilha {
                 self.canvas[i + 3] = a;
             }
         }
+        // o vidro do Windows 11 tem cantos de 8 px: encolhe o bastante para caber dentro da curva da pilula
+        let radius = if glued { GLUE_R } else { hh };
+        let ins = ((radius - 8.0).max(0.0) * 0.42).ceil() as i32 + 1;
+        self.update_glass(self.x + (cx - hw).round() as i32 + ins, self.y + if glued { -10 } else { (cy - hh).round() as i32 + ins },
+                          self.x + (cx + hw).round() as i32 - ins, self.y + (cy + hh).round() as i32 - ins);
         if ta > 0.02 {
             self.wave(cx, cy, hw, hh, ta, state, ca, t);
         }
@@ -343,6 +363,14 @@ impl Ilha {
         if let Some((txt, spotify)) = media.filter(|_| self.media_a > 0.02) {
             self.now_playing(&txt, spotify, cx - hw + hh * 1.9, cx + hw - hh * 0.55, cy, t);
         }
+    }
+
+    /// Janela de vidro (desfoque do Windows) logo atras da pilula, um pouco menor que ela.
+    fn update_glass(&mut self, x0: i32, y0: i32, x1: i32, y1: i32) {
+        if self.glass.is_null() || (x0, y0, x1, y1) == self.glass_rect || x1 <= x0 || y1 <= y0 { return; }
+        self.glass_rect = (x0, y0, x1, y1);
+        let (w, h) = (x1 - x0, y1 - y0);
+        unsafe { SetWindowPos(self.glass, self.hwnd, x0, y0, w, h, SWP_NOACTIVATE) };
     }
 
     /// "Artista - Titulo" no meio e um equalizador pequeno na ponta direita (verde no Spotify).
@@ -514,14 +542,15 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
 /// Texto em tons de cinza (cobertura 0..255) desenhado pelo GDI, para compor por cima da pilula.
 unsafe fn text_mask(s: &str, px: i32) -> (Vec<u8>, i32, i32) {
     let dc = CreateCompatibleDC(std::ptr::null_mut());
-    let face = wide("Segoe UI Semibold");
-    let font = CreateFontW(-px, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET as u32, OUT_DEFAULT_PRECIS as u32, CLIP_DEFAULT_PRECIS as u32,
+    const SS: i32 = 4; // desenha 4x maior e reduz: borda lisa em vez do serrilhado do GDI
+    let face = wide("Segoe UI Variable Display");
+    let font = CreateFontW(-px * SS, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET as u32, OUT_DEFAULT_PRECIS as u32, CLIP_DEFAULT_PRECIS as u32,
                            ANTIALIASED_QUALITY as u32, (DEFAULT_PITCH | FF_DONTCARE) as u32, face.as_ptr());
     let old_font = SelectObject(dc, font);
     let t: Vec<u16> = s.encode_utf16().collect();
     let mut sz = SIZE { cx: 0, cy: 0 };
     GetTextExtentPoint32W(dc, t.as_ptr(), t.len() as i32, &mut sz);
-    let (w, h) = (sz.cx.max(1) + 2, sz.cy.max(1));
+    let (w, h) = ((sz.cx.max(1) + 2 * SS + SS - 1) / SS * SS, (sz.cy.max(1) + SS - 1) / SS * SS);
     let mut bmi: BITMAPINFO = std::mem::zeroed();
     bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
     bmi.bmiHeader.biWidth = w;
@@ -533,16 +562,24 @@ unsafe fn text_mask(s: &str, px: i32) -> (Vec<u8>, i32, i32) {
     let old_bmp = SelectObject(dc, dib);
     SetBkMode(dc, TRANSPARENT as i32);
     SetTextColor(dc, 0x00FF_FFFF);
-    TextOutW(dc, 1, 0, t.as_ptr(), t.len() as i32);
+    TextOutW(dc, SS, 0, t.as_ptr(), t.len() as i32);
     GdiFlush();
     let raw = std::slice::from_raw_parts(bits as *const u8, (w * h * 4) as usize);
-    let mask = raw.chunks_exact(4).map(|p| p[1]).collect();
+    let (ow, oh) = (w / SS, h / SS);
+    let mut mask = vec![0u8; (ow * oh) as usize];
+    for y in 0..oh {
+        for x in 0..ow {
+            let mut sum = 0u32;
+            for sy in 0..SS { for sx in 0..SS { sum += raw[(((y * SS + sy) * w + x * SS + sx) * 4 + 1) as usize] as u32; } }
+            mask[(y * ow + x) as usize] = (sum / (SS * SS) as u32) as u8;
+        }
+    }
     SelectObject(dc, old_bmp);
     SelectObject(dc, old_font);
     DeleteObject(dib);
     DeleteObject(font);
     DeleteDC(dc);
-    (mask, w, h)
+    (mask, ow, oh)
 }
 
 /// O que esta tocando agora no Windows (so se estiver tocando, nao pausado).
@@ -559,6 +596,30 @@ fn now_playing() -> Option<(String, bool)> {
     let app = s.SourceAppUserModelId().map(|a| a.to_string().to_lowercase()).unwrap_or_default();
     let txt = if artist.trim().is_empty() { title } else { format!("{} – {}", artist.trim(), title.trim()) };
     Some((txt.split_whitespace().collect::<Vec<_>>().join(" "), app.contains("spotify")))
+}
+
+/// Vidro: no Windows 11 o backdrop acrilico do sistema (DWM); antes disso, o desfoque da barra de tarefas.
+unsafe fn acrylic(hwnd: HWND) {
+    use windows_sys::Win32::Graphics::Dwm::*;
+    let on: i32 = 1;
+    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE as u32, &on as *const _ as *const _, 4);
+    let kind: i32 = DWMSBT_TRANSIENTWINDOW;
+    let ok = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE as u32, &kind as *const _ as *const _, 4) == 0;
+    let m = windows_sys::Win32::UI::Controls::MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
+    DwmExtendFrameIntoClientArea(hwnd, &m);
+    let round: i32 = 2; // DWMWCP_ROUND
+    DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &round as *const _ as *const _, 4);
+    let none: u32 = 0xFFFF_FFFE; // DWMWA_COLOR_NONE: sem a borda colorida do Windows 11
+    DwmSetWindowAttribute(hwnd, 34, &none as *const _ as *const _, 4); // DWMWA_BORDER_COLOR
+    if ok { return; }
+    #[repr(C)] struct Accent { state: u32, flags: u32, color: u32, anim: u32 }
+    #[repr(C)] struct Data { attr: u32, data: *mut core::ffi::c_void, size: usize }
+    let user32 = GetModuleHandleW(wide("user32.dll").as_ptr());
+    let Some(f) = GetProcAddress(user32, b"SetWindowCompositionAttribute\0".as_ptr()) else { return };
+    let f: unsafe extern "system" fn(HWND, *mut Data) -> i32 = std::mem::transmute(f);
+    let mut a = Accent { state: 3, flags: 0, color: 0, anim: 0 }; // 3 = desfoque
+    let mut d = Data { attr: 19, data: &mut a as *mut _ as *mut _, size: std::mem::size_of::<Accent>() };
+    f(hwnd, &mut d);
 }
 
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
@@ -623,7 +684,7 @@ fn main() {
         };
         RegisterClassExW(&wc);
         let mut il = Box::new(Ilha {
-            hwnd: std::ptr::null_mut(), x: 0, y: 0, anchor: String::new(),
+            hwnd: std::ptr::null_mut(), glass: std::ptr::null_mut(), glass_rect: (0, 0, 0, 0), x: 0, y: 0, anchor: String::new(),
             sw: Spring { x: IDLE_W, v: 0.0, omega: 11.0, zeta: 0.80 },
             sh: Spring { x: IDLE, v: 0.0, omega: 13.0, zeta: 0.90 },
             level: 0.0, text_a: 0.0, timer_a: 0.0, tcache: (String::new(), Vec::new(), 0, 0), media_a: 0.0, mcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, bars: [0.0; 7],
@@ -631,6 +692,14 @@ fn main() {
             canvas: vec![0.0; (W * H * 4) as usize],
         });
         il.place(&anchor);
+        let gclass = wide("DonnieIlhaVidro");
+        let gwc = WNDCLASSEXW { lpfnWndProc: Some(DefWindowProcW), lpszClassName: gclass.as_ptr(), hInstance: hinst,
+                                cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32, ..std::mem::zeroed() };
+        RegisterClassExW(&gwc);
+        il.glass = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+            gclass.as_ptr(), wide("").as_ptr(), WS_POPUP, 0, 0, 1, 1,
+            std::ptr::null_mut(), std::ptr::null_mut(), hinst, std::ptr::null());
+        acrylic(il.glass);
         il.hwnd = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             class.as_ptr(), wide("Donnie").as_ptr(), WS_POPUP, il.x, il.y, W, H,
@@ -648,6 +717,7 @@ fn main() {
         let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
         let dib = CreateDIBSection(mem, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
         SelectObject(mem, dib);
+        ShowWindow(il.glass, SW_SHOWNOACTIVATE);
         ShowWindow(il.hwnd, SW_SHOWNOACTIVATE);
 
         let mut msg: MSG = std::mem::zeroed();
@@ -680,6 +750,7 @@ fn main() {
                 UpdateLayeredWindow(il.hwnd, screen, &dst, &size, mem, &src, 0, &blend, ULW_ALPHA);
                 if now - last_top > 10.0 { // continua por cima mesmo com apps em tela cheia
                     SetWindowPos(il.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    SetWindowPos(il.glass, il.hwnd, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                     last_top = now;
                 }
                 let busy = il.animating || il.glow_x > 0.02 || (il.t0.elapsed().as_secs_f32() - il.last_active) < 3.0;
@@ -693,6 +764,7 @@ fn main() {
         }
         timeEndPeriod(1);
         DestroyWindow(il.hwnd);
+        DestroyWindow(il.glass);
         ILHA = std::ptr::null_mut();
     }
 }
