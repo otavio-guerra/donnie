@@ -64,6 +64,38 @@ nav .badge.on { display: grid; }
 nav .spacer { flex: 1; }
 .navfoot { font-size: 11.5px; color: var(--faint); padding: 10px 12px; line-height: 1.6; }
 
+.home { max-width: 1020px; margin: 0 auto; }
+.hero { display: flex; align-items: center; gap: 20px; padding: 22px 24px; border-radius: 26px; border: 1px solid var(--hair);
+  background: radial-gradient(500px 200px at 8% 0%, color-mix(in srgb, var(--s1) 26%, transparent), transparent 70%), var(--panel); flex-wrap: wrap; }
+.horb { width: 74px; height: 74px; border-radius: 50%; flex: none; position: relative; animation: hfloat 3.4s ease-in-out infinite;
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--s2) 70%, #fff) 30%, var(--s1) 70%, #231d6b);
+  box-shadow: 0 0 36px color-mix(in srgb, var(--s1) 60%, transparent); transition: box-shadow .5s; }
+.horb::before, .horb::after { content: ""; position: absolute; top: 31px; width: 8px; height: 12px; border-radius: 50%; background: #17123f; animation: blink 5s infinite; }
+.horb::before { left: 22px; } .horb::after { right: 22px; }
+.horb i { position: absolute; left: 27px; top: 50px; width: 20px; height: 8px; border-bottom: 3px solid #17123f; border-radius: 0 0 20px 20px; }
+@keyframes hfloat { 50% { transform: translateY(-5px); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.htxt { flex: 1; min-width: 240px; } .htxt h1 { font-size: 28px; }
+.hname { display: none; gap: 8px; margin-top: 10px; } .hname.on { display: flex; }
+.hname input { height: 34px; border-radius: 10px; border: 1px solid var(--hair); background: var(--panel2); padding: 0 12px; width: 190px; }
+.hact { display: flex; flex-direction: column; gap: 8px; align-items: stretch; } .hact .btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; }
+.bigbtn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 26px; border: 0; border-radius: 99px; font-weight: 600; font-size: 15px;
+  color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--btn), color-mix(in srgb, var(--s2) 80%, #5AA9FF)); box-shadow: 0 10px 28px color-mix(in srgb, var(--s1) 40%, transparent); transition: transform .2s var(--spring); }
+.bigbtn:hover { transform: translateY(-2px) scale(1.02); } .bigbtn:active { transform: scale(.97); } .bigbtn svg { width: 20px; height: 20px; }
+.hprog { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--soft); font-size: 12.5px; }
+.hbar { flex: 1; height: 6px; border-radius: 9px; background: var(--panel2); overflow: hidden; } .hbar i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, var(--green), var(--blue)); transition: width .8s var(--spring); }
+.lights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } @media (max-width: 900px) { .lights { grid-template-columns: 1fr 1fr; } }
+.light { text-align: left; border: 1px solid var(--hair); background: var(--panel); border-radius: 18px; padding: 14px 16px; cursor: pointer; transition: transform .25s var(--spring), border-color .2s, background .2s; }
+.light:hover { transform: translateY(-3px); background: var(--panel2); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+.light .top { display: flex; align-items: center; gap: 8px; font-weight: 600; } .light .top i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.light .st { color: var(--soft); margin: 4px 0 8px; min-height: 36px; } .light .go { font-size: 12.5px; color: var(--c); font-weight: 600; }
+.hcols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; } @media (max-width: 860px) { .hcols { grid-template-columns: 1fr; } }
+.hrow { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hair); } .hrow:last-child { border: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+.chip { border: 1px solid var(--hair); background: var(--panel2); border-radius: 99px; padding: 8px 14px; cursor: pointer; transition: background .2s, transform .2s var(--spring); }
+.chip:hover { background: color-mix(in srgb, var(--s1) 25%, transparent); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .horb, .horb::before, .horb::after { animation: none; } .light, .bigbtn, .chip { transition: none; } }
+
 main { position: relative; min-width: 0; min-height: 0; }
 .page { position: absolute; inset: 0; overflow-y: auto; padding: 26px 32px 40px; opacity: 0; pointer-events: none;
   transform: translateY(6px); transition: opacity .22s ease, transform .35s var(--spring); }
@@ -259,6 +291,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   <symbol id="i-rec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
   <symbol id="i-err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -286,14 +319,15 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   </div>
 
   <nav>
-    <button data-p="conversa" class="on"><svg><use href="#i-chat"/></svg>Conversa</button>
-    <button data-p="atividade"><svg><use href="#i-feed"/></svg>Atividade<span class="badge" id="pendBadge"></span></button>
+    <button data-p="inicio" class="on"><svg><use href="#i-home"/></svg>Início</button>
+    <button data-p="conversa"><svg><use href="#i-chat"/></svg>Conversa</button>
+    <button data-p="atividade"><svg><use href="#i-feed"/></svg>Novidades<span class="badge" id="pendBadge"></span></button>
     <button data-p="tarefas"><svg><use href="#i-task"/></svg>Tarefas</button>
     <button data-p="memoria"><svg><use href="#i-brain"/></svg>Memória</button>
-    <button data-p="mente"><svg><use href="#i-spark"/></svg>Mente<span class="badge" id="mindBadge"></span></button>
+    <button data-p="mente"><svg><use href="#i-spark"/></svg>Como eu penso<span class="badge" id="mindBadge"></span></button>
     <button data-p="gravacoes"><svg><use href="#i-rec"/></svg>Reuniões e aulas</button>
-    <button data-p="agentes"><svg><use href="#i-bot"/></svg>Agentes e MCP</button>
-    <button data-p="conexoes"><svg><use href="#i-link"/></svg>Conexões</button>
+    <button data-p="agentes"><svg><use href="#i-bot"/></svg>Ajudantes (avançado)</button>
+    <button data-p="conexoes"><svg><use href="#i-link"/></svg>Contas e conexões</button>
     <div class="spacer"></div>
     <button data-p="ajustes"><svg><use href="#i-gear"/></svg>Ajustes</button>
     <div class="navfoot" id="engine"></div>
@@ -301,7 +335,27 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 
   <main>
     <!-- ============================================================ CONVERSA -->
-    <section class="page full on" id="p-conversa">
+    <!-- ============================================================ INICIO -->
+    <section class="page on" id="p-inicio">
+      <div class="home">
+        <div class="hero">
+          <div class="horb" id="hOrb"><i></i></div>
+          <div class="htxt"><h1 id="hHello">Olá!</h1><div class="sub" id="hSub">Estou por aqui.</div>
+            <div class="hname" id="hNameBox"><input id="hName" placeholder="Como posso te chamar?" maxlength="24"><button class="btn" id="hNameOk">Salvar</button></div></div>
+          <div class="hact"><button class="bigbtn" id="hTalk"><svg><use href="#i-rec"/></svg>Falar com o Donnie</button>
+            <button class="btn" id="hWrite"><svg width="16" height="16"><use href="#i-chat"/></svg>Escrever</button></div>
+        </div>
+        <div class="hprog"><div class="hbar"><i id="hBar"></i></div><span id="hProg"></span></div>
+        <h2>Está tudo pronto?</h2>
+        <div class="lights" id="lights"></div>
+        <div class="hcols">
+          <div><h2>Hoje</h2><div class="card" id="hToday"></div></div>
+          <div><h2>Tente dizer</h2><div class="card chips" id="hTry"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page full" id="p-conversa">
       <div class="convo">
         <div class="chatcol">
           <div class="chat" id="chat"><div class="chatin" id="chatin"></div>
@@ -563,15 +617,64 @@ document.addEventListener("toggle", ev => { const d = ev.target;  // toggle nao 
   if (d.dataset && d.dataset.dk) d.open ? detailsOpen.add(d.dataset.dk) : detailsOpen.delete(d.dataset.dk); }, true);
 
 /* ---------------------------------------------------------------- navegacao */
-let page = "conversa";
+let page = "inicio";
 function go(p) {
   page = p.replace(/^p-/, "");
   document.querySelectorAll("nav button[data-p]").forEach(b => b.classList.toggle("on", b.dataset.p === page));
   document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === "p-" + page));
   ({ atividade: loadFeed, tarefas: loadTasks, memoria: loadMemory, mente: loadMind, gravacoes: loadRec, agentes: loadAgents, ajustes: loadSettings, conexoes: loadConn,
-     conversa: () => { loadChat(true); loadAside(); } }[page] || (() => {}))();
+     conversa: () => { loadChat(true); loadAside(); }, inicio: loadHome }[page] || (() => {}))();
 }
 document.querySelectorAll("nav button[data-p]").forEach(b => b.onclick = () => go(b.dataset.p));
+
+/* ---------------------------------------------------------------- inicio */
+const TRY = ["Que horas são?", "Como está meu PC?", "Me lembra de beber água em 30 minutos", "Começa um pomodoro", "Toca uma música", "Quanto falta para o carnaval?"];
+async function loadHome() {
+  const [s, a, mail, sync] = await Promise.all([api("status"), api("actions_info"), api("email_accounts"), api("sync_info")]);
+  if (!s) return;
+  const set = s.settings || {}, h = new Date().getHours(), nome = (set.nome || "").trim();
+  $("hHello").textContent = (h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + (nome ? ", " + nome : "") + "!";
+  const st = String(s.state || "").toLowerCase();
+  $("hSub").textContent = ({ aguardando: "Diga “Donnie” ou aperte o botão: estou ouvindo.", ouvindo: "Estou ouvindo você…", pensando: "Já respondo, pensando aqui…", entendendo: "Entendendo o que você disse…",
+    falando: "Falando com você.", pausado: "Meu microfone está pausado. Aperte o botão para me chamar.", iniciando: "Acordando, um instante…", erro: "Tive um problema. Veja o aviso abaixo." })[st] || "Estou por aqui.";
+  $("hNameBox").classList.toggle("on", !nome);
+  const light = (id, c, title, txt, go, label) => ({ id, c, title, txt, go, label });
+  const L = [];
+  const muted = set.muted || st === "pausado";
+  L.push(st === "erro" ? light("voz", "var(--red)", "Voz", "Algo deu errado com o microfone.", "ajustes", "Ver o que fazer")
+    : st === "iniciando" ? light("voz", "var(--amber)", "Voz", "Ainda acordando…", "", "")
+    : muted ? light("voz", "var(--amber)", "Voz", "O microfone está pausado.", "mic", "Ligar microfone")
+    : light("voz", "var(--green)", "Voz", "Estou ouvindo. É só dizer “Donnie”.", "ajustes", "Ajustar a voz"));
+  const g = s.groq || {}, m = s.gemini || {}, nuvem = g.key || m.key;
+  L.push(!nuvem ? light("cer", "var(--amber)", "Cérebro", "Pensando só no seu PC (mais devagar). Conecte uma IA grátis para responder rápido.", "ajustes", "Conectar IA grátis")
+    : (g.key && g.paused_s > 0) && !(m.key && !m.paused_s) ? light("cer", "var(--amber)", "Cérebro", "A IA grátis está descansando uns " + Math.ceil(g.paused_s / 60) + " min. Uso o PC enquanto isso.", "ajustes", "Ver detalhes")
+    : light("cer", "var(--green)", "Cérebro", "IA grátis na nuvem ativa" + (g.key && m.key ? " (com reserva)." : "."), "ajustes", "Mudar"));
+  const accs = mail || [];
+  L.push(!accs.length ? light("mail", "var(--amber)", "E-mail", "Nenhuma conta ligada. Eu aviso o que chegar de importante.", "conexoes", "Conectar e-mail")
+    : accs.some(x => x.last_error) ? light("mail", "var(--red)", "E-mail", "Uma conta está com erro.", "conexoes", "Resolver")
+    : accs.some(x => !x.ready) ? light("mail", "var(--amber)", "E-mail", "Falta entrar em uma conta.", "conexoes", "Entrar")
+    : light("mail", "var(--green)", "E-mail", accs.length + (accs.length > 1 ? " contas ligadas." : " conta ligada."), "conexoes", "Gerenciar"));
+  const ag = sync && sync.ics;
+  L.push(ag ? light("ag", "var(--green)", "Agenda", "Sua agenda está ligada. Eu lembro dos seus compromissos.", "conexoes", "Gerenciar")
+    : light("ag", "var(--amber)", "Agenda", "Ligue sua agenda para eu avisar dos compromissos.", "conexoes", "Conectar agenda"));
+  $("lights").innerHTML = L.map(x => `<button class="light" style="--c:${x.c}" data-go="${x.go}"><div class="top"><i></i>${x.title}</div><div class="st">${esc(x.txt)}</div><div class="go">${x.label ? esc(x.label) + " →" : ""}</div></button>`).join("");
+  $("lights").querySelectorAll("[data-go]").forEach(b => b.onclick = async () => { const t = b.dataset.go; if (t === "mic") { await api("set_setting", "muted", false); toast("Microfone ligado"); loadHome(); } else if (t) go(t); });
+  const ok = L.filter(x => x.c === "var(--green)").length;
+  $("hBar").style.width = (ok / L.length * 100) + "%";
+  $("hProg").textContent = ok === L.length ? "Tudo pronto!" : `${ok} de ${L.length} prontos`;
+  const rem = ((a || {}).reminders || []).slice(0, 4), pend = s.pending_count || 0;
+  $("hToday").innerHTML = (rem.length ? rem.map(r => `<div class="hrow"><span>${esc(r.text)}</span><span class="muted">${esc(r.when)}</span></div>`).join("") : '<div class="muted">Nenhum lembrete. Diga “me lembra de…”.</div>')
+    + (pend ? `<div class="hrow"><span><b>${pend}</b> ${pend > 1 ? "coisas esperando" : "coisa esperando"} você</span><button class="btn" data-go2="atividade">Ver</button></div>` : "")
+    + `<div class="hrow"><span class="muted">${esc(sync && sync.weather_name ? "Clima em " + sync.weather_name : "Cidade do clima não definida")}</span><button class="btn" data-go2="conexoes">Mudar</button></div>`;
+  $("hToday").querySelectorAll("[data-go2]").forEach(b => b.onclick = () => go(b.dataset.go2));
+}
+$("hTry").innerHTML = TRY.map(t => `<button class="chip">${esc(t)}</button>`).join("");
+$("hTry").querySelectorAll(".chip").forEach(c => c.onclick = async () => { await api("send_text", c.textContent, false); go("conversa"); });
+$("hTalk").onclick = () => { api("listen_now"); toast("Pode falar, estou ouvindo"); };
+$("hWrite").onclick = () => { go("conversa"); setTimeout(() => $("input").focus(), 150); };
+$("hNameOk").onclick = async () => { const v = $("hName").value.trim(); if (!v) return; await api("set_setting", "nome", v); toast("Prazer, " + v + "!"); loadHome(); };
+$("hName").onkeydown = e => { if (e.key === "Enter") $("hNameOk").click(); };
+setInterval(() => { if (page === "inicio") loadHome(); }, 6000);
 
 /* ---------------------------------------------------------------- estado (barra de titulo) */
 const STATES = { aguardando: ["Esperando você", "#6C63FF"], ouvindo: ["Ouvindo", "#7FFFD4"], entendendo: ["Entendendo", "#5AA9FF"],
