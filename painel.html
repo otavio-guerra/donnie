@@ -27,10 +27,7 @@ svg { display: block; }
 
 /* ---------------------------------------------------------------- cartao de vidro */
 .stage { position: absolute; left: 50%; margin-left: -170px; bottom: 34px; width: 340px; height: 548px; }
-body.dock-top .stage { top: 22px; bottom: auto; height: 574px; }  /* ilha no alto: o cartao nasce dela, para baixo */
-/* no topo o cartao encosta na borda da tela (a ilha fica por cima): cantos de cima retos e espaco para ela */
-body.dock-top :is(.card, .shadow, .glowring, .rim, .rim2) { border-top-left-radius: 0; border-top-right-radius: 0; }
-body.dock-top .head { padding-top: 24px; }
+body.dock-top .stage { top: 22px; bottom: auto; }  /* ilha no alto: o cartao nasce dela, para baixo */
 .shadow { position: absolute; inset: 0; border-radius: var(--r); box-shadow: 0 12px 28px rgba(0,0,0,.32), 0 1px 4px rgba(0,0,0,.18); }
 .glowring { position: absolute; inset: -1.5px; border-radius: calc(var(--r) + 1.5px); opacity: 0; transition: opacity .9s ease;
   background: conic-gradient(from var(--a), var(--s1), var(--s2), var(--pink), var(--s1));

@@ -198,12 +198,13 @@ class App:
         card_dx, card_dy, cw, ch = self._card_in_window()
         align = self.luz.halign  # o cartao se alinha a ilha: pela esquerda, pelo centro ou pela direita
         card_x = il if align == "esquerda" else ir - cw if align == "direita" else (il + ir) // 2 - cw // 2
-        if self.luz.top:  # ilha no alto: o cartao sai da borda da tela, por baixo da ilha
-            card_y = wt
+        if self.luz.top:  # ilha no alto: o cartao fica logo abaixo dela, quase encostado (como no Kobi)
+            card_y = ib + int(3 * sc)
         else:
             card_y = it - int(DOCK_GAP * sc) - ch
         card_x = min(max(card_x, wl + 8), wr - cw - 8)
-        card_y = min(max(card_y, wt if self.luz.top else wt + 8), wb - ch - 8)
+        card_y = min(max(card_y, wt + 8), wb - ch - 8)
+        self._card_rect = (card_x, card_y, card_x + cw, card_y + ch)
         x, y = card_x - card_dx, card_y - card_dy
         ctypes.windll.user32.SetWindowPos(self._hwnd_of_panel(), 0, int(x), int(y), 0, 0,
                                           0x0001 | 0x0004 | 0x0010)
@@ -219,21 +220,24 @@ class App:
             u.SetWindowLongPtrW(h, -20, new)
             u.SetWindowPos(h, 0, 0, 0, 0, 0, 0x27)
 
-    @staticmethod
-    def _island_show(on: bool) -> None:
-        """Ilha no topo: com o painel aberto ela some e o painel vira a continuacao da borda da tela."""
-        for cls in ("DonnieIlhaVidro", "DonnieIlhaRust"):
-            h = ctypes.windll.user32.FindWindowW(cls, None)
-            if h:
-                ctypes.windll.user32.ShowWindow(h, 4 if on else 0)
-
-    @staticmethod
-    def _raise_island() -> None:
-        """A ilha (e o vidro dela) por cima do cartao, que tambem e 'sempre no topo'."""
-        for cls in ("DonnieIlhaVidro", "DonnieIlhaRust"):
-            h = ctypes.windll.user32.FindWindowW(cls, None)
-            if h:
-                ctypes.windll.user32.SetWindowPos(h, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+    def _watch_outside_click(self) -> None:
+        """Clique fora do cartao (e fora da ilha, que ja alterna o painel) fecha o painel."""
+        u = ctypes.windll.user32
+        pt, was = ctypes.wintypes.POINT(), True
+        time.sleep(0.4)  # o clique que abriu o painel nao conta
+        while self.panel_visible:
+            down = bool(u.GetAsyncKeyState(0x01) & 0x8000)
+            if down and not was:
+                u.GetCursorPos(ctypes.byref(pt))
+                l, t, r, b = self._card_rect
+                il, it, ir, ib = self.luz.island_rect()
+                inside = l <= pt.x <= r and t <= pt.y <= b
+                on_island = il - 60 <= pt.x <= ir + 60 and it - 4 <= pt.y <= ib + 4  # largura maxima (musica)
+                if not inside and not on_island:
+                    self.hide_panel()
+                    return
+            was = down
+            time.sleep(0.015)
 
     def _grab_backdrop(self) -> None:
         """Captura o que esta atras do painel e manda para o vidro da pagina."""
@@ -276,8 +280,13 @@ class App:
         self._hide_taskbar_button()
         self.panel_visible = True
         self.panel.evaluate_js("openAnim()")
-        if self.luz.top:  # a ilha some quando o painel ja esta nascendo dela (sem vazio entre os dois)
-            threading.Timer(0.12, self._island_show, (False,)).start()
+        def watch() -> None:
+            try:
+                self._watch_outside_click()
+            except Exception:
+                jv.log.exception("clique fora")
+
+        threading.Thread(target=watch, daemon=True).start()
 
     def _on_shown(self) -> None:
         """O pywebview mostra janelas transparentes sozinho quando a pagina carrega:
@@ -297,7 +306,6 @@ class App:
         except Exception:
             pass
         self.panel.hide()
-        self._island_show(True)
 
     def toggle_mute(self) -> None:
         self.assistant.update_setting("muted", not self.assistant.settings["muted"])
