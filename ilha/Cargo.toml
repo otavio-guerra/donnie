@@ -6,6 +6,7 @@ license = "Apache-2.0"
 description = "Ilha do Donnie: a mesma Dynamic Island do hud_ilha.py, desenhada em Rust nativo"
 
 [dependencies]
+windows = { version = "0.62", features = ["Media_Control", "Foundation"] }
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -14,6 +15,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_HiDpi",
     "Win32_Media",
+    "Win32_System_Com",
 ] }
 
 [profile.release]

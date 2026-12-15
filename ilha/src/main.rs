@@ -2,6 +2,7 @@
 //! sem Python no caminho de cada quadro. O Donnie conversa por linhas de texto:
 //!   entrada:  `s <estado> <nivel 0..1> <aprendendo 0|1> <canto>`   (e `q` ou fim da entrada = sair)
 //!             `t <foco|pausa|timer> <fim em segundos unix>` | `t -`   (contagem regressiva na ilha parada)
+//! Musica: a propria ilha le o "tocando agora" do Windows (Spotify, YouTube no navegador...), sem o Python.
 //!   saida:    `rect x0 y0 x1 y1` (ilha em repouso, na tela) | `click` | `rclick` | `moved <canto>`
 #![windows_subsystem = "windows"]
 
@@ -25,6 +26,7 @@ const ACTIVE_W: f32 = 208.0;
 const ACTIVE_H: f32 = 38.0;
 const REC_W: f32 = 150.0;
 const TIMER_W: f32 = 150.0;
+const MEDIA_W: f32 = 236.0;
 const PAD: f32 = 22.0;
 const EDGE: i32 = 10;
 const MARGIN: f32 = 30.0;
@@ -89,7 +91,8 @@ fn norm(c: [f32; 3]) -> [f32; 3] { [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0] }
 
 // ------------------------------------------------ estado vindo do Donnie
 #[derive(Clone)]
-struct Status { state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)> }
+struct Status { state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)>,
+                media: Option<(String, bool)> } // ("Artista - Titulo", e Spotify?)
 
 struct Ilha {
     hwnd: HWND,
@@ -101,6 +104,8 @@ struct Ilha {
     level: f32,
     text_a: f32,
     timer_a: f32,
+    media_a: f32,
+    mcache: (String, Vec<u8>, i32, i32),
     tcache: (String, Vec<u8>, i32, i32),
     glow_x: f32,
     learn_x: f32,
@@ -190,8 +195,10 @@ impl Ilha {
         let unix = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
         let timer = st.timer.as_ref().filter(|_| matches!(state, "aguardando" | "pausado"))
             .map(|(k, due)| (k.clone(), (due - unix).max(0.0)));
+        let media = st.media.clone().filter(|_| timer.is_none() && matches!(state, "aguardando" | "pausado"));
         let (mut tw, th) = if live { (ACTIVE_W, ACTIVE_H) } else if state == "gravando" { (REC_W, IDLE + 2.0) }
-            else if timer.is_some() { (TIMER_W, IDLE) } else { (IDLE_W, IDLE) };
+            else if timer.is_some() { (TIMER_W, IDLE) }
+            else if media.is_some() { (MEDIA_W, IDLE) } else { (IDLE_W, IDLE) };
         if state == "ouvindo" {
             tw += 10.0 * lvl;
         }
@@ -203,14 +210,16 @@ impl Ilha {
         self.text_a = ease_to(self.text_a, if bars_on && progress > 0.45 { 1.0 } else { 0.0 }, dt, if bars_on { 12.0 } else { 20.0 });
         let ta = self.text_a;
         self.timer_a = ease_to(self.timer_a, if timer.is_some() && progress > 0.45 { 1.0 } else { 0.0 }, dt, 12.0);
+        self.media_a = ease_to(self.media_a, if media.is_some() && progress > 0.45 { 1.0 } else { 0.0 }, dt, 12.0);
         self.glow_x = ease_to(self.glow_x, glow_of(state) * (0.75 + 0.35 * lvl), dt, 3.0);
         let g_amt = self.glow_x;
         self.learn_x = ease_to(self.learn_x, if st.learning { 1.0 } else { 0.0 }, dt, 4.0);
         let l_amt = self.learn_x;
         self.animating = self.sw.moving() || self.sh.moving() || (ta - if bars_on { 1.0 } else { 0.0 }).abs() > 0.01
-            || (self.timer_a - if timer.is_some() { 1.0 } else { 0.0 }).abs() > 0.01;
+            || (self.timer_a - if timer.is_some() { 1.0 } else { 0.0 }).abs() > 0.01
+            || (self.media_a - if media.is_some() { 1.0 } else { 0.0 }).abs() > 0.01;
         let mic_on = !matches!(state, "pausado" | "erro" | "iniciando");
-        self.mic_x = ease_to(self.mic_x, (1.0 - ta) * (1.0 - self.timer_a) * if mic_on { 1.0 } else { 0.0 }, dt, 8.0);
+        self.mic_x = ease_to(self.mic_x, (1.0 - ta) * (1.0 - self.timer_a) * (1.0 - self.media_a) * if mic_on { 1.0 } else { 0.0 }, dt, 8.0);
 
         self.canvas.iter_mut().for_each(|v| *v = 0.0);
         let (cx, cy) = self.shape_center(w, h);
@@ -330,6 +339,57 @@ impl Ilha {
         }
         if let Some((kind, left)) = timer.filter(|_| self.timer_a > 0.02) {
             self.countdown(&kind, left, cx + hw - hh * 0.55, cy);
+        }
+        if let Some((txt, spotify)) = media.filter(|_| self.media_a > 0.02) {
+            self.now_playing(&txt, spotify, cx - hw + hh * 1.9, cx + hw - hh * 0.55, cy, t);
+        }
+    }
+
+    /// "Artista - Titulo" no meio e um equalizador pequeno na ponta direita (verde no Spotify).
+    fn now_playing(&mut self, txt: &str, spotify: bool, left: f32, right: f32, cy: f32, t: f32) {
+        let eq_w = 16.0;
+        let max_w = (MEDIA_W - IDLE / 2.0 * 2.45 - eq_w - 8.0) as i32; // largura final (nao a da animacao)
+        if self.mcache.0 != txt {
+            let mut chars: Vec<char> = txt.chars().collect();
+            let mut s = txt.to_string();
+            let (mut m, mut w, mut h) = unsafe { text_mask(&s, 13) };
+            while w > max_w && chars.len() > 4 { // corta com reticencias ate caber
+                chars.pop();
+                s = chars.iter().collect::<String>().trim_end().to_string() + "…";
+                (m, w, h) = unsafe { text_mask(&s, 13) };
+            }
+            self.mcache = (txt.to_string(), m, w, h);
+        }
+        let e = self.media_a.min(1.0);
+        let fade = e * e * (3.0 - 2.0 * e);
+        let col = norm(mix3(TEXT, [0.0, 0.0, 0.0], 0.12));
+        let (w, h) = (self.mcache.2, self.mcache.3);
+        let (x0, y0) = (left.round() as i32, (cy - h as f32 / 2.0).round() as i32);
+        for y in 0..h {
+            for x in 0..w {
+                let (px, py) = (x0 + x, y0 + y);
+                if px < 0 || py < 0 || px >= W || py >= H { continue; }
+                let m = self.mcache.1[(y * w + x) as usize] as f32 / 255.0 * fade;
+                if m <= 0.0 { continue; }
+                let k = ((py * W + px) * 4) as usize;
+                for c in 0..3 { self.canvas[k + c] = col[c] * m + self.canvas[k + c] * (1.0 - m); }
+                self.canvas[k + 3] = m + self.canvas[k + 3] * (1.0 - m);
+            }
+        }
+        let bar = norm(if spotify { [30.0, 215.0, 96.0] } else { [255.0, 69.0, 58.0] });
+        for i in 0..3 {
+            let fi = i as f32;
+            let bh = 4.0 + 7.0 * (0.5 + 0.5 * (t * (5.0 + fi * 1.3) + fi * 2.0).sin());
+            let bx = right - eq_w + fi * 6.0;
+            for py in (cy - bh / 2.0).floor() as i32..(cy + bh / 2.0).ceil() as i32 {
+                for px in bx.floor() as i32..(bx + 3.0).ceil() as i32 {
+                    if px < 0 || py < 0 || px >= W || py >= H { continue; }
+                    let cov = clamp01(1.0 - ((py as f32 + 0.5 - cy).abs() - bh / 2.0).max(0.0)) * fade;
+                    let k = ((py * W + px) * 4) as usize;
+                    for c in 0..3 { self.canvas[k + c] = bar[c] * cov + self.canvas[k + c] * (1.0 - cov); }
+                    self.canvas[k + 3] = cov + self.canvas[k + 3] * (1.0 - cov);
+                }
+            }
         }
     }
 
@@ -485,10 +545,26 @@ unsafe fn text_mask(s: &str, px: i32) -> (Vec<u8>, i32, i32) {
     (mask, w, h)
 }
 
+/// O que esta tocando agora no Windows (so se estiver tocando, nao pausado).
+fn now_playing() -> Option<(String, bool)> {
+    use windows::Media::Control::*;
+    let mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?.join().ok()?;
+    let s = mgr.GetCurrentSession().ok()?;
+    let playing = s.GetPlaybackInfo().ok()?.PlaybackStatus().ok()?
+        == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+    if !playing { return None; }
+    let p = s.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
+    let (title, artist) = (p.Title().ok()?.to_string(), p.Artist().ok().map(|a| a.to_string()).unwrap_or_default());
+    if title.trim().is_empty() { return None; }
+    let app = s.SourceAppUserModelId().map(|a| a.to_string().to_lowercase()).unwrap_or_default();
+    let txt = if artist.trim().is_empty() { title } else { format!("{} – {}", artist.trim(), title.trim()) };
+    Some((txt.split_whitespace().collect::<Vec<_>>().join(" "), app.contains("spotify")))
+}
+
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
 
 fn main() {
-    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None }));
+    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None }));
     let quit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let (status, quit) = (status.clone(), quit.clone());
@@ -511,6 +587,17 @@ fn main() {
                 }
             }
             quit.store(true, std::sync::atomic::Ordering::SeqCst);
+        });
+    }
+    {
+        let (status, quit) = (status.clone(), quit.clone());
+        std::thread::spawn(move || unsafe { // le o "tocando agora" a cada segundo
+            windows_sys::Win32::System::Com::CoInitializeEx(std::ptr::null(), windows_sys::Win32::System::Com::COINIT_MULTITHREADED as u32);
+            while !quit.load(std::sync::atomic::Ordering::SeqCst) {
+                let m = now_playing();
+                status.lock().unwrap().media = m;
+                std::thread::sleep(std::time::Duration::from_millis(1000));
+            }
         });
     }
     let anchor = std::env::args().nth(1).unwrap_or_else(|| "baixo-direita".into());
@@ -539,7 +626,7 @@ fn main() {
             hwnd: std::ptr::null_mut(), x: 0, y: 0, anchor: String::new(),
             sw: Spring { x: IDLE_W, v: 0.0, omega: 11.0, zeta: 0.80 },
             sh: Spring { x: IDLE, v: 0.0, omega: 13.0, zeta: 0.90 },
-            level: 0.0, text_a: 0.0, timer_a: 0.0, tcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, bars: [0.0; 7],
+            level: 0.0, text_a: 0.0, timer_a: 0.0, tcache: (String::new(), Vec::new(), 0, 0), media_a: 0.0, mcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, bars: [0.0; 7],
             last_active: 0.0, animating: false, t0: Instant::now(), last_t: 0.0, drag: None,
             canvas: vec![0.0; (W * H * 4) as usize],
         });
@@ -596,7 +683,8 @@ fn main() {
                     last_top = now;
                 }
                 let busy = il.animating || il.glow_x > 0.02 || (il.t0.elapsed().as_secs_f32() - il.last_active) < 3.0;
-                period = if il.animating || dragging { 1.0 / 60.0 } else if busy { 1.0 / 30.0 } else { 1.0 / 4.0 };
+                period = if il.animating || dragging { 1.0 / 60.0 } else if busy { 1.0 / 30.0 }
+                    else if il.media_a > 0.02 { 1.0 / 15.0 } else { 1.0 / 4.0 }; // equalizador da musica
             }
             let spent = tick.elapsed().as_secs_f32();
             if spent < 1.0 / 60.0 {
