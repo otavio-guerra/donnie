@@ -137,7 +137,7 @@ html[data-eyes="felizes"] .horb::before, html[data-eyes="felizes"] .horb::after 
 html.f1 body { zoom: 1.1; } html.f2 body { zoom: 1.25; } html.f3 body { zoom: 1.45; }
 html.hc { --bg: #000; --bg2: #000; --panel: rgba(255,255,255,.10); --panel2: rgba(255,255,255,.16); --hair: rgba(255,255,255,.42); --soft: rgba(255,255,255,.94); --faint: rgba(255,255,255,.78); --text: #fff; }
 html.nomo *, html.nomo *::before, html.nomo *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-html.noglass * { backdrop-filter: none !important; } html.noglass { --panel: #14182c; --panel2: #1b2040; } html.noglass body { background: var(--bg); }
+html.noglass * { backdrop-filter: none !important; } html.noglass { --panel: #0d0d0d; --panel2: #151515; } html.noglass body { background: var(--bg); }
 html.cb { --green: #56B4E9; --amber: #E69F00; --red: #D55E00; }
 html.big .btn, html.big .chip, html.big .light, html.big .bcard, html.big .sw2 { min-height: 46px; } html.big nav button { height: 48px; } html.big .bigbtn { height: 60px; }
 html.simple nav button[data-p="mente"], html.simple nav button[data-p="gravacoes"], html.simple nav button[data-p="agentes"], html.simple nav button[data-p="atividade"] { display: none; }
@@ -176,7 +176,7 @@ input.txt:focus, textarea.txt:focus, select:focus { border-color: color-mix(in s
 select { appearance: none; cursor: pointer; padding-right: 30px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; }
-select option { background: #151a30; }
+select option { background: #111; }
 
 /* ---------------------------------------------------------------- conversa */
 .convo { display: grid; grid-template-columns: 1fr 330px; height: 100%; }
@@ -314,7 +314,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .helpbox { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); color: var(--soft); font-size: 12.5px; }
 .code { font: 600 30px/1 "Cascadia Code", Consolas, monospace; letter-spacing: .12em; padding: 14px 18px; border-radius: 14px; background: rgba(255,255,255,.06); text-align: center; -webkit-user-select: text; user-select: text; }
 .screen { position: relative; width: 236px; height: 140px; border-radius: 12px; flex: none;
-  background: linear-gradient(160deg, #2a2f52, #151a30); box-shadow: inset 0 0 0 1px var(--hair), 0 8px 20px rgba(0,0,0,.3);
+  background: linear-gradient(160deg, #1c1c1c, #070707); box-shadow: inset 0 0 0 1px var(--hair), 0 8px 20px rgba(0,0,0,.3);
   display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; padding: 10px 12px; }
 .screen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; border-radius: 0 0 12px 12px; background: rgba(0,0,0,.35); }
 .screen button { border: 0; background: transparent; cursor: pointer; display: flex; padding: 0; position: relative; z-index: 1; }
@@ -539,7 +539,7 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
     <!-- ============================================================ MEMORIA -->
     <section class="page" id="p-memoria">
       <h1>Memória</h1>
-      <p class="sub">O que o Donnie sabe sobre você: suas notas do Obsidian viram uma constelação. Passe o mouse, clique, arraste. Tudo fica no seu PC.</p>
+      <p class="sub">O que o Donnie sabe sobre você: suas notas do Obsidian viram uma constelação. Passe o mouse, clique e arraste cada ponto. Arraste o fundo para mover o mapa. Tudo fica no seu PC.</p>
       <div class="vmap" id="vmap">
         <div class="vtools"><input class="txt" id="vSearch" placeholder="Buscar na memória…"><div class="chips" id="vLegend"></div><span class="muted" id="vCount"></span></div>
         <div class="vstage"><canvas id="vCanvas"></canvas>
@@ -1105,7 +1105,7 @@ async function loadMemory() {
   $("wmTxt").textContent = `${w.turns || 0} conversa${w.turns === 1 ? "" : "s"} recente${w.turns === 1 ? "" : "s"}${w.task ? " e uma tarefa em andamento" : ""}`;
 }
 /* constelacao do cofre: posicoes por simulacao de forcas (uma vez), depois so uma flutuacao leve */
-let VG = null, vSel = -1, vHov = -1, vOff = new Set(), vView = { x: 0, y: 0, k: 1 }, vRaf = 0, vDrag = null, vQ = "";
+let vSim = 0, VG = null, vSel = -1, vHov = -1, vOff = new Set(), vView = { x: 0, y: 0, k: 1 }, vRaf = 0, vDrag = null, vQ = "";
 const VCOL = ["#EDEDED", "#7FFFD4", "#FFB547", "#F472B6", "#FF8A5B", "#FF6470", "#B6F26B", "#C792EA", "#4DD0E1", "#FFD166"];
 const gName = g => g.replace(/^\d+\s*-\s*/, "");
 async function loadVault() {
@@ -1130,16 +1130,21 @@ function vInit() {
   VG.edges.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
   VG.adj = adj; VG.gs = [...new Set(N.map(x => x.group))];
   N.forEach((o, i) => { const a = i * 2.4, r = 40 + 14 * Math.sqrt(i); o.x = Math.cos(a) * r; o.y = Math.sin(a) * r; o.vx = o.vy = 0; o.ph = Math.random() * 6.28; });
-  for (let it = 0; it < 320; it++) {
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-      let dx = N[i].x - N[j].x, dy = N[i].y - N[j].y, d2 = dx * dx + dy * dy + 40, f = 2600 / d2, d = Math.sqrt(d2);
-      dx /= d; dy /= d; N[i].vx += dx * f; N[i].vy += dy * f; N[j].vx -= dx * f; N[j].vy -= dy * f;
-    }
-    VG.edges.forEach(([a, b]) => { const dx = N[b].x - N[a].x, dy = N[b].y - N[a].y, d = Math.sqrt(dx * dx + dy * dy) + .1, f = (d - 80) * .02;
-      N[a].vx += dx / d * f; N[a].vy += dy / d * f; N[b].vx -= dx / d * f; N[b].vy -= dy / d * f; });
-    N.forEach(o => { o.vx -= o.x * .012; o.vy -= o.y * .012; o.x += o.vx * .5; o.y += o.vy * .5; o.vx *= .8; o.vy *= .8; });
-  }
+  for (let it = 0; it < 320; it++) vStep(-1);
   vFit();
+}
+/* um passo de forcas; o ponto preso (pin) fica onde o mouse esta e os vizinhos seguem como mola */
+function vStep(pin) {
+  const N = VG.nodes, n = N.length;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    let dx = N[i].x - N[j].x, dy = N[i].y - N[j].y, d2 = dx * dx + dy * dy + 40, f = 2600 / d2, d = Math.sqrt(d2);
+    dx /= d; dy /= d; N[i].vx += dx * f; N[i].vy += dy * f; N[j].vx -= dx * f; N[j].vy -= dy * f;
+  }
+  VG.edges.forEach(([a, b]) => { const dx = N[b].x - N[a].x, dy = N[b].y - N[a].y, d = Math.sqrt(dx * dx + dy * dy) + .1, f = (d - 80) * .02;
+    N[a].vx += dx / d * f; N[a].vy += dy / d * f; N[b].vx -= dx / d * f; N[b].vy -= dy / d * f; });
+  let e = 0;
+  N.forEach((o, i) => { if (i === pin) { o.vx = o.vy = 0; return; } o.vx -= o.x * .012; o.vy -= o.y * .012; o.x += o.vx * .5; o.y += o.vy * .5; o.vx *= .8; o.vy *= .8; e += Math.abs(o.vx) + Math.abs(o.vy); });
+  return e;
 }
 function vFit() {
   const c = $("vCanvas"), w = c.clientWidth || 800, h = c.clientHeight || 440, N = VG.nodes;
@@ -1157,6 +1162,7 @@ function vDraw(ts) {
   g.translate(w / 2 + vView.x, h / 2 + vView.y); g.scale(vView.k, vView.k);
   const focus = vHov >= 0 ? vHov : vSel, near = new Set(focus >= 0 ? [focus, ...VG.adj[focus]] : []);
   const dim = i => vOff.has(N[i].group) || (vQ && !N[i].title.toLowerCase().includes(vQ));
+  if (vDrag && vDrag.node >= 0) vSim = 90; if (vSim > 0) { vSim--; vStep(vDrag ? vDrag.node : -1); }
   const P = N.map(o => vPos(o, t, still));
   VG.edges.forEach(([a, b]) => { const hot = focus >= 0 && (a === focus || b === focus), off = dim(a) || dim(b);
     g.strokeStyle = hot ? "rgba(255,255,255,.55)" : `rgba(255,255,255,${off ? .03 : .13})`; g.lineWidth = (hot ? 1.6 : 1) / vView.k;
@@ -1196,9 +1202,19 @@ async function vSelect(i) {
 }
 (() => {
   const c = $("vCanvas");
-  c.onmousemove = e => { if (vDrag) { vView.x = vDrag.x + e.clientX - vDrag.cx; vView.y = vDrag.y + e.clientY - vDrag.cy; vDrag.moved = true; return; } vHov = vHit(e); c.style.cursor = vHov >= 0 ? "pointer" : "grab"; };
-  c.onmousedown = e => { vDrag = { cx: e.clientX, cy: e.clientY, x: vView.x, y: vView.y, moved: false }; c.style.cursor = "grabbing"; };
-  addEventListener("mouseup", e => { if (vDrag && !vDrag.moved && e.target === c) vSelect(vHit(e)); vDrag = null; });
+  const world = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left - b.width / 2 - vView.x) / vView.k, (e.clientY - b.top - b.height / 2 - vView.y) / vView.k]; };
+  c.onmousemove = e => {
+    if (vDrag) {
+      if (Math.hypot(e.clientX - vDrag.cx, e.clientY - vDrag.cy) > 3) vDrag.moved = true;
+      if (!vDrag.moved) return;
+      if (vDrag.node >= 0) { const [x, y] = world(e), o = VG.nodes[vDrag.node]; o.x = x; o.y = y; o.vx = o.vy = 0; }
+      else { vView.x = vDrag.x + e.clientX - vDrag.cx; vView.y = vDrag.y + e.clientY - vDrag.cy; }
+      return;
+    }
+    vHov = vHit(e); c.style.cursor = vHov >= 0 ? "grab" : "default";
+  };
+  c.onmousedown = e => { vDrag = { cx: e.clientX, cy: e.clientY, x: vView.x, y: vView.y, moved: false, node: vHit(e) }; c.style.cursor = "grabbing"; };
+  addEventListener("mouseup", e => { if (vDrag && !vDrag.moved && e.target === c) vSelect(vHit(e)); if (vDrag && vDrag.node >= 0) vSim = 60; vDrag = null; c.style.cursor = vHov >= 0 ? "grab" : "default"; });
   c.onmouseleave = () => { vHov = -1; };
   c.onwheel = e => { e.preventDefault(); const k0 = vView.k, k1 = Math.min(3, Math.max(.3, k0 * (e.deltaY < 0 ? 1.12 : .89))), b = c.getBoundingClientRect();
     const mx = e.clientX - b.left - b.width / 2, my = e.clientY - b.top - b.height / 2; vView.x = mx - (mx - vView.x) * k1 / k0; vView.y = my - (my - vView.y) * k1 / k0; vView.k = k1; };

@@ -34,22 +34,22 @@ const GLUE_R: f32 = 13.0; // raio dos cantos de baixo quando colada no topo
 const PAD: f32 = 22.0;
 const EDGE: i32 = 10;
 const MARGIN: f32 = 30.0;
-const BODY: [f32; 3] = [6.0 / 255.0, 6.0 / 255.0, 9.0 / 255.0];
-const TEXT: [f32; 3] = [244.0, 245.0, 250.0];
+const BODY: [f32; 3] = [0.0, 0.0, 0.0];
+const TEXT: [f32; 3] = [245.0, 245.0, 245.0];
 const ANCHORS: [&str; 6] = ["topo-esquerda", "topo-centro", "topo-direita", "baixo-esquerda", "baixo-centro", "baixo-direita"];
 
 fn look(state: &str) -> ([f32; 3], [f32; 3]) {
     let (a, b) = match state {
-        "iniciando" => ((141, 147, 173), (140, 133, 255)),
-        "ouvindo" => ((90, 169, 255), (140, 133, 255)),
-        "entendendo" => ((140, 133, 255), (244, 114, 182)),
+        "iniciando" => ((150, 150, 150), (110, 110, 110)),
+        "ouvindo" => ((127, 255, 212), (255, 255, 255)),
+        "entendendo" => ((235, 235, 235), (255, 181, 71)),
         "pensando" => ((255, 181, 71), (255, 138, 101)),
-        "falando" => ((127, 255, 212), (52, 211, 194)),
-        "pausado" => ((141, 147, 173), (141, 147, 173)),
+        "falando" => ((255, 255, 255), (185, 185, 185)),
+        "pausado" => ((120, 120, 120), (120, 120, 120)),
         "erro" => ((255, 100, 112), (255, 138, 101)),
         "gravando" => ((255, 84, 104), (255, 138, 101)),
-        "gerando" => ((255, 181, 71), (140, 133, 255)),
-        _ => ((108, 99, 255), (140, 133, 255)),
+        "gerando" => ((255, 181, 71), (235, 235, 235)),
+        _ => ((235, 235, 235), (170, 170, 170)),
     };
     let f = |c: (u8, u8, u8)| [c.0 as f32, c.1 as f32, c.2 as f32];
     (f(a), f(b))
