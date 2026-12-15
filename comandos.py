@@ -29,6 +29,10 @@ TIMER = re.compile(r"(poe|coloca|cria|marca|faz|liga|inicia)? ?(um )?(timer|temp
                    r"(\d{1,3}) (minutos?|min|horas?)")
 HORA = re.compile(r"(que horas (sao|e)|me (diz|fala) as horas|horas)")
 DATA = re.compile(r"(que dia (e )?hoje|hoje e que dia|qual (e )?a data( de hoje)?|que dia e hoje)")
+POMO = re.compile(r"(?:(para|parar|encerra|cancela|desliga) (o )?pomodoro|(comeca|inicia|liga|poe|bora|vamos|faz) "
+                  r"(um |o )?pomodoro|pomodoro)")
+TIMER_CANCELA = re.compile(r"(cancela|para|desliga|tira) (o )?(timer|temporizador|cronometro)")
+FALTA = re.compile(r"quanto (tempo )?falta (no|pro|para o|do) (timer|temporizador|pomodoro|lembrete)")
 CANCELA = re.compile(r"(cancela|cancelar|desfaz|nao) (o |a )?(desligamento|desligar|reinicio|reiniciar|"
                      r"desliga mais|desligar mais)( do pc| o pc)?")
 BLOQUEIO = re.compile(r"(bloqueia|trava) (o pc|a tela|o computador)")
@@ -59,6 +63,12 @@ def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = N
     if m := TIMER.fullmatch(t):
         n = int(m.group(5)) * (60 if m.group(6).startswith("hora") else 1)
         return "criar_lembrete", {"texto": "Timer", "em_minutos": n}
+    if m := POMO.fullmatch(t):
+        return "pomodoro", ({"acao": "parar"} if m.group(1) else {"acao": "iniciar"})
+    if TIMER_CANCELA.fullmatch(t):
+        return "cancelar_lembrete", {"texto": "Timer"}
+    if FALTA.fullmatch(t):
+        return "listar_lembretes", {}
     if CANCELA.fullmatch(t):
         return "energia", {"acao": "cancelar"}
     if BLOQUEIO.fullmatch(t):

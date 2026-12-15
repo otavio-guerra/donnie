@@ -75,6 +75,45 @@ class LembretesMixin:
         self.a.events.add("acao", f"Alarme criado: {when}", motivo.capitalize())
         return f"Pronto. O alarme toca {when}, até você dizer 'para' ou 'soneca'. Diga isso ao usuario."
 
+    # ------------------------------------------------ pomodoro (cada troca e um lembrete kind='pomodoro')
+    POMO_RE = re.compile(r"Pomodoro: (foco|pausa) (\d+) de (\d+) \((\d+)/(\d+) min\)")
+
+    def _pomo_next(self, fase: str, n: int, total: int, foco: int, pausa: int) -> dt.datetime:
+        mins = foco if fase == "foco" else pausa
+        due = dt.datetime.now() + dt.timedelta(minutes=mins)
+        with self._db() as c:
+            c.execute("INSERT INTO jarvis_reminders(due, text, created, kind) VALUES (?,?,?,?)",
+                      (due.timestamp(), f"Pomodoro: {fase} {n} de {total} ({foco}/{pausa} min)", time.time(), "pomodoro"))
+        return due
+
+    def _do_pomodoro(self, acao: str = "iniciar", foco: float | None = None, pausa: float | None = None,
+                     ciclos: float | None = None) -> str:
+        with self._db() as c:
+            had = c.execute("UPDATE jarvis_reminders SET cancelled=1 WHERE kind='pomodoro' AND fired=0 AND cancelled=0").rowcount
+        if acao == "parar":
+            self.a.events.add("acao", "Pomodoro encerrado")
+            return "Pomodoro encerrado." if had else "Não tinha nenhum pomodoro rodando."
+        foco, pausa = max(1, round(foco or 25)), max(1, round(pausa or 5))
+        total = max(1, min(12, round(ciclos or 4)))
+        self._pomo_next("foco", 1, total, foco, pausa)
+        self.a.events.add("acao", f"Pomodoro: {total} blocos de {foco} min", f"Pausas de {pausa} min.")
+        return (f"Pomodoro começou: {_min(foco)} de foco, depois {_min(pausa)} de pausa, {total} vez{'es' if total > 1 else ''}."
+                " Eu aviso cada troca.")
+
+    def _pomo_fired(self, text: str) -> str:
+        """Fim de uma fase: agenda a proxima e devolve o que falar."""
+        m = self.POMO_RE.fullmatch(text)
+        if not m:
+            return "Pomodoro."
+        fase, n, total, foco, pausa = m.group(1), *map(int, m.groups()[1:])
+        if fase == "foco" and n >= total:
+            return f"Pomodoro concluído: {total} bloco{'s' if total > 1 else ''} de foco. Bom trabalho!"
+        if fase == "foco":
+            self._pomo_next("pausa", n, total, foco, pausa)
+            return f"Fim do foco {n} de {total}. Pausa de {_min(pausa)}."
+        self._pomo_next("foco", n + 1, total, foco, pausa)
+        return f"Fim da pausa. Foco {n + 1} de {total}: {_min(foco)}."
+
     def snooze(self, label: str, minutes: int) -> dt.datetime:
         due = dt.datetime.now() + dt.timedelta(minutes=minutes)
         with self._db() as c:
@@ -236,6 +275,14 @@ class LembretesMixin:
                     if r.get("kind") == "alarme":
                         self._ring(r["text"], now - r["due"])
                         continue
+                    if r.get("kind") == "pomodoro":  # troca de fase: fala mesmo no modo foco (foi pedido)
+                        frase = self._pomo_fired(r["text"]) if now - r["due"] < 15 * 60 else "Pomodoro parado: o PC dormiu."
+                        self.a.events.add("acao", frase, source="lembrete")
+                        toast("Pomodoro", frase)
+                        self.a.sound("lembrete")
+                        if not self.a.settings.get("muted"):
+                            self.a.say_async(frase)
+                        continue
                     late = now - r["due"] > 120
                     self.a.events.add("acao", f"Lembrete: {r['text']}", "Atrasado: o PC estava desligado na hora." if late else "",
                                       pending=True, source="lembrete")
@@ -248,3 +295,7 @@ class LembretesMixin:
             except Exception:
                 log.exception("lembretes")
             self.a._stop.wait(5)
+
+
+def _min(n: int) -> str:
+    return f"{n} minuto{'s' if n != 1 else ''}"

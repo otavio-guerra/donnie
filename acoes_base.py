@@ -63,6 +63,15 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {"texto": {"type": "string", "description": "parte do texto do lembrete"}},
                        "required": ["texto"]}}},
     {"type": "function", "function": {
+        "name": "pomodoro", "description": ("Pomodoro: blocos de foco com pausas, avisando cada troca ('comeca um"
+                                            " pomodoro', 'pomodoro de 50 minutos'); 'parar' encerra."),
+        "parameters": {"type": "object", "properties": {
+            "acao": {"type": "string", "enum": ["iniciar", "parar"]},
+            "foco": {"type": "number", "description": "minutos de foco (padrao 25)"},
+            "pausa": {"type": "number", "description": "minutos de pausa (padrao 5)"},
+            "ciclos": {"type": "number", "description": "quantos blocos de foco (padrao 4)"}},
+            "required": ["acao"]}}},
+    {"type": "function", "function": {
         "name": "anotar", "description": "Salva uma nota ou uma tarefa do usuario.",
         "parameters": {"type": "object", "properties": {"texto": {"type": "string"},
                                                         "tipo": {"type": "string", "enum": ["nota", "tarefa"]}},
@@ -198,7 +207,7 @@ TOOLS = [
 ]
 
 CATEGORY = {"criar_lembrete": "lembrete", "criar_alarme": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
-            "anotar": "nota", "lista": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
+            "pomodoro": "lembrete", "anotar": "nota", "lista": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
             "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_email": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
 CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas, tarefas e listas", "abrir": "Abrir apps, sites, projetos e arquivos",
