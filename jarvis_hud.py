@@ -274,10 +274,10 @@ class App:
         self._setup_window()
         self._place_panel()
         self._hide_taskbar_button()
-        if self.luz.top:
-            self._island_show(False)
         self.panel_visible = True
         self.panel.evaluate_js("openAnim()")
+        if self.luz.top:  # a ilha some quando o painel ja esta nascendo dela (sem vazio entre os dois)
+            threading.Timer(0.12, self._island_show, (False,)).start()
 
     def _on_shown(self) -> None:
         """O pywebview mostra janelas transparentes sozinho quando a pagina carrega:
