@@ -931,6 +931,28 @@ class Api:
     def clear_working_memory(self) -> None:
         self._app.assistant.brain.clear()
 
+    # ---------------- cofre do Obsidian (aba Memoria)
+    def vault_graph(self) -> dict:
+        import cofre
+
+        return cofre.graph(self._app.assistant.settings.get("vault", ""))
+
+    def vault_note(self, rel: str) -> dict:
+        import cofre
+
+        return cofre.note(str(rel), self._app.assistant.settings.get("vault", ""))
+
+    def vault_open(self, rel: str) -> bool:
+        import cofre
+
+        return cofre.open_in_obsidian(str(rel), self._app.assistant.settings.get("vault", ""))
+
+    def vault_set(self, path: str) -> bool:
+        if Path(str(path)).is_dir():
+            self._app.assistant.update_setting("vault", str(path))
+            return True
+        return False
+
     def working_memory(self) -> dict:
         b = self._app.assistant.brain
         return {"turns": len(b.turns), "task": bool(b.task)}

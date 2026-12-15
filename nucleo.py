@@ -423,6 +423,7 @@ DEFAULTS = {
     "always_on_top": True,
     "beep": True,  # bipe ao ouvir "Donnie"
     "island_engine": "rust",  # rust (ilha/donnie-ilha.exe) | python (hud_ilha.py)
+    "vault": "",  # pasta do cofre do Obsidian (vazio = acha sozinho)
     "nome": "",  # como o Donnie te chama na tela Inicio
     "island_anchor": "baixo-direita",  # canto da Dynamic Island: topo|baixo - esquerda|centro|direita
     "hud_x": None,  # (antigo) posicao livre da luz

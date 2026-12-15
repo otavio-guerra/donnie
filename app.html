@@ -115,6 +115,18 @@ nav .spacer { flex: 1; }
 .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
 .fcard h3 { font-size: 14px; margin-bottom: 2px; } .fcard .d { color: var(--soft); margin-bottom: 10px; } .fcard .chips { gap: 6px; }
 .fcard .chip { padding: 6px 12px; font-size: 12.5px; }
+.vmap { margin-top: 14px; border: 1px solid var(--hair); border-radius: 22px; background: radial-gradient(600px 300px at 50% 40%, color-mix(in srgb, var(--s1) 14%, transparent), transparent 75%), var(--panel); overflow: hidden; }
+.vtools { display: flex; gap: 10px; align-items: center; padding: 12px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--hair); }
+.vtools .txt { width: 220px; height: 34px; border-radius: 10px; } .vtools .chips { gap: 6px; flex: 1; }
+.vlg { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--hair); cursor: pointer; font-size: 12px; background: transparent; }
+.vlg i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .vlg.off { opacity: .4; }
+.vstage { position: relative; height: 440px; } .vstage canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+.vsetup { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; } .vsetup.on { display: grid; }
+.vnote { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 300px; border-radius: 18px; border: 1px solid var(--hair); background: rgba(14,17,32,.88);
+  backdrop-filter: blur(14px); padding: 16px; overflow-y: auto; transform: translateX(120%); opacity: 0; transition: transform .4s var(--spring), opacity .25s; }
+.vnote.on { transform: none; opacity: 1; } .vnote h3 { font-size: 16px; margin-bottom: 2px; } .vnote .g { font-size: 12px; margin-bottom: 10px; }
+.vnote .tx { white-space: pre-wrap; color: var(--soft); font-size: 12.5px; margin: 10px 0; } .vnote .row2 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.vnote .x { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: var(--soft); cursor: pointer; font-size: 16px; }
 main { position: relative; min-width: 0; min-height: 0; }
 .page { position: absolute; inset: 0; overflow-y: auto; padding: 26px 32px 40px; opacity: 0; pointer-events: none;
   transform: translateY(6px); transition: opacity .22s ease, transform .35s var(--spring); }
@@ -457,7 +469,14 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <!-- ============================================================ MEMORIA -->
     <section class="page" id="p-memoria">
       <h1>Memória</h1>
-      <p class="sub">O que o Donnie sabe para entender você melhor. Tudo fica no seu PC.</p>
+      <p class="sub">O que o Donnie sabe sobre você: suas notas do Obsidian viram uma constelação. Passe o mouse, clique, arraste. Tudo fica no seu PC.</p>
+      <div class="vmap" id="vmap">
+        <div class="vtools"><input class="txt" id="vSearch" placeholder="Buscar na memória…"><div class="chips" id="vLegend"></div><span class="muted" id="vCount"></span></div>
+        <div class="vstage"><canvas id="vCanvas"></canvas>
+          <div class="vsetup" id="vSetup"></div>
+          <aside class="vnote" id="vNote"></aside></div>
+      </div>
+      <h2>O que aprendi do seu jeito</h2>
       <h2>Nomes que você usa</h2>
       <div class="card">
         <p class="muted" style="margin-bottom:10px">Streamers, apps, pessoas e projetos. Ele confere nomes ouvidos errado contra esta lista (ex.: “Fabigão” → Fubgun). Quando ele acerta um nome sozinho, o nome entra aqui.</p>
@@ -931,6 +950,7 @@ async function loadTasks() {
 /* ---------------------------------------------------------------- memoria */
 let vocab = [];
 async function loadMemory() {
+  loadVault();
   vocab = await api("vocab") || [];
   paintVocab();
   const ins = await api("insights") || [];
@@ -941,6 +961,107 @@ async function loadMemory() {
   const w = await api("working_memory") || {};
   $("wmTxt").textContent = `${w.turns || 0} conversa${w.turns === 1 ? "" : "s"} recente${w.turns === 1 ? "" : "s"}${w.task ? " e uma tarefa em andamento" : ""}`;
 }
+/* constelacao do cofre: posicoes por simulacao de forcas (uma vez), depois so uma flutuacao leve */
+let VG = null, vSel = -1, vHov = -1, vOff = new Set(), vView = { x: 0, y: 0, k: 1 }, vRaf = 0, vDrag = null, vQ = "";
+const VCOL = ["#8C85FF", "#7FFFD4", "#FFB547", "#F472B6", "#5AA9FF", "#FF6470", "#B6F26B", "#C792EA", "#4DD0E1", "#FFD166"];
+const gName = g => g.replace(/^\d+\s*-\s*/, "");
+async function loadVault() {
+  const r = await api("vault_graph") || {};
+  $("vSetup").classList.toggle("on", !r.ok);
+  if (!r.ok) {
+    $("vSetup").innerHTML = `<div><div style="font-size:34px">🪐</div><b>${esc(r.why || "Sem cofre")}</b><p class="muted" style="margin:6px 0 12px">Cole o caminho da pasta do seu Obsidian para ver sua memória como constelação.</p>
+      <div style="display:flex;gap:8px;justify-content:center"><input class="txt" id="vPath" placeholder="E:\\Meu Cofre" style="width:260px"><button class="btn pri" id="vPathOk">Usar esta pasta</button></div></div>`;
+    $("vPathOk").onclick = async () => { toast(await api("vault_set", $("vPath").value) ? "Cofre ligado" : "Essa pasta não existe"); loadVault(); };
+    $("vCount").textContent = ""; $("vLegend").innerHTML = ""; return;
+  }
+  const first = !VG || VG.nodes.length !== r.nodes.length || VG.vault !== r.vault;
+  if (first) { VG = r; vSel = -1; vInit(); }
+  $("vCount").textContent = `${r.nodes.length} notas · ${r.edges.length} ligações`;
+  const gs = [...new Set(VG.nodes.map(n => n.group))];
+  $("vLegend").innerHTML = gs.map((g, i) => `<button class="vlg ${vOff.has(g) ? "off" : ""}" style="--c:${VCOL[i % VCOL.length]}" data-g="${esc(g)}"><i></i>${esc(gName(g))}</button>`).join("");
+  $("vLegend").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { vOff.has(b.dataset.g) ? vOff.delete(b.dataset.g) : vOff.add(b.dataset.g); loadVault(); });
+  if (!vRaf) vRaf = requestAnimationFrame(vDraw);
+}
+function vInit() {
+  const N = VG.nodes, n = N.length, adj = N.map(() => []);
+  VG.edges.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+  VG.adj = adj; VG.gs = [...new Set(N.map(x => x.group))];
+  N.forEach((o, i) => { const a = i * 2.4, r = 40 + 14 * Math.sqrt(i); o.x = Math.cos(a) * r; o.y = Math.sin(a) * r; o.vx = o.vy = 0; o.ph = Math.random() * 6.28; });
+  for (let it = 0; it < 320; it++) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      let dx = N[i].x - N[j].x, dy = N[i].y - N[j].y, d2 = dx * dx + dy * dy + 40, f = 2600 / d2, d = Math.sqrt(d2);
+      dx /= d; dy /= d; N[i].vx += dx * f; N[i].vy += dy * f; N[j].vx -= dx * f; N[j].vy -= dy * f;
+    }
+    VG.edges.forEach(([a, b]) => { const dx = N[b].x - N[a].x, dy = N[b].y - N[a].y, d = Math.sqrt(dx * dx + dy * dy) + .1, f = (d - 80) * .02;
+      N[a].vx += dx / d * f; N[a].vy += dy / d * f; N[b].vx -= dx / d * f; N[b].vy -= dy / d * f; });
+    N.forEach(o => { o.vx -= o.x * .012; o.vy -= o.y * .012; o.x += o.vx * .5; o.y += o.vy * .5; o.vx *= .8; o.vy *= .8; });
+  }
+  vFit();
+}
+function vFit() {
+  const c = $("vCanvas"), w = c.clientWidth || 800, h = c.clientHeight || 440, N = VG.nodes;
+  const xs = N.map(o => o.x), ys = N.map(o => o.y), bw = Math.max(...xs) - Math.min(...xs) + 50, bh = Math.max(...ys) - Math.min(...ys) + 40;
+  vView.k = Math.min(w / bw, h / bh, 2.6); vView.x = -(Math.max(...xs) + Math.min(...xs)) / 2 * vView.k; vView.y = -(Math.max(...ys) + Math.min(...ys)) / 2 * vView.k;
+}
+const vPos = (o, t, still) => still ? [o.x, o.y] : [o.x + Math.sin(t * .6 + o.ph) * 3, o.y + Math.cos(t * .5 + o.ph * 1.3) * 3];
+function vDraw(ts) {
+  vRaf = 0;
+  if (page !== "memoria" || !VG) return;
+  const c = $("vCanvas"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext("2d"), t = ts / 1000, still = matchMedia("(prefers-reduced-motion: reduce)").matches, N = VG.nodes;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  g.translate(w / 2 + vView.x, h / 2 + vView.y); g.scale(vView.k, vView.k);
+  const focus = vHov >= 0 ? vHov : vSel, near = new Set(focus >= 0 ? [focus, ...VG.adj[focus]] : []);
+  const dim = i => vOff.has(N[i].group) || (vQ && !N[i].title.toLowerCase().includes(vQ));
+  const P = N.map(o => vPos(o, t, still));
+  VG.edges.forEach(([a, b]) => { const hot = focus >= 0 && (a === focus || b === focus), off = dim(a) || dim(b);
+    g.strokeStyle = hot ? "rgba(255,255,255,.55)" : `rgba(255,255,255,${off ? .03 : .13})`; g.lineWidth = (hot ? 1.6 : 1) / vView.k;
+    g.beginPath(); g.moveTo(P[a][0], P[a][1]); g.lineTo(P[b][0], P[b][1]); g.stroke(); });
+  N.forEach((o, i) => {
+    const col = VCOL[VG.gs.indexOf(o.group) % VCOL.length], r = (i === VG.hub ? 11 : 3.5 + Math.sqrt(o.deg) * 1.7) * (i === focus ? 1.25 : 1), off = dim(i) || (focus >= 0 && !near.has(i));
+    g.globalAlpha = off ? .22 : 1; g.shadowColor = col; g.shadowBlur = (i === focus || i === VG.hub ? 22 : 8) / vView.k * vView.k;
+    g.fillStyle = i === VG.hub ? "#fff" : col; g.beginPath(); g.arc(P[i][0], P[i][1], r, 0, 6.283); g.fill(); g.shadowBlur = 0;
+    if (i === vSel) { g.strokeStyle = "#fff"; g.lineWidth = 1.5 / vView.k; g.beginPath(); g.arc(P[i][0], P[i][1], r + 5, 0, 6.283); g.stroke(); }
+    if (!off && (i === VG.hub || i === focus || near.has(i) || vQ || (o.deg >= 4 && vView.k > .8))) {
+      g.fillStyle = "rgba(244,245,250,.92)"; g.font = `${(i === focus || i === VG.hub ? 13 : 11) / Math.min(vView.k, 1.4)}px Segoe UI, sans-serif`; g.textAlign = "center";
+      g.fillText(o.title.length > 26 ? o.title.slice(0, 25) + "…" : o.title, P[i][0], P[i][1] + r + 14 / Math.min(vView.k, 1.4)); }
+    g.globalAlpha = 1;
+  });
+  VG.P = P; vRaf = requestAnimationFrame(vDraw);
+}
+function vHit(e) {
+  if (!VG || !VG.P) return -1;
+  const c = $("vCanvas"), b = c.getBoundingClientRect(), x = (e.clientX - b.left - b.width / 2 - vView.x) / vView.k, y = (e.clientY - b.top - b.height / 2 - vView.y) / vView.k;
+  let best = -1, bd = 1e9;
+  VG.P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - y), r = (i === VG.hub ? 11 : 3.5 + Math.sqrt(VG.nodes[i].deg) * 1.7) + 6 / vView.k; if (d < r && d < bd && !vOff.has(VG.nodes[i].group)) { best = i; bd = d; } });
+  return best;
+}
+const mdLite = t => String(t || "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/^#+\s*/gm, "").replace(/^>\s?/gm, "").replace(/^\s*[-*]\s+/gm, "• ").replace(/\*\*|__/g, "").trim();
+async function vSelect(i) {
+  vSel = i; const box = $("vNote");
+  if (i < 0) { box.classList.remove("on"); return; }
+  const n = VG.nodes[i], r = await api("vault_note", n.id) || {}, col = VCOL[VG.gs.indexOf(n.group) % VCOL.length];
+  box.innerHTML = `<button class="x" aria-label="Fechar">✕</button><h3>${esc(n.title)}</h3><div class="g" style="color:${col}">${esc(gName(n.group))}</div>
+    <div class="tx">${esc(mdLite(r.text) || "Nota vazia.")}</div>
+    ${VG.adj[i].length ? `<div class="muted" style="font-size:12px">Ligada a:</div><div class="chips" style="gap:6px;margin-top:6px">${VG.adj[i].map(j => `<button class="chip" style="padding:4px 10px;font-size:12px" data-j="${j}">${esc(VG.nodes[j].title)}</button>`).join("")}</div>` : ""}
+    <div class="row2"><button class="btn pri" id="vOpen">Abrir no Obsidian</button></div>`;
+  box.classList.add("on");
+  box.querySelector(".x").onclick = () => vSelect(-1);
+  box.querySelectorAll("[data-j]").forEach(b => b.onclick = () => vSelect(+b.dataset.j));
+  $("vOpen").onclick = async () => { await api("vault_open", n.id); toast("Abrindo no Obsidian…"); };
+}
+(() => {
+  const c = $("vCanvas");
+  c.onmousemove = e => { if (vDrag) { vView.x = vDrag.x + e.clientX - vDrag.cx; vView.y = vDrag.y + e.clientY - vDrag.cy; vDrag.moved = true; return; } vHov = vHit(e); c.style.cursor = vHov >= 0 ? "pointer" : "grab"; };
+  c.onmousedown = e => { vDrag = { cx: e.clientX, cy: e.clientY, x: vView.x, y: vView.y, moved: false }; c.style.cursor = "grabbing"; };
+  addEventListener("mouseup", e => { if (vDrag && !vDrag.moved && e.target === c) vSelect(vHit(e)); vDrag = null; });
+  c.onmouseleave = () => { vHov = -1; };
+  c.onwheel = e => { e.preventDefault(); const k0 = vView.k, k1 = Math.min(3, Math.max(.3, k0 * (e.deltaY < 0 ? 1.12 : .89))), b = c.getBoundingClientRect();
+    const mx = e.clientX - b.left - b.width / 2, my = e.clientY - b.top - b.height / 2; vView.x = mx - (mx - vView.x) * k1 / k0; vView.y = my - (my - vView.y) * k1 / k0; vView.k = k1; };
+  $("vSearch").oninput = e => { vQ = e.target.value.trim().toLowerCase(); };
+  $("vSearch").onkeydown = e => { if (e.key === "Enter" && VG) { const i = VG.nodes.findIndex(n => n.title.toLowerCase().includes(vQ)); if (i >= 0 && vQ) vSelect(i); } };
+})();
 function paintVocab() {
   $("vocabChips").innerHTML = vocab.length ? vocab.map((v, i) => `<span class="chip on">${esc(v)}<span class="x" data-i="${i}">✕</span></span>`).join("") : '<span class="muted">Nenhum nome ainda.</span>';
   $("vocabChips").querySelectorAll(".x").forEach(x => x.onclick = () => { vocab.splice(+x.dataset.i, 1); api("set_vocab", vocab); paintVocab(); });
