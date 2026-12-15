@@ -127,6 +127,25 @@ nav .spacer { flex: 1; }
 .vnote.on { transform: none; opacity: 1; } .vnote h3 { font-size: 16px; margin-bottom: 2px; } .vnote .g { font-size: 12px; margin-bottom: 10px; }
 .vnote .tx { white-space: pre-wrap; color: var(--soft); font-size: 12.5px; margin: 10px 0; } .vnote .row2 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .vnote .x { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: var(--soft); cursor: pointer; font-size: 16px; }
+html[data-orb="azul"] { --orbh: -40deg; } html[data-orb="verde"] { --orbh: -110deg; } html[data-orb="rosa"] { --orbh: 70deg; } html[data-orb="laranja"] { --orbh: 140deg; }
+.horb, #orb { filter: hue-rotate(var(--orbh, 0deg)); }
+html[data-eyes="ovais"] .horb::before, html[data-eyes="ovais"] .horb::after { width: 7px; height: 16px; top: 28px; }
+html[data-eyes="felizes"] .horb::before, html[data-eyes="felizes"] .horb::after { height: 6px; width: 12px; background: transparent; border-top: 3px solid #17123f; border-radius: 12px 12px 0 0; top: 33px; }
+.swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+.sw2 { border: 2px solid var(--hair); background: var(--panel); border-radius: 18px; padding: 12px 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: transform .2s var(--spring), border-color .2s; }
+.sw2:hover { transform: translateY(-2px); } .sw2.on { border-color: var(--green); } .sw2 i { width: 22px; height: 22px; border-radius: 50%; display: block; background: var(--c); box-shadow: 0 0 12px var(--c); }
+html.f1 body { zoom: 1.1; } html.f2 body { zoom: 1.25; } html.f3 body { zoom: 1.45; }
+html.hc { --bg: #000; --bg2: #000; --panel: rgba(255,255,255,.10); --panel2: rgba(255,255,255,.16); --hair: rgba(255,255,255,.42); --soft: rgba(255,255,255,.94); --faint: rgba(255,255,255,.78); --text: #fff; }
+html.nomo *, html.nomo *::before, html.nomo *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+html.noglass * { backdrop-filter: none !important; } html.noglass { --panel: #14182c; --panel2: #1b2040; } html.noglass body { background: var(--bg); }
+html.cb { --green: #56B4E9; --amber: #E69F00; --red: #D55E00; }
+html.big .btn, html.big .chip, html.big .light, html.big .bcard, html.big .sw2 { min-height: 46px; } html.big nav button { height: 48px; } html.big .bigbtn { height: 60px; }
+html.simple nav button[data-p="mente"], html.simple nav button[data-p="gravacoes"], html.simple nav button[data-p="agentes"], html.simple nav button[data-p="atividade"] { display: none; }
+.wel { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; background: rgba(5,7,16,.78); backdrop-filter: blur(10px); } .wel.on { display: grid; animation: welin .4s var(--spring); }
+@keyframes welin { from { opacity: 0; transform: scale(.97); } }
+.welbox { width: min(560px, 92vw); text-align: center; padding: 30px 30px 22px; border-radius: 28px; border: 1px solid var(--hair); background: var(--bg2); box-shadow: 0 40px 90px rgba(0,0,0,.6); }
+.weldots { display: flex; gap: 8px; justify-content: center; margin: 18px 0 14px; } .weldots i { width: 8px; height: 8px; border-radius: 50%; background: var(--panel2); } .weldots i.on { background: var(--green); width: 22px; border-radius: 9px; }
+.welnav { display: flex; gap: 8px; align-items: center; }
 main { position: relative; min-width: 0; min-height: 0; }
 .page { position: absolute; inset: 0; overflow-y: auto; padding: 26px 32px 40px; opacity: 0; pointer-events: none;
   transform: translateY(6px); transition: opacity .22s ease, transform .35s var(--spring); }
@@ -325,6 +344,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol>
   <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/><path d="M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
   <symbol id="i-err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -361,6 +382,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <button data-p="gravacoes"><svg><use href="#i-rec"/></svg>Reuniões e aulas</button>
     <button data-p="cerebro"><svg><use href="#i-chip"/></svg>Cérebro</button>
     <button data-p="funcoes"><svg><use href="#i-grid"/></svg>Funções</button>
+    <button data-p="meudonnie"><svg><use href="#i-face"/></svg>Meu Donnie</button>
+    <button data-p="acesso"><svg><use href="#i-eye"/></svg>Acessibilidade</button>
     <button data-p="agentes"><svg><use href="#i-bot"/></svg>Ajudantes (avançado)</button>
     <button data-p="conexoes"><svg><use href="#i-link"/></svg>Contas e conexões</button>
     <div class="spacer"></div>
@@ -415,6 +438,39 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
         <div class="sub">É só falar do seu jeito. Clique em uma frase para testar agora: ela roda na Conversa.</div>
         <input class="txt" id="fnSearch" placeholder="Buscar: alarme, pc, whatsapp, conta…" style="margin:14px 0 4px;width:100%;max-width:420px;height:40px;border-radius:12px">
         <div class="fgrid" id="fnGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ MEU DONNIE -->
+    <section class="page" id="p-meudonnie">
+      <div class="home">
+        <h1>Meu Donnie</h1>
+        <div class="sub">Deixe o Donnie com a sua cara. As mudanças aparecem na hora.</div>
+        <div class="hero" style="margin-top:16px"><div class="horb" id="mdOrb" style="width:110px;height:110px"><i></i></div>
+          <div class="htxt"><div class="k" style="font-weight:600;margin-bottom:6px">Como o Donnie te chama</div>
+            <div style="display:flex;gap:8px"><input class="txt" id="mdName" placeholder="Seu nome" maxlength="24" style="max-width:240px"><button class="btn pri" id="mdNameOk">Salvar</button></div>
+            <div class="muted" style="margin-top:10px">Ele usa seu nome na saudação do Início.</div></div></div>
+        <h2>Cor</h2><div class="swatches" id="mdColors"></div>
+        <h2>Olhos</h2><div class="swatches" id="mdEyes"></div>
+        <h2>Primeiros passos</h2><div class="card prow"><span><b>Rever o passo a passo</b><br><span class="muted">Um tour rápido de 4 telas: nome, voz, cérebro e o que dizer.</span></span><button class="btn pri" id="mdTour">Começar</button></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ ACESSIBILIDADE -->
+    <section class="page" id="p-acesso">
+      <div class="home">
+        <h1>Acessibilidade</h1>
+        <div class="sub">Ajustes para ver, ouvir e mexer melhor. Tudo muda na hora e fica salvo.</div>
+        <h2>Ver melhor</h2>
+        <div class="card" id="accSee"></div>
+        <h2>Ouvir melhor</h2>
+        <div class="card"><div class="prow"><span><b>Velocidade da voz</b><br><span class="muted">Mais devagar ajuda a entender cada palavra.</span></span>
+          <span style="display:flex;gap:10px;align-items:center"><input type="range" id="accSpeed" min="0.7" max="1.2" step="0.05" style="width:180px"><span id="accSpeedTx" class="muted" style="width:44px"></span></span></div></div>
+        <h2>Mexer melhor</h2>
+        <div class="card" id="accMove"></div>
+        <h2>Modo Simples</h2>
+        <div class="card" id="accSimple"></div>
+        <div class="muted" style="margin-top:14px">Dica: o Donnie entende comandos por voz também. Diga “Donnie, abre o painel” para falar sem usar o mouse.</div>
       </div>
     </section>
 
@@ -633,6 +689,11 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   </main>
 </div>
 <div class="toast" id="toast"></div>
+<div class="wel" id="wel" role="dialog" aria-modal="true" aria-labelledby="welT"><div class="welbox">
+  <div class="horb" id="welOrb" style="margin:0 auto 14px"><i></i></div><h1 id="welT"></h1><div class="sub" id="welD" style="margin:8px auto 14px"></div><div id="welB"></div>
+  <div class="weldots" id="welDots"></div>
+  <div class="welnav"><button class="btn" id="welSkip">Pular</button><span style="flex:1"></span><button class="btn" id="welBack">Voltar</button><button class="bigbtn" id="welNext" style="height:44px">Continuar</button></div>
+</div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -693,7 +754,7 @@ function go(p) {
   document.querySelectorAll("nav button[data-p]").forEach(b => b.classList.toggle("on", b.dataset.p === page));
   document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === "p-" + page));
   ({ atividade: loadFeed, tarefas: loadTasks, memoria: loadMemory, mente: loadMind, gravacoes: loadRec, agentes: loadAgents, ajustes: loadSettings, conexoes: loadConn,
-     conversa: () => { loadChat(true); loadAside(); }, inicio: loadHome, cerebro: loadBrain, funcoes: loadFuncs }[page] || (() => {}))();
+     conversa: () => { loadChat(true); loadAside(); }, inicio: loadHome, cerebro: loadBrain, funcoes: loadFuncs, meudonnie: loadMeu, acesso: loadAcc }[page] || (() => {}))();
 }
 document.querySelectorAll("nav button[data-p]").forEach(b => b.onclick = () => go(b.dataset.p));
 
@@ -801,6 +862,72 @@ function loadFuncs() {
 }
 $("fnSearch").oninput = loadFuncs;
 
+/* ---------------------------------------------------------------- aparencia, acessibilidade e primeiro uso */
+function applyA11y(s) {
+  const h = document.documentElement, f = Number(s.acc_font) || 0;
+  [["f1", f === 1], ["f2", f === 2], ["f3", f >= 3], ["hc", s.acc_contrast], ["nomo", s.acc_motion], ["noglass", s.acc_glass], ["cb", s.acc_color], ["big", s.acc_big], ["simple", s.simple]]
+    .forEach(([c, on]) => h.classList.toggle(c, !!on));
+  h.dataset.orb = s.orb_color || "roxo"; h.dataset.eyes = s.orb_eyes || "redondos";
+}
+async function setPref(k, v) { await api("set_setting", k, v); settings[k] = v; applyA11y(settings); }
+function loadMeu() {
+  $("mdName").value = settings.nome || "";
+  const C = [["roxo", "#8C85FF"], ["azul", "#5AA9FF"], ["verde", "#7FFFD4"], ["rosa", "#F472B6"], ["laranja", "#FFB547"]], E = [["redondos", "Redondos"], ["ovais", "Ovais"], ["felizes", "Felizes"]];
+  $("mdColors").innerHTML = C.map(([k, c]) => `<button class="sw2 ${(settings.orb_color || "roxo") === k ? "on" : ""}" data-c="${k}" style="--c:${c}"><i></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join("");
+  $("mdEyes").innerHTML = E.map(([k, n]) => `<button class="sw2 ${(settings.orb_eyes || "redondos") === k ? "on" : ""}" data-e="${k}" style="--c:#cfd3ff"><i></i>${n}</button>`).join("");
+  $("mdColors").querySelectorAll("[data-c]").forEach(b => b.onclick = async () => { await setPref("orb_color", b.dataset.c); loadMeu(); });
+  $("mdEyes").querySelectorAll("[data-e]").forEach(b => b.onclick = async () => { await setPref("orb_eyes", b.dataset.e); loadMeu(); });
+}
+$("mdNameOk").onclick = async () => { const v = $("mdName").value.trim(); await setPref("nome", v); toast(v ? "Prazer, " + v + "!" : "Nome removido"); };
+$("mdTour").onclick = () => welcome(true);
+function loadAcc() {
+  const tg = (k, t, d) => `<div class="set"><div><div class="k">${t}</div><div class="h">${d}</div></div><div class="ctl"><label class="sw"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span></span></label></div></div>`;
+  const fz = Number(settings.acc_font) || 0;
+  $("accSee").innerHTML = `<div class="set"><div><div class="k">Tamanho da letra</div><div class="h">Aumenta o texto e os botões do app.</div></div><div class="ctl"><div class="seg" id="accFont">${["Normal", "Grande", "Maior", "Enorme"].map((n, i) => `<button data-v="${i}" class="${i === fz ? "on" : ""}">${n}</button>`).join("")}</div></div></div>`
+    + tg("acc_contrast", "Alto contraste", "Fundo preto e letras brancas, com bordas mais fortes.")
+    + tg("acc_color", "Cores para daltonismo", "Troca verde e vermelho por azul e laranja nos avisos.")
+    + tg("acc_motion", "Reduzir movimento", "Desliga animações e transições.")
+    + tg("acc_glass", "Reduzir transparência", "Troca o efeito de vidro por cores sólidas, mais fácil de ler.");
+  $("accMove").innerHTML = tg("acc_big", "Botões maiores", "Mais fáceis de acertar com o mouse ou com o dedo.");
+  $("accSimple").innerHTML = tg("simple", "Só o essencial", "Esconde as telas avançadas (Novidades, Como eu penso, Reuniões e Ajudantes). Dá para voltar quando quiser.");
+  $("accFont").querySelectorAll("button").forEach(b => b.onclick = async () => { await setPref("acc_font", +b.dataset.v); loadAcc(); });
+  document.querySelectorAll("#p-acesso [data-k]").forEach(c => c.onchange = () => setPref(c.dataset.k, c.checked));
+  const sp = $("accSpeed"); sp.value = settings.voice_speed || 1; $("accSpeedTx").textContent = Number(sp.value).toFixed(2) + "×";
+  sp.oninput = () => { $("accSpeedTx").textContent = Number(sp.value).toFixed(2) + "×"; };
+  sp.onchange = () => { api("set_setting", "voice_speed", Number(sp.value)); settings.voice_speed = Number(sp.value); toast("Velocidade salva"); };
+}
+const WEL = [
+  () => ({ t: "Oi! Eu sou o Donnie", d: "Seu assistente de voz no PC. Vou te mostrar o básico em 4 telinhas.", b: `<input class="txt" id="welName" placeholder="Como posso te chamar?" maxlength="24" value="${esc(settings.nome || "")}" style="width:260px;height:42px;text-align:center">` }),
+  () => ({ t: "Eu escuto quando você me chama", d: "Diga “Donnie” e fale o que precisa: hora, lembretes, abrir apps, contas, pesquisas… Se o microfone estiver pausado, é só ligar no Início.", b: `<button class="btn pri" id="welTalk">Falar agora</button>` }),
+  () => ({ t: "Eu penso na nuvem, de graça", d: "Uso uma IA grátis pela internet e, se ela descansar, continuo no seu PC. Você escolhe como na aba Cérebro.", b: `<button class="btn" id="welBrain">Ver o Cérebro</button>` }),
+  () => ({ t: "Tudo pronto!", d: "Tente agora: diga “Donnie, que horas são?”. Ou clique em uma frase.", b: `<div class="chips" style="justify-content:center">${["Que horas são?", "Como está meu PC?", "Me lembra de beber água em 30 minutos"].map(t => `<button class="chip">${esc(t)}</button>`).join("")}</div>` }),
+];
+let welI = 0;
+function welcome(force) {
+  if (!force && settings.app_welcome) return;
+  welI = 0; $("wel").classList.add("on"); welPaint();
+}
+function welPaint() {
+  const st = WEL[welI]();
+  $("welT").textContent = st.t; $("welD").textContent = st.d; $("welB").innerHTML = st.b;
+  $("welDots").innerHTML = WEL.map((_, i) => `<i class="${i === welI ? "on" : ""}"></i>`).join("");
+  $("welBack").style.visibility = welI ? "visible" : "hidden"; $("welNext").textContent = welI === WEL.length - 1 ? "Começar" : "Continuar";
+  if ($("welTalk")) $("welTalk").onclick = () => { api("listen_now"); toast("Pode falar, estou ouvindo"); };
+  if ($("welBrain")) $("welBrain").onclick = () => { welEnd(); go("cerebro"); };
+  $("welB").querySelectorAll(".chip").forEach(c => c.onclick = async () => { welEnd(); await api("send_text", c.textContent, false); go("conversa"); });
+  $("welNext").focus();
+}
+async function welEnd() {
+  const n = $("welName"); if (n && n.value.trim()) await setPref("nome", n.value.trim());
+  $("wel").classList.remove("on"); await setPref("app_welcome", true);
+}
+$("welNext").onclick = async () => { const n = $("welName"); if (n && n.value.trim()) await setPref("nome", n.value.trim()); welI === WEL.length - 1 ? welEnd() : (welI++, welPaint()); };
+$("welBack").onclick = () => { welI = Math.max(0, welI - 1); welPaint(); };
+$("welSkip").onclick = welEnd;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("wel").classList.contains("on")) welEnd(); });
+let welShown = false;
+function welcomeCheck() { if (!welShown && settings.acc_font !== undefined) { welShown = true; if (!settings.app_welcome) welcome(false); } }
+
 /* ---------------------------------------------------------------- estado (barra de titulo) */
 const STATES = { aguardando: ["Esperando você", "#6C63FF"], ouvindo: ["Ouvindo", "#7FFFD4"], entendendo: ["Entendendo", "#5AA9FF"],
   pensando: ["Pensando", "#8C85FF"], falando: ["Falando", "#F472B6"], pausado: ["Microfone pausado", "#8a8fa8"],
@@ -809,7 +936,7 @@ let lastState = "", settings = {};
 async function poll() {
   const s = await api("status");
   if (s) {
-    settings = s.settings || settings;
+    settings = s.settings || settings; applyA11y(settings); welcomeCheck();
     const st = String(s.state || "").toLowerCase();
     const [label, color] = STATES[st] || [s.state, "#6C63FF"];
     $("stateTxt").textContent = label;
