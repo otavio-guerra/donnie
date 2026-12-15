@@ -207,7 +207,25 @@ class App:
         x, y = card_x - card_dx, card_y - card_dy
         ctypes.windll.user32.SetWindowPos(self._hwnd_of_panel(), 0, int(x), int(y), 0, 0,
                                           0x0001 | 0x0004 | 0x0010)
-        self._raise_island()
+
+    def _hide_taskbar_button(self) -> None:
+        """Janela de ferramenta: sem botao na barra de tarefas nem no Alt+Tab (como o Kobi)."""
+        u = ctypes.windll.user32
+        u.GetWindowLongPtrW.restype = ctypes.c_ssize_t
+        h = self._hwnd_of_panel()
+        ex = u.GetWindowLongPtrW(h, -20)
+        new = (ex | 0x80) & ~0x40000
+        if new != ex:
+            u.SetWindowLongPtrW(h, -20, new)
+            u.SetWindowPos(h, 0, 0, 0, 0, 0, 0x27)
+
+    @staticmethod
+    def _island_show(on: bool) -> None:
+        """Ilha no topo: com o painel aberto ela some e o painel vira a continuacao da borda da tela."""
+        for cls in ("DonnieIlhaVidro", "DonnieIlhaRust"):
+            h = ctypes.windll.user32.FindWindowW(cls, None)
+            if h:
+                ctypes.windll.user32.ShowWindow(h, 4 if on else 0)
 
     @staticmethod
     def _raise_island() -> None:
@@ -255,10 +273,11 @@ class App:
         self.panel.show()
         self._setup_window()
         self._place_panel()
+        self._hide_taskbar_button()
+        if self.luz.top:
+            self._island_show(False)
         self.panel_visible = True
         self.panel.evaluate_js("openAnim()")
-        for d in (0.3, 0.8, 1.5, 2.5, 4.0):  # o pywebview traz o painel para a frente ainda depois do show
-            threading.Timer(d, self._raise_island).start()
 
     def _on_shown(self) -> None:
         """O pywebview mostra janelas transparentes sozinho quando a pagina carrega:
@@ -278,6 +297,7 @@ class App:
         except Exception:
             pass
         self.panel.hide()
+        self._island_show(True)
 
     def toggle_mute(self) -> None:
         self.assistant.update_setting("muted", not self.assistant.settings["muted"])
