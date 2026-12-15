@@ -1,0 +1,284 @@
+{
+  "format": 1,
+  "order": 60,
+  "notes": "\"Loot filter\" guide. Original text approved by the author (draft in docs/rascunhos-guias/filtro-de-itens.md). Written on 12/06/2026 for patch 0.5.5; version 1.0 comes out on 12/11/2026 and the guide needs review after 1.0. Sources checked on 12/06/2026: the app code (lootfilter.component.html, lf.* texts in pt-BR.ts/en.ts, main/src/lootfilter/filter-paths.cjs: only reads PoE2 online filters in OnlineFilters; docs/funcionalidades/filtro-de-itens.md), the PoE2 NeverSink filter README on GitHub (7 strictness levels, Semi-Strict for beginners, Very Strict or above not for the campaign, Documents/My Games/Path of Exile 2 folder, Esc > Options > Game menu), the filterblade.xyz page ('Semi-Strict', 'Export to PoE', 'Sync', 'Download', default style 'Normal'), fan guides and the official forum thread of the filter. App button names come from pt-BR.ts / en.ts. Still to confirm: (1) exact FilterBlade button names for PoE2 ('Export to PoE', 'Save & Sync'/'Sync') and where the style choice is; (2) the 7 strictness names (Soft, Regular, Semi-Strict, Strict, Very Strict, Uber Strict, Uber Plus Strict); (3) in-game menu label: Options > Game > 'Filters' or 'Item Filter' (English and Portuguese clients), so the guide only says 'the filter list'; (4) whether a restart is needed for a synced filter to show up (the guide says 'try restarting'); (5) suggestion for equipamentos-campanha: recommend syncing in step 3 and point to this guide; (6) the full path still needs testing in game: sync > pick in the options > Loot Filter tab > Apply in game (the author confirmed Apply in game on 12/05/2026). No cover yet. Rewritten on 12/06/2026 in the objective reference tone (draft in docs/rascunhos-guias/v2/filtro-de-itens.md), same facts.",
+  "id": "filtro-de-itens",
+  "title": "Filtro de itens: o que é e como configurar um",
+  "category": "campanha",
+  "level": "iniciante",
+  "readMin": 5,
+  "desc": "Monte um filtro de itens no FilterBlade e ajuste-o no Guia do Exilado.",
+  "cover": "cover.webp",
+  "creator": "zahduk",
+  "about": [
+    {
+      "t": "p",
+      "text": "Leva uns 5 minutos e não precisa instalar nada."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "o-que-e",
+      "title": "O que é um filtro de itens?",
+      "intro": "O que um filtro de itens faz e por que usar um.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Um **filtro de itens** define como cada item aparece no chão. Itens valiosos ganham cor forte, som e até um feixe de luz. Itens sem valor ficam pequenos ou somem."
+        },
+        {
+          "t": "p",
+          "text": "O filtro é uma função do próprio Path of Exile 2. Ele não pega itens e não mexe no jogo: só muda como os itens aparecem no chão."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Sem filtro",
+            "Com filtro"
+          ],
+          "rows": [
+            [
+              "Todos os itens aparecem iguais",
+              "Os itens importantes chamam atenção"
+            ],
+            [
+              "Você precisa ler cada item",
+              "Só os itens que valem a pena se destacam"
+            ],
+            [
+              "Moedas valiosas se perdem entre os outros itens",
+              "Moedas valiosas têm som e destaque"
+            ]
+          ]
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Dica:** não precisa criar um filtro do zero. Existem filtros prontos, e o mais usado é o **FilterBlade**."
+        }
+      ]
+    },
+    {
+      "id": "filterblade",
+      "title": "Filtro pronto no FilterBlade",
+      "intro": "Como pegar um filtro pronto e mandar para a sua conta do jogo.",
+      "blocks": [
+        {
+          "t": "h",
+          "text": "Passo a passo"
+        },
+        {
+          "t": "table",
+          "head": [
+            "Passo",
+            "Como fazer"
+          ],
+          "rows": [
+            [
+              "1. Abrir o site",
+              "Entre em filterblade.xyz e escolha **Path of Exile 2**"
+            ],
+            [
+              "2. Escolher o rigor",
+              "Comece em **Semi-Strict** (detalhes no próximo capítulo)"
+            ],
+            [
+              "3. Escolher o estilo",
+              "O estilo só muda as cores. Na dúvida, mantenha o padrão"
+            ],
+            [
+              "4. Enviar para o jogo",
+              "Use **Export to PoE**, entre com a conta do Path of Exile e salve com **sincronização**"
+            ]
+          ]
+        },
+        {
+          "t": "h",
+          "text": "Como funciona a sincronização?"
+        },
+        {
+          "t": "p",
+          "text": "Um filtro sincronizado fica salvo na sua conta e já aparece no jogo. Quando sai uma versão nova do filtro, o jogo baixa sem você fazer nada."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Importante:** você também pode baixar o arquivo e colocar em **Documentos → My Games → Path of Exile 2**. Nesse caso, você precisa atualizar na mão, e a aba Filtro do Guia do Exilado não acha esse arquivo. Prefira a sincronização."
+        }
+      ]
+    },
+    {
+      "id": "rigor",
+      "title": "Níveis de rigor",
+      "intro": "O que é o rigor do filtro e qual nível escolher.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "O rigor (**strictness**) é o quanto o filtro esconde. Quanto mais rigoroso, mais limpo fica o chão e mais itens somem."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Rigor",
+            "Bom para"
+          ],
+          "rows": [
+            [
+              "Soft / Regular",
+              "Primeiro personagem; mostra quase tudo"
+            ],
+            [
+              "Semi-Strict",
+              "Melhor para começar: campanha e início do endgame"
+            ],
+            [
+              "Strict",
+              "Endgame, quando tem itens demais no chão"
+            ],
+            [
+              "Very Strict ou acima",
+              "Personagem já bem equipado; esconde muitos itens"
+            ]
+          ]
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "**Importante:** não use Very Strict ou acima na campanha. Esses níveis escondem equipamentos que você precisa para avançar."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Recomendado:** comece no Semi-Strict e suba um nível quando tiver muito item sem valor no chão."
+        }
+      ]
+    },
+    {
+      "id": "no-jogo",
+      "title": "Ativando o filtro no jogo",
+      "intro": "Como escolher o filtro nas opções do jogo.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "No jogo, aperte **Esc**, abra **Options → Game** e escolha o filtro na lista de filtros. O chão muda na hora."
+        },
+        {
+          "t": "p",
+          "text": "Se o filtro não aparecer na lista, tente reiniciar o jogo depois de sincronizar no site."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Dica:** quando você escolhe o filtro nas opções, o jogo também baixa o filtro para o computador. Esse é o arquivo que o Guia do Exilado usa no próximo capítulo."
+        }
+      ]
+    },
+    {
+      "id": "no-guia",
+      "title": "Ajustes na aba Filtro do Guia do Exilado",
+      "intro": "Como esconder ou destacar itens do filtro sem voltar ao site.",
+      "blocks": [
+        {
+          "t": "h",
+          "text": "Escolhendo o filtro"
+        },
+        {
+          "t": "p",
+          "text": "Abra a aba **Filtro**. O Guia do Exilado acha a pasta do jogo sozinho e mostra os filtros online que o jogo já baixou. Escolha o filtro em **Qual filtro você quer ajustar?**."
+        },
+        {
+          "t": "p",
+          "text": "Se ele não achar a pasta (por exemplo, quando a pasta Documentos está no OneDrive), use **Escolher pasta**."
+        },
+        {
+          "t": "h",
+          "text": "Como funciona a aba Filtro?"
+        },
+        {
+          "t": "p",
+          "text": "À esquerda ficam as **Categorias**: moedas, Waystones, gemas, equipamento da campanha e outras. Cada categoria mostra os **tiers** do filtro, com uma prévia de como o item aparece no chão."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Objetivo",
+            "Como fazer na aba Filtro"
+          ],
+          "rows": [
+            [
+              "Esconder um tier inteiro",
+              "Desmarque a caixa ao lado do tier"
+            ],
+            [
+              "Mudar o destaque de um item",
+              "Abra o tier e arraste o item para outro tier"
+            ],
+            [
+              "Encontrar um item",
+              "Use **Procurar item** no topo"
+            ],
+            [
+              "Mover ou tirar um item sem arrastar",
+              "Clique com o botão direito no item: **Mover … para** ou **Tirar deste tier**"
+            ],
+            [
+              "Colocar um item num tier",
+              "Com o tier aberto, escreva o nome em **Adicionar item** e clique em **Adicionar**"
+            ]
+          ]
+        },
+        {
+          "t": "h",
+          "text": "Aplicando as mudanças"
+        },
+        {
+          "t": "p",
+          "text": "Para usar as mudanças, clique em **Aplicar no jogo**. O Guia do Exilado salva uma cópia do filtro com as mudanças, chamada **GuiaDoExilado**, e o jogo passa a usar essa cópia."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Importante:** o filtro original não muda. As mudanças ficam no Guia do Exilado e vão só para a cópia. Em **Suas mudanças** você vê tudo o que mudou e pode usar **Desfazer** em uma mudança ou **Voltar tudo ao original**."
+        },
+        {
+          "t": "goto",
+          "label": "Abrir a aba Filtro",
+          "route": "/filtro"
+        }
+      ]
+    },
+    {
+      "id": "atualizacoes",
+      "title": "Atualizações do filtro",
+      "intro": "O que acontece com os seus ajustes quando sai uma versão nova do filtro.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Os filtros ganham versão nova a cada patch. Os ajustes que você fez no Guia do Exilado continuam."
+        },
+        {
+          "t": "h",
+          "text": "Como atualizar?"
+        },
+        {
+          "t": "p",
+          "text": "Quando o filtro online tem uma versão nova, um **ponto laranja** aparece na aba **Filtro**. Clique em **Aplicar no jogo**: o Guia do Exilado usa a versão nova e põe as suas mudanças de novo por cima dela."
+        },
+        {
+          "t": "p",
+          "text": "Para pedir a versão mais recente na hora, use **Buscar atualização** e, quando ela chegar, clique em **Aplicar no jogo**."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Importante:** se uma mudança não servir mais na versão nova (por exemplo, um tier que deixou de existir), ela fica marcada em **Suas mudanças** para você revisar."
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "**Importante:** **Aplicar no jogo** e **Buscar atualização** mandam um comando no chat do jogo, então o Path of Exile 2 precisa estar aberto. Com o jogo fechado, **Aplicar no jogo** só salva o filtro; depois é só escolher **GuiaDoExilado** nas opções do jogo."
+        }
+      ]
+    }
+  ]
+}

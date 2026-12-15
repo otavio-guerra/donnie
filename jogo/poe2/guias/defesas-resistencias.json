@@ -1,0 +1,244 @@
+{
+  "format": 1,
+  "order": 10,
+  "notes": "\"Defenses and resistances: how to survive better\" guide. Original text, in a friendly tone. Checked on 11/30/2026 against PoE2DB (Armour, Evasion, Energy Shield, Block, Resistances) and the Maxroll defense guide (updated on 09/18/2026, read in full). The 75% cap (up to 90%) and the campaign resistance tips come from Maxroll; the PoE2 wiki blocked automated reading, so the penalty table per act was NOT checked there: the guide tells the reader to look in game. Review on every patch. The searches use the same snippets as the app generator (vendor-regex.ts); still to be tested in game.",
+  "id": "defesas-resistencias",
+  "title": "Defesas e resistências: como sobreviver melhor",
+  "category": "campanha",
+  "level": "iniciante",
+  "readMin": 5,
+  "cover": "cover.webp",
+  "desc": "Tá morrendo demais? Bora descobrir o que tem de errado nas defesas do seu personagem.",
+  "creator": "zahduk",
+  "about": [
+    {
+      "t": "p",
+      "text": "Aqui você vai entender por que o personagem morre, quanto de resistência vale a pena ter em cada fase e o que cada tipo de defesa faz por você. No final, ainda tem buscas prontas para achar tudo isso no vendedor."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "por-que-morre",
+      "title": "Por que eu morro tanto?",
+      "intro": "Quase sempre é por um destes motivos: pouca resistência, pouca vida ou falta de proteção contra o que está batendo em você.",
+      "blocks": [
+        {
+          "t": "image",
+          "src": "layers.svg",
+          "alt": "As três camadas de sobrevivência: resistências, vida e escudo, armadura/esquiva/bloqueio"
+        },
+        {
+          "t": "p",
+          "text": "Pense em **três camadas**. As **resistências** diminuem o dano de fogo, gelo, raio e caos. A **vida** (ou o escudo de energia) é o tamanho da sua barra. E a **armadura, a esquiva e o bloqueio** fazem com que você tome menos dano, ou desvie completamente dos ataques."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Comece pelas resistências.** Se você está sofrendo para ficar vivo, elas são a primeira coisa para olhar."
+        }
+      ]
+    },
+    {
+      "id": "resistencias",
+      "title": "Resistências: o que são e quanto ter",
+      "intro": "Cada tipo de dano tem a sua resistência. Quanto maior, menos dano você leva daquele tipo.",
+      "blocks": [
+        {
+          "t": "table",
+          "head": [
+            "Resistência",
+            "Protege contra",
+            "Efeito que ela ajuda a evitar"
+          ],
+          "rows": [
+            [
+              "Fogo",
+              "Dano de fogo",
+              "Queimar (Ignite)"
+            ],
+            [
+              "Gelo",
+              "Dano de gelo",
+              "Congelar e deixar lento"
+            ],
+            [
+              "Raio",
+              "Dano de raio",
+              "Ficar chocado (Shock)"
+            ],
+            [
+              "Caos",
+              "Dano de caos",
+              "É o menos comum; tira o dobro do escudo de energia"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "O normal é a resistência parar em **75%** (alguns itens e passivas especiais levam até 90%). Ter um pouco de sobra não é desperdício: ela segura as pontas quando um inimigo diminui as suas resistências."
+        },
+        {
+          "t": "p",
+          "text": "E aqui vem a pegadinha da campanha: **as suas resistências elementais caem conforme você avança**. Aquilo que sobrava no Ato 1 pode faltar logo depois, então olhe os status do personagem de vez em quando (APERTE C)."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Fase",
+            "O que procurar"
+          ],
+          "rows": [
+            [
+              "Ato 1",
+              "Compre anéis com resistência no vendedor. Vale mais que um pouquinho a mais de dano"
+            ],
+            [
+              "Atos 2 e 3",
+              "Cuide primeiro de fogo e raio, e mantenha o gelo no positivo"
+            ],
+            [
+              "Durante a campanha",
+              "Tente ficar acima de 30% nas resistências elementais. Chegar no limite não é obrigatório na campanha"
+            ],
+            [
+              "Antes dos waystones",
+              "Deixe as três resistências elementais no limite"
+            ]
+          ]
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "Algumas missões dão **resistências permanentes**. Você vê onde pegar cada uma em **Campanha > Recompensas**, aqui no Guia do Exilado. Não deixe nenhuma para trás."
+        }
+      ]
+    },
+    {
+      "id": "vida-defesas",
+      "title": "Vida, escudo, armadura e esquiva",
+      "intro": "Além das resistências, cada defesa faz uma coisa diferente. Você não precisa de todas.",
+      "blocks": [
+        {
+          "t": "table",
+          "head": [
+            "Defesa",
+            "Vem de itens com",
+            "O que faz"
+          ],
+          "rows": [
+            [
+              "Vida",
+              "Qualquer equipamento",
+              "A sua barra de vida. É a base de tudo"
+            ],
+            [
+              "Armadura",
+              "Força",
+              "Diminui o dano de pancadas físicas. Segura bem os golpes fracos, mas sofre mais com os muito fortes"
+            ],
+            [
+              "Esquiva",
+              "Destreza",
+              "Dá a chance de você desviar e não tomar dano"
+            ],
+            [
+              "Escudo de energia",
+              "Inteligência",
+              "Uma vida extra que volta sozinha. Dano de caos tira o dobro dele, e sangramento e veneno vão direto na vida, ignorando essa camada"
+            ],
+            [
+              "Bloqueio",
+              "Escudos, broquéis e alguns itens",
+              "Bloqueia o golpe inteiro. Alguns ataques de chefe não podem ser bloqueados"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Na hora de escolher um equipamento, vá pelo **atributo da sua build**: peças de Força costumam trazer armadura, as de Destreza trazem esquiva e as de Inteligência trazem escudo de energia. Se a sua build usa dois atributos, existem peças que misturam as duas proteções."
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "**Um erro muito comum:** achar que armadura protege de tudo. Ela só ajuda contra dano **físico**. Contra fogo, gelo, raio e caos, quem te salva é a resistência."
+        }
+      ]
+    },
+    {
+      "id": "vendedor",
+      "title": "Achando isso no vendedor",
+      "intro": "Em vez de olhar peça por peça, deixe o jogo mostrar o que serve. É só copiar e colar na busca do vendedor (Ctrl+F e depois Ctrl+V).",
+      "blocks": [
+        {
+          "t": "code",
+          "label": "Resistências elementais",
+          "pattern": "\"re res|ld res|ng res\"",
+          "patternPt": "",
+          "note": "Destaca peças com resistência a fogo, gelo ou raio."
+        },
+        {
+          "t": "code",
+          "label": "Vida e resistências",
+          "pattern": "\"m life|re res|ld res|ng res\"",
+          "patternPt": "",
+          "note": "Boa para o dia a dia da campanha: vida máxima ou qualquer resistência elemental."
+        },
+        {
+          "t": "code",
+          "label": "Anéis e amuletos com resistência",
+          "pattern": "\"s: ri|s: am\" \"re res|ld res|ng res|os res|l ele\"",
+          "patternPt": "",
+          "note": "Só anéis e amuletos, e só os que têm alguma resistência (inclusive caos e \"todas as elementais\")."
+        },
+        {
+          "t": "code",
+          "label": "Resistência a caos",
+          "pattern": "\"os res\"",
+          "patternPt": "",
+          "note": "Para quando o caos começar a pesar, nos atos mais avançados."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "Essas buscas só funcionam com o jogo em inglês. Se vier coisa demais, use as buscas prontas da aba Regex (próximo capítulo)."
+        }
+      ]
+    },
+    {
+      "id": "no-guia",
+      "title": "Deixe o Guia fazer por você",
+      "intro": "O Guia do Exilado já traz tudo isso pronto.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Na aba **Regex**, a **Biblioteca** já tem buscas prontas de **Resistências elementais**, **Resistência a caos**, **Vida máxima** e **Botas com velocidade de movimento**. Clique em uma e copie. Se quiser mudar algo, use **Personalizar**."
+        },
+        {
+          "t": "p",
+          "text": "Marque a **estrela** das que você mais usa: elas aparecem no **menu rápido (F6)** dentro do jogo. É só apertar o F6 perto do vendedor e escolher: o Guia abre a barra de pesquisa e cola por você, e o vendedor já filtra na hora."
+        },
+        {
+          "t": "p",
+          "text": "Para não esquecer: **olhe suas resistências a cada ato**, use o F6 no vendedor para repor o que faltar e pegue as resistências que as missões dão."
+        },
+        {
+          "t": "links",
+          "items": [
+            {
+              "label": "Maxroll: guia de defesa",
+              "url": "https://maxroll.gg/poe2/getting-started/defence-guide"
+            },
+            {
+              "label": "PoE2DB: Resistances",
+              "url": "https://poe2db.tw/us/Resistances"
+            },
+            {
+              "label": "PoE2DB: Energy Shield",
+              "url": "https://poe2db.tw/us/Energy_Shield"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

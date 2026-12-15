@@ -1,0 +1,170 @@
+{
+  "format": 1,
+  "order": 100,
+  "notes": "Restructured again on 12/06/2026 at the author's request into the same layout for all five farm guides: About (with all requirements: Atlas tree, mechanic tree picks, Atlas Master and nodes), Tablets, Waystones, How to run, Common mistakes. Data now comes mainly from the author's own Mobalytics page \"0.5.5 Estratégias de farm\" (v9, 09/13/2026), read in the browser on 12/06/2026, including the Atlas Master nodes shown in each variant's tree; gaps filled with the complementary Mobalytics atlas strats page (0.5, 09/10/2026) and the earlier text. No creators, sites or sources are named in the visible text. Written for patch 0.5.5 (Forbidden Rites); version 1.0 (Conquerors of Wraeclast) comes out on 12/11/2026 and may change the Atlas, the trees, the Tablets and the masters: review the whole guide after launch. The Regex searches were taken from the author's page and were not tested in game (English client); no Portuguese versions yet. From the author's page: 1 Wraeclast Besieged (5 additional Rare Monsters, no negative Pack Size) + 3 Breach Tablets (or 4); required rares-on-stabilise mod (1-2, go for 2); good mods and regex; 6-8 mod Waystone with Monster Effectiveness; craft with optional Omen of Chaotic Quantity; Shape the Chains -> Effectiveness, Breeding Program -> Lavish; Jado with Unexpected Missions, Partial Translations, Long Days, Untold Histories. The tree unlock walkthrough was cut. Still unconfirmed: which Shape the Chains option is \"Effectiveness\" in game; Omen of Chaotic Quantity in 1.0; Breach tree point totals.",
+  "id": "farm-breach",
+  "title": "Breach: monstros raros",
+  "category": "farm",
+  "level": "intermediario",
+  "readMin": 2,
+  "desc": "Como farmar Breach e encher o mapa de monstros raros.",
+  "cover": "cover.webp",
+  "creator": "zahduk",
+  "about": [
+    {
+      "t": "p",
+      "text": "Antes de começar, complete a sua árvore do Atlas e a sua árvore da Breach."
+    },
+    {
+      "t": "table",
+      "head": [
+        "Ponto do Breach",
+        "Escolha recomendada"
+      ],
+      "rows": [
+        [
+          "**Shape the Chains**",
+          "Opção de **efetividade** dos monstros"
+        ],
+        [
+          "**Breeding Program**",
+          "**Lavish**, o Wombgift que dá currency"
+        ]
+      ]
+    },
+    {
+      "t": "p",
+      "text": "**Mestre do Atlas.** Recomendado: **Jado** com **Unexpected Missions**, **Partial Translations**, **Long Days** e **Untold Histories**."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "tablets",
+      "title": "Tablets",
+      "intro": "Quais Tablets usar e o mod obrigatório.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Setup recomendado: uma **Wraeclast Besieged** e três **Breach Tablets**. Se quiser gastar mais, use quatro Breach Tablets."
+        },
+        {
+          "t": "table",
+          "head": [
+            "O que",
+            "Para que serve"
+          ],
+          "rows": [
+            [
+              "1x **Wraeclast Besieged** (Breach Tablet única)",
+              "Procure a versão com **5 additional Rare Monsters** e sem Pack Size negativo"
+            ],
+            [
+              "**Unstable Breaches in Map spawn # additional Rare Monsters when Stabilised**",
+              "**Obrigatório** nas Breach Tablets. Vai de 1 a 2. Prefira 2"
+            ],
+            [
+              "**Monsters have #% increased Effectiveness**",
+              "O melhor mod extra. Se couber só um, escolha este"
+            ],
+            [
+              "**#% increased Effectiveness of Rare Breach Monsters in Map**",
+              "Raros do Breach mais fortes e com loot melhor"
+            ],
+            [
+              "**Map has # additional random Modifiers**",
+              "Muito bom, mas caro"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Se der, cada Tablet deve ter **dois** mods bons além do obrigatório."
+        },
+        {
+          "t": "code",
+          "label": "Breach Tablets boas",
+          "pattern": "\"(eac)\" \"(1[0-8]) us\" \"ndo|eness$|wh|h m\"",
+          "patternPt": "",
+          "note": "Destaca só Breach Tablets com usos restantes e com o mod de raros ao estabilizar ou um dos mods bons."
+        },
+        {
+          "t": "goto",
+          "label": "Montar busca em Regex → Tablets",
+          "route": "/regex?type=tablet"
+        }
+      ]
+    },
+    {
+      "id": "waystones",
+      "title": "Waystones",
+      "intro": "Qual Waystone usar e como fazer.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Use Waystones de 6 a 8 mods, de preferência com **Monster Effectiveness**."
+        },
+        {
+          "t": "p",
+          "text": "Craft recomendado: **Orb of Alchemy**, dois **Exalted Orb** e **Vaal Orb** por último."
+        },
+        {
+          "t": "goto",
+          "label": "Montar busca em Regex → Mapas",
+          "route": "/regex?type=maps"
+        }
+      ]
+    },
+    {
+      "id": "como-rodar",
+      "title": "Como rodar",
+      "intro": "O que fazer em cada Breach.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Fique perto da borda do círculo, onde os monstros nascem, e pegue as **mãos fechadas** que aparecem dentro dele. Elas dão mais splinters no final."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Dica:** o **Vruun** solta a **Head of Vruun** na primeira vez que morre. Leve a Head até a Genesis Tree para liberar o **Grasping Orchid**. Daí em diante, o Vruun pode soltar Lineage Supports."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Delirium:** se a build aguentar, coloque um Grand Mirror na rota (veja o guia de Delirium). Se a build está no limite, rode sem."
+        }
+      ]
+    },
+    {
+      "id": "erros-comuns",
+      "title": "Erros comuns",
+      "blocks": [
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Tablets sem o mod de raros ao estabilizar.** É desse mod que vem o lucro do farm."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Rodar Breach em mapa de corredor.** O círculo não solta monstros do outro lado das paredes. Prefira mapas abertos."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Parar para pegar loot no meio do Breach.** O Breach fecha antes de estabilizar."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Wraeclast Besieged com Pack Size negativo.** Use uma sem esse mod."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Colocar Delirium com a build no limite.** Rode sem Delirium até a build aguentar."
+        }
+      ]
+    }
+  ]
+}

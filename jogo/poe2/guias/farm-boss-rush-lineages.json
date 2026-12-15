@@ -1,0 +1,200 @@
+{
+  "format": 1,
+  "order": 70,
+  "notes": "Restructured again on 12/06/2026 at the author's request into the same layout for all five farm guides: About (with all requirements: Atlas tree, mechanic tree picks, Atlas Master and nodes), Tablets, Waystones, How to run, Common mistakes. Data now comes mainly from the author's own Mobalytics page \"0.5.5 Estratégias de farm\" (v9, 09/13/2026), read in the browser on 12/06/2026, including the Atlas Master nodes shown in each variant's tree; gaps filled with the complementary Mobalytics atlas strats page (0.5, 09/10/2026) and the earlier text. No creators, sites or sources are named in the visible text. Written for patch 0.5.5 (Forbidden Rites); version 1.0 (Conquerors of Wraeclast) comes out on 12/11/2026 and may change the Atlas, the trees, the Tablets and the masters: review the whole guide after launch. The Regex searches were taken from the author's page and were not tested in game (English client); no Portuguese versions yet. From the author's page: run straight to the boss and skip other mechanics; targets The Jade Isles (Rakiata's Flow), Sacred Reservoir (Garukhan's Resolve), Patriarch Halls + Matriarch Halls (Arbiter of Divinity); Breach Strongholds optional (he skips them); 4 Tablets of any type with Waystone quantity for Citadels (regex \"es dles f\"); optional Lineage Tablets Mastered Domain (forest Irradiated Tablet) and Visions of Paradise; Waystone Drop Chance 100%+ (regex \"p c.*[1-9]..%\"); Jado with In The Wrong Hands, Unforeseen Threats, Partial Translations, Untold Histories. From the complementary page: Waystone Drop Chance raises the Rakiata's Flow / Garukhan's Resolve drop chance, and a forest Lineage Atlas node (\"50% increased chance to find lineage gems in forest\") is mandatory with the forest Tablet. Removed: Overseer Tablet (not on the author's page; ask the author if he wants it back), the Procurar/Evitar waystone table, \"pick one boss and stay on it\" and the \"Trocar de chefe\" mistake (the author's strategy is to sweep the Atlas), the 1.0 warning callout. Still unconfirmed: exact name of the forest Lineage node; anomaly table bosses and Lineage lists (from earlier research, approved by the author); the task that opens each anomaly map; Crisis Fragment from Citadels with Waystone quantity; effects of Hard-Won Treasures, Fit for a King, Pathkeepers and the \"Memories of...\" nodes in the current patch; current Lineage prices.",
+  "id": "farm-boss-rush-lineages",
+  "title": "Boss rush e Lineages",
+  "category": "farm",
+  "level": "intermediario",
+  "readMin": 3,
+  "desc": "Aprenda a farmar chefes e Lineage Supports.",
+  "cover": "cover.webp",
+  "creator": "zahduk",
+  "about": [
+    {
+      "t": "p",
+      "text": "Antes de começar, complete a sua árvore do Atlas."
+    },
+    {
+      "t": "table",
+      "head": [
+        "Ponto",
+        "Efeito"
+      ],
+      "rows": [
+        [
+          "**Hard-Won Treasures**, **Fit for a King**, **Pathkeepers**",
+          "Os chefes soltam mais itens e mais Waystones"
+        ],
+        [
+          "**Memories of the Karui**, **Memories of the Maraketh**, **Memories of the Vaal**, **Memories of the Ezomytes**",
+          "Cada um dá chance de uma Lineage extra no chefe de um mapa de anomalia"
+        ],
+        [
+          "Ponto de Lineage em floresta",
+          "Mais chance de Lineage em mapas de floresta. Pegue se for usar a Tablet de floresta"
+        ]
+      ]
+    },
+    {
+      "t": "p",
+      "text": "**Mestre do Atlas.** Recomendado: **Jado** com **In The Wrong Hands**, **Unforeseen Threats**, **Partial Translations** e **Untold Histories**."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "tablets",
+      "title": "Tablets",
+      "intro": "Tablets para as Citadels e para as Lineages.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Use quatro Tablets de qualquer tipo com **#% increased Quantity of Waystones found in Map**. O tipo da Tablet não importa, só esse mod."
+        },
+        {
+          "t": "code",
+          "label": "Tablets com mais Waystones",
+          "pattern": "\"es dles f\"",
+          "patternPt": "",
+          "note": "Destaca as Tablets com o mod de quantidade de Waystones."
+        },
+        {
+          "t": "goto",
+          "label": "Montar busca em Regex → Tablets",
+          "route": "/regex?type=tablet"
+        },
+        {
+          "t": "h",
+          "text": "Para Lineages (opcional)"
+        },
+        {
+          "t": "table",
+          "head": [
+            "Tablet",
+            "Para que serve"
+          ],
+          "rows": [
+            [
+              "**Mastered Domain** (Irradiated Tablet de floresta)",
+              "O mapa conta como floresta"
+            ],
+            [
+              "**Visions of Paradise**",
+              "Dá para rodar o mapa mais uma vez"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waystones",
+      "title": "Waystones",
+      "intro": "O mod que importa na Waystone.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Use Waystones de **tier alto** com **Waystone Drop Chance** de 100% ou mais. Esse mod também ajuda a cair **Rakiata's Flow** e **Garukhan's Resolve**."
+        },
+        {
+          "t": "code",
+          "label": "Waystones com 100% ou mais de chance de Waystone",
+          "pattern": "\"p c.*[1-9]..%\"",
+          "patternPt": "",
+          "note": "Destaca as Waystones com Waystone Drop Chance de 100% ou mais."
+        },
+        {
+          "t": "goto",
+          "label": "Montar busca em Regex → Mapas",
+          "route": "/regex?type=maps"
+        }
+      ]
+    },
+    {
+      "id": "como-rodar",
+      "title": "Como rodar",
+      "intro": "O que fazer em cada mapa e o que procurar no Atlas.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Corra o mapa reto até o chefe, mate e saia. Não faça as outras mecânicas. A ideia é abrir o máximo do Atlas e achar os mapas que valem."
+        },
+        {
+          "t": "h",
+          "text": "O que procurar"
+        },
+        {
+          "t": "table",
+          "head": [
+            "Mapa de anomalia",
+            "Chefe",
+            "Algumas Lineages que caem"
+          ],
+          "rows": [
+            [
+              "The Jade Isles",
+              "Manoki, the Chosen",
+              "Kaom's Madness, Rakiata's Flow, Tasalio's Rhythm"
+            ],
+            [
+              "Sacred Reservoir",
+              "Zahmir, the Blade Sovereign",
+              "Garukhan's Resolve, Varashta's Blessing, Khatal's Rejuvenation"
+            ],
+            [
+              "Sealed Vault",
+              "Ytzara e Maztli",
+              "Atalui's Bloodletting, Tacati's Ire, Paquate's Pact"
+            ],
+            [
+              "Derelict Mansion",
+              "Varloch e Avelyne",
+              "Rigwald's Ferocity, Ailith's Chimes"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Os principais são **The Jade Isles**, pela **Rakiata's Flow**, e **Sacred Reservoir**, pela **Garukhan's Resolve**. Para abrir o mapa de anomalia, faça a tarefa no mapa vizinho."
+        },
+        {
+          "t": "p",
+          "text": "Procure também **Patriarch Halls** e **Matriarch Halls**: eles levam ao **Arbiter of Divinity**."
+        },
+        {
+          "t": "p",
+          "text": "Nas **Citadels**, rode com as Tablets de quantidade de Waystones: pode cair um **Crisis Fragment** a mais. Vender os três (Ancient, Faded e Weathered) já dá lucro rápido, sem enfrentar o Arbiter."
+        },
+        {
+          "t": "p",
+          "text": "Os **Breach Strongholds** são opcionais. Dão Lineages do Breach, mas demoram e quebram o ritmo. Recomendado: pular."
+        }
+      ]
+    },
+    {
+      "id": "erros-comuns",
+      "title": "Erros comuns",
+      "blocks": [
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Fazer as outras mecânicas do mapa.** Quebra o ritmo. Vá direto ao chefe."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Waystone sem Waystone Drop Chance.** Faltam mapas e cai menos Lineage."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Árvore incompleta.** Os pontos \"Memories of...\" e os de chefe fazem diferença. Confira se estão alocados antes de começar."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Modificadores que a build não aguenta.** Se o chefe não morre, não tem loot. Use a Regex para esconder os modificadores perigosos."
+        }
+      ]
+    }
+  ]
+}

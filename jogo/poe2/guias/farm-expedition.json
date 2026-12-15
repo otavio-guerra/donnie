@@ -1,0 +1,216 @@
+{
+  "format": 1,
+  "order": 110,
+  "notes": "Restructured again on 12/06/2026 at the author's request into the same layout for all five farm guides: About (with all requirements: Atlas tree, mechanic tree picks, Atlas Master and nodes), Tablets, Waystones, How to run, Common mistakes. Data now comes mainly from the author's own Mobalytics page \"0.5.5 Estratégias de farm\" (v9, 09/13/2026), read in the browser on 12/06/2026, including the Atlas Master nodes shown in each variant's tree; gaps filled with the complementary Mobalytics atlas strats page (0.5, 09/10/2026) and the earlier text. No creators, sites or sources are named in the visible text. Written for patch 0.5.5 (Forbidden Rites); version 1.0 (Conquerors of Wraeclast) comes out on 12/11/2026 and may change the Atlas, the trees, the Tablets and the masters: review the whole guide after launch. The Regex searches were taken from the author's page and were not tested in game (English client); no Portuguese versions yet. From the author's page: 3 Irradiated Tablets, best/good mods, budget version, regex; T15 8-mod Waystone, Effectiveness > Monster Rarity > Item Rarity, omen craft, T16 not worth it; Rumours table; Fallen Stars guarantees Perfect Flux (now stated as guaranteed, as on the author's page and the complementary page); Sagas tip; rune priority; Jado with Unexpected Missions, Eastern Knowledge, Partial Translations, Keen Appraisal, or Doryani with Stitch the Flesh, Evolutionary Pressure, Improved Calibration, Volatile Connection. The Logbooks row moved out of the Tablets table into How to run; the questline walkthrough was cut. Still unconfirmed: Feeling Lucky? and Liquid Verisium in 1.0; rune names in 1.0; whether the Rumour \"Almost Paradise.\" ends with a period; Omen of Chaotic Quantity/Rarity in 1.0.",
+  "id": "farm-expedition",
+  "title": "Expedition: Grand Expeditions",
+  "category": "farm",
+  "level": "intermediario",
+  "readMin": 3,
+  "desc": "Tudo o que você precisa para farmar Grand Expeditions.",
+  "cover": "cover.webp",
+  "creator": "zahduk",
+  "about": [
+    {
+      "t": "p",
+      "text": "Antes de começar, complete a sua árvore do Atlas e a sua árvore da Expedition."
+    },
+    {
+      "t": "p",
+      "text": "Na árvore da Expedition, pegue **Feeling Lucky?**: o **Farrow** passa a vender **Liquid Verisium**, que rola de novo a recompensa de um Runic Remnant (use quando as recompensas vierem meio bullshit)."
+    },
+    {
+      "t": "p",
+      "text": "**Mestre do Atlas.** Recomendado: **Jado** com **Unexpected Missions**, **Eastern Knowledge**, **Partial Translations** e **Keen Appraisal**. Para build frágil ou para ter um revive a mais: **Doryani** com **Stitch the Flesh**, **Evolutionary Pressure**, **Improved Calibration** e **Volatile Connection**."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "tablets",
+      "title": "Tablets",
+      "intro": "Quais Tablets usar e os mods que importam.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Use três **Irradiated Tablets**, não Expedition Tablets."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Mod",
+            "Para que serve"
+          ],
+          "rows": [
+            [
+              "**Map has # additional random Modifiers**",
+              "O melhor mod. O ideal é **2 mods extras** nas três Tablets"
+            ],
+            [
+              "**Monsters have #% increased Effectiveness**",
+              "Muito bom. Vem primeiro na versão barata"
+            ],
+            [
+              "**Map has #% increased number of Rare Monsters**",
+              "Muito bom. Também vem primeiro"
+            ],
+            [
+              "**Map has #% increased Monster Rarity**",
+              "Bom"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "**Versão barata:** em cada Tablet, dois destes três mods: efetividade, mais raros e Monster Rarity. Dê preferência a efetividade e raros."
+        },
+        {
+          "t": "code",
+          "label": "Irradiated Tablets boas",
+          "pattern": "\"(rra)\" \"ndo|eness$|rity$|f rare m\"",
+          "patternPt": "",
+          "note": "Destaca só Irradiated Tablets com mod extra, efetividade, raridade ou mais raros."
+        },
+        {
+          "t": "goto",
+          "label": "Montar busca em Regex → Tablets",
+          "route": "/regex?type=tablet"
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "**Importante:** os mods do mapa e das Tablets só mudam o loot dos **monstros desenterrados**. Baús, Strongboxes e recompensas dos Remnants não mudam."
+        }
+      ]
+    },
+    {
+      "id": "waystones",
+      "title": "Waystones",
+      "intro": "Qual Waystone usar e como fazer.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Use um Waystone **T15 com 8 mods**. Os mods mais importantes, em ordem: **Monster Effectiveness**, depois **Monster Rarity**, depois **Item Rarity**. Pack Size quase não faz diferença neste farm."
+        },
+        {
+          "t": "p",
+          "text": "Craft recomendado: chegue a 6 mods com **Orb of Alchemy** e **Exalted Orb**, e termine com **Vaal Orb**."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**T16 não vale o preço.** Com Waystone T15, a Grand Expedition já dá bases de item level 82."
+        },
+        {
+          "t": "goto",
+          "label": "Montar busca em Regex → Mapas",
+          "route": "/regex?type=maps"
+        }
+      ]
+    },
+    {
+      "id": "como-rodar",
+      "title": "Como rodar",
+      "intro": "Rumours, Logbooks e a corrente de runas.",
+      "blocks": [
+        {
+          "t": "h",
+          "text": "Logbooks e Rumours"
+        },
+        {
+          "t": "p",
+          "text": "Abra as **Grand Expeditions** com **Expedition Logbooks**. Leia os **Rumours** antes de gastar o Logbook:"
+        },
+        {
+          "t": "table",
+          "head": [
+            "Rumour",
+            "O que tem"
+          ],
+          "rows": [
+            [
+              "**Stardrinker...**, **Origin of the Fall...**, **The Last to Fall...**, **End of the Circle...**",
+              "Luta contra um chefe da Expedition"
+            ],
+            [
+              "**All that Glitters...**, **Reflective Waters...**, **Almost Paradise.**, **A Good Fellow...**",
+              "Mapas únicos. Melhor pular"
+            ],
+            [
+              "**Fallen Stars...**",
+              "A exceção, vale fazer: leva ao **Moor of the Fallen Skies**, que garante um **Perfect Flux**"
+            ]
+          ]
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Dica:** mover itens no inventário e ligar ou desligar as Sagas faz os Rumours mudarem. Às vezes aparece uma Grand Expedition escondida."
+        },
+        {
+          "t": "h",
+          "text": "Corrente de runas"
+        },
+        {
+          "t": "p",
+          "text": "Olhe o mapa inteiro e escolha as recompensas antes de montar o caminho. No início da corrente, escolha **runas boas** e deixe elas passarem adiante (as de borda dourada vão para os próximos grupos). No final, tente fechar combinações de **7 runas ou mais**."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Prioridade",
+            "Runas"
+          ],
+          "rows": [
+            [
+              "Máxima",
+              "**Opulent Rune**, **Bond Rune**"
+            ],
+            [
+              "Muito boa",
+              "**Power Rune**, **Death Rune**, **Oath Rune**"
+            ],
+            [
+              "Boa",
+              "**Time Rune**, **Rebirth Rune**"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Se a **Opulent Rune** aparecer cedo, pegue logo. Terminar com 8 ou 9 runas e uma Opulent é ótimo."
+        }
+      ]
+    },
+    {
+      "id": "erros-comuns",
+      "title": "Erros comuns",
+      "blocks": [
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Detonar sem olhar o mapa inteiro.** Escolha as recompensas primeiro e só depois monte o caminho."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Usar Expedition Tablet para melhorar as recompensas dos Remnants.** Neste farm, a Tablet certa é a Irradiated Tablet."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Pagar caro em Waystone T16.** O T15 já dá bases de item level 82."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Encher a corrente de runas fracas.** Ela chega ao fim sem nenhuma combinação boa."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Ativar Uncharted Waters sem ler os Rumours.** Você gasta o Logbook numa Grand Expedition que não queria."
+        }
+      ]
+    }
+  ]
+}

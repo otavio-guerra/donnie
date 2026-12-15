@@ -10,6 +10,7 @@ import re
 
 import random
 import contas
+import poe2
 from nucleo import normalize, strip_wake
 
 FILLER = re.compile(r"\b(por favor|pfv|pf|ai|ae|ok|beleza|ta|tá)\b")
@@ -92,6 +93,8 @@ def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = N
     if PC.fullmatch(t):
         return "", estado_pc()
     if r := contas.responder(t, now.date()):
+        return "", r
+    if r := poe2.responder(t):
         return "", r
     return None
 

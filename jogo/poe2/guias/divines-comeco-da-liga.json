@@ -1,0 +1,313 @@
+{
+  "format": 1,
+  "order": 120,
+  "notes": "Summary of the ChibaTTV video https://www.youtube.com/watch?v=L9HZgdE-FEE (transcript pasted by the author on 12/08/2026; the author asked for a guide that links to the full video). Written in the creator's own voice (first person), at the author's request: partner guides are written as if the creator wrote them. Expanded to 10 chapters on 12/08/2026 at the author's request. Mod levels checked against the app craft data (renderer/public/data/craft) on 12/08/2026: Spirit max tier from item level 54, +2 skill level from 41 and +3 from 75 (amulets), % increased Physical Damage T1 82 and T2 75 on weapons (the video said 79). Other price tools named in the video, the in-game price check shortcut, the Alt view of ratios and the service prices (currency unclear in the transcript) were left out on purpose. Ange, Ctrl + click and favourites on the Currency Exchange come from the video, not checked in game. Prices quoted are the video's end-of-league numbers. Nothing tested in game.",
+  "id": "divines-comeco-da-liga",
+  "title": "Divines no começo da liga",
+  "category": "economia",
+  "level": "iniciante",
+  "readMin": 8,
+  "desc": "As dicas que eu uso todo começo de liga pra fazer Divines, sem depender de estratégia de farm.",
+  "cover": "video.webp",
+  "creator": "chibattv",
+  "about": [
+    {
+      "t": "p",
+      "text": "Salve, galera! Aqui eu separei as dicas que mais me deram dinheiro no começo da liga, sem envolver estratégia de farm. Se você começa a liga acima da inflação, o lucro cresce rápido demais. Nada aqui é garantido, é o que deu certo pra mim."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "currency-exchange",
+      "title": "Currency Exchange: compre barato, venda caro",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "No hideout, eu falo com a **Ange** e abro a **Currency Exchange**. Na esquerda vai o que eu quero e na direita o que eu tenho. Dá pra favoritar as trocas que você mais usa."
+        },
+        {
+          "t": "p",
+          "text": "Segura o **Ctrl** e dá um clique esquerdo pra inverter os lados. Aí você vê os dois preços: quanto o pessoal pede pra vender e quanto paga pra comprar. Olha a diferença: no vídeo a Divine tava a 450 Exalted pra comprar e a galera pagava só 352."
+        },
+        {
+          "t": "image",
+          "src": "spread.svg",
+          "alt": "Preço da Divine Orb em Exalted: quem vende pede 450, quem compra paga 352, e a minha oferta fica em 430.",
+          "caption": "Vermelho: quem vende. Azul: quem compra. Laranja: a minha oferta."
+        },
+        {
+          "t": "p",
+          "text": "Eu ponho minha oferta no meio, tipo 430. Ainda fica bem acima dos 352, então logo alguém me vende. Depois eu revendo mais caro."
+        }
+      ]
+    },
+    {
+      "id": "onde-procurar-margem",
+      "title": "Onde procurar margem",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Isso funciona com praticamente toda currency do jogo, não só com Divine. Eu vou testando item por item até achar uma diferença boa entre compra e venda. No vídeo, a Chaos tava 25 de um lado e 47 do outro."
+        },
+        {
+          "t": "p",
+          "text": "No começo da liga a diferença costuma ser de 10% a 20%. Parece pouco, mas é lucro em cada troca."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "Cada troca custa gold, então é o seu gold que limita quantas trocas você faz. Pra mim é o melhor jeito de gastar gold: no PoE2 ou você gasta no NPC, ou aqui."
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "No fim de liga a diferença fica escancarada. No começo ela é bem menor."
+        }
+      ]
+    },
+    {
+      "id": "exalted-em-divine",
+      "title": "Exalted em Divine antes de dormir",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "No começo da liga todo mundo dropa Exalted, então ela só cai. A Divine é o contrário: os primeiros valem 5, 10, 15 Exalted, no segundo dia já tão 30, no terceiro 50."
+        },
+        {
+          "t": "p",
+          "text": "Então eu tenho uma regra: toda vez que vou ficar horas sem jogar (dormir, trabalhar), eu converto todas as minhas Exalted em Divine. Fui dormir com a Divine a 15 Exalted e acordei com ela valendo 30. Se eu quiser as Exalted de volta, compro e fico com muito mais do que tinha."
+        },
+        {
+          "t": "image",
+          "src": "ladder.svg",
+          "alt": "Escada: Exalted Orb, depois Divine Orb, depois materiais de Abyss.",
+          "caption": "Exalted → Divine → materiais de Abyss."
+        },
+        {
+          "t": "p",
+          "text": "Na live, o pessoal voltava no dia seguinte falando \"Chiba, transformei 15 Divines em 20\". Quem tinha mais dinheiro transformou 100 em 150."
+        }
+      ]
+    },
+    {
+      "id": "materiais-de-abyss",
+      "title": "Materiais de Abyss: o próximo degrau",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Com Divine sobrando, eu subo mais um degrau e troco por material de Abyss que vale mais que Divine. Ninguém usa esses materiais no começo, porque eles servem pros crafts mais caros do jogo (base cara, várias Divines pra rolar). Então eles demoram pra valorizar, mas valorizam. Na liga passada o Preserved Cranium bateu mais de 30 Divines."
+        },
+        {
+          "t": "cur",
+          "items": [
+            {
+              "cur": "Ancient Jawbone",
+              "name": "Ancient Jawbone",
+              "desc": ""
+            },
+            {
+              "cur": "Omen of Light",
+              "name": "Omen of Light",
+              "desc": ""
+            },
+            {
+              "cur": "Preserved Cranium",
+              "name": "Preserved Cranium",
+              "desc": ""
+            }
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Foi assim que eu fiz um mirror em três dias no evento da Forbidden Rites. No meu segundo dia de evento eu já tava convertendo tudo pra Omen of Light e Preserved Cranium."
+        },
+        {
+          "t": "p",
+          "text": "Você pode comprar pra estocar ou comprar hoje pra vender amanhã, mais caro."
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "Depois de uns 5 ou 6 dias de liga os preços podem começar a cair. Olha o mercado antes de converter, é por sua conta e risco."
+        }
+      ]
+    },
+    {
+      "id": "itens-do-chao",
+      "title": "Itens do chão: pegue anéis e amuletos",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Muita gente deixa item branco no chão ou nem pega, e é dinheiro jogado fora. Esses itens caem em qualquer mapa, seja qual for a mecânica que você tá farmando."
+        },
+        {
+          "t": "p",
+          "text": "Anel e amuleto todo mundo quer, independente da build, e ocupa um quadradinho só. Arma ocupa 3 ou 4 quadrados (8, se for de duas mãos) e só vende pra quem usa aquela arma. Pra não perder tempo catando loot, eu pego todos os amuletos."
+        }
+      ]
+    },
+    {
+      "id": "amuletos",
+      "title": "Amuletos: Spirit e nível de skill",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "No começo da liga, todo mundo quer amuleto com **Spirit** ou **+# to Level of all … Skills**. Pode não ter resistência nem atributo e a base pode ser qualquer uma. Não precisa nem ter os dois juntos."
+        },
+        {
+          "t": "p",
+          "text": "E o melhor: esses dois mods saem no tier máximo até em item de nível baixo (Spirit a partir do nível 54, +2 de skill a partir do 41). Fazendo mapa T5, T8, T10 você já tem chance."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "Um amuleto desses no primeiro ou segundo dia de liga vende por 2 ou 3 Divines, mesmo com +1. Se for +3, aí é lua. Em **Gold Amulet** vale mais ainda, porque o pessoal da raridade paga mais."
+        }
+      ]
+    },
+    {
+      "id": "passo-a-passo",
+      "title": "Passo a passo no amuleto",
+      "blocks": [
+        {
+          "t": "flow",
+          "before": {
+            "name": "Gold Amulet",
+            "rarity": "normal",
+            "mods": [],
+            "empty": "Sem modificadores"
+          },
+          "cur": "Orb of Transmutation",
+          "curName": "Transmutation",
+          "after": {
+            "name": "Gold Amulet",
+            "rarity": "magic",
+            "mods": [
+              "+1 to Level of all Projectile Skills"
+            ]
+          },
+          "note": "Primeiro uma **Orb of Transmutation**."
+        },
+        {
+          "t": "flow",
+          "before": {
+            "name": "Gold Amulet",
+            "rarity": "magic",
+            "mods": [
+              "+1 to Level of all Projectile Skills"
+            ],
+            "empty": ""
+          },
+          "cur": "Orb of Augmentation",
+          "curName": "Augmentation",
+          "after": {
+            "name": "Gold Amulet",
+            "rarity": "magic",
+            "mods": [
+              "+44 to Spirit",
+              "+1 to Level of all Projectile Skills"
+            ]
+          },
+          "note": "Depois uma **Orb of Augmentation**. Assim o item ganha um prefixo e um sufixo."
+        },
+        {
+          "t": "p",
+          "text": "Não veio Spirit nem nível de skill? Joga uma **Orb of Alchemy**, se ela estiver barata. Ela troca tudo e deixa o item raro com 4 mods. Veio um mod bom? Aí **não** joga a Alchemy, senão você perde o mod."
+        },
+        {
+          "t": "p",
+          "text": "Ficou ruim mesmo? Leva pra **Forgemaster's Bench**: 3 itens da mesma raridade viram 1 novo, e esse pode vir bom."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "Se você manja de craft, termina o item que vale a pena. Se não manja, vende assim mesmo, que já tá ótimo."
+        }
+      ]
+    },
+    {
+      "id": "armas-e-orbs",
+      "title": "Armas e orbs Greater",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Em arma o que deixa a base cara é o **% increased Physical Damage** (ou de dano elemental). É prefixo. O T1 só sai em item nível 82+ e o T2 em 75+, que é o que cai nos mapas T15. Se o prefixo veio outro, esquece. Nos sufixos, o melhor é nível de skill ou crítico."
+        },
+        {
+          "t": "p",
+          "text": "E usa as orbs **Greater**: elas não são caras, caem bastante no começo e cortam os tiers baixos. As **Perfect** são as caras."
+        },
+        {
+          "t": "cur",
+          "items": [
+            {
+              "cur": "Orb of Transmutation",
+              "name": "Normal",
+              "desc": "Qualquer tier."
+            },
+            {
+              "cur": "Greater Orb of Transmutation",
+              "name": "Greater",
+              "desc": "Mods nível 44+."
+            },
+            {
+              "cur": "Perfect Orb of Transmutation",
+              "name": "Perfect",
+              "desc": "Mods nível 70+, quase sempre T1 ou T2."
+            }
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Conforme você avança, joga as Greater nas bases mágicas, principalmente **Gold Ring** e **Gold Amulet**, que são as mais caras."
+        }
+      ]
+    },
+    {
+      "id": "aneis-e-raridade",
+      "title": "Anéis e raridade",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Em anel, o que vende é dano fixo (**Adds # to # Physical/Fire/Cold/Lightning Damage to Attacks**) no prefixo e resistência no sufixo. Raridade também vende, e sempre tem alguém maníaco por raridade."
+        },
+        {
+          "t": "p",
+          "text": "Pra ver todos os mods que um anel pode ter, no Guia do Exilado é só ficar com o item embaixo do mouse e apertar **CapsLock** › **Modificadores**. Abre o PoE2DB com todos os mods daquela base."
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "No seu personagem, não foca em raridade nos primeiros dias. Primeiro fica forte e tanque, depois pensa nisso."
+        }
+      ]
+    },
+    {
+      "id": "preco-unicos-services",
+      "title": "Price check, únicos e services",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Não sabe quanto vale? Precifica. No Guia do Exilado é o **Ctrl+D**. Isso vale principalmente pra únicos: são centenas, uns valem uma fortuna e outros não valem nada. No começo da liga os únicos valem muito, porque ninguém tem item raro bom ainda. Depois eles vão caindo, tirando uns poucos que só sobem."
+        },
+        {
+          "t": "p",
+          "text": "Por último, o que mais dá dinheiro no PoE inteiro é service. No **TFT**, o maior Discord de troca, o pessoal vende de tudo: carry de chefe, as 8 de ascendência, challenge, campanha por ato, mapa hospedado e compra em quantidade (comprar 300 mapas de uma pessoa só, pagando 10% a 20% a mais)."
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "Só oferece o que sua build aguenta. Não tem nada pior do que pagar um service e o cara morrer no chefe."
+        },
+        {
+          "t": "video",
+          "url": "https://www.youtube.com/watch?v=L9HZgdE-FEE",
+          "thumb": "video.webp",
+          "title": "Como ficar rico no início da liga no Path of Exile 2",
+          "meta": "Quer ver tudo com mais detalhe? O vídeo completo tá no meu canal · 35 min",
+          "label": "Assistir no YouTube"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "format": 1,
+  "order": 20,
+  "notes": "\"Equipment in the campaign: when to swap weapons\" guide. Original text; bow base numbers checked on PoE2DB (poe2db.tw/us/Bows) on 11/30/2026. The guide's \"damage per second\" is an estimate made here (average physical damage × attacks per second, base only). The steps were pointed out by the author and match these numbers. The filter chapter (12/02/2026) uses the NeverSink filter through FilterBlade: strictness advice, folder and in-game menu from the NeverSink GitHub README; FilterBlade button names checked on the site. Review on every patch. The base name searches and the filter steps still need testing in game (English client).",
+  "id": "equipamentos-campanha",
+  "title": "Equipamentos na campanha: quando trocar de arma",
+  "category": "campanha",
+  "level": "iniciante",
+  "readMin": 5,
+  "cover": "cover.webp",
+  "desc": "Não precisa trocar de arma toda hora. Veja quais trocas realmente fazem diferença.",
+  "creator": "zahduk",
+  "about": [
+    {
+      "t": "p",
+      "text": "Usando o arco como exemplo, você vai ver quais armas valem a troca, quando gastar suas currencies, como achar essas armas no vendedor e como fazer elas chamarem atenção quando caírem no chão."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "por-que",
+      "title": "Por que não trocar toda hora?",
+      "intro": "Você acha uma arma nova a cada poucos níveis. Só que trocar sempre gasta tempo e currency, e muitas trocas quase não mudam o seu dano.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Cada arma tem várias versões, que o jogo chama de **bases**. Cada uma pede um nível e tem o seu próprio dano. Algumas são um salto enorme, outras quase não mudam nada."
+        },
+        {
+          "t": "p",
+          "text": "Os saltos grandes são os que valem a troca. Os pequenos você pode pular sem medo e guardar suas currencies."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**A ideia é simples:** troque de arma só nos degraus que valem a pena, invista pouco nas armas de passagem e gaste suas currencies na arma que vai ficar com você por bastante tempo."
+        }
+      ]
+    },
+    {
+      "id": "degraus",
+      "title": "Os degraus do arco",
+      "intro": "O arco é um bom exemplo: tem bases em quase todos os níveis, e só algumas valem a troca.",
+      "blocks": [
+        {
+          "t": "image",
+          "src": "bows-chart.svg",
+          "alt": "Gráfico do dano por segundo estimado de cada base de arco",
+          "caption": "Quanto cada arco bate, mais ou menos, só pela base."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Nível",
+            "Base",
+            "Dano estimado",
+            "Vale trocar?"
+          ],
+          "rows": [
+            [
+              "5",
+              "Shortbow",
+              "13",
+              "Sim: primeiro degrau"
+            ],
+            [
+              "11",
+              "Warden Bow",
+              "18",
+              "Pode pular"
+            ],
+            [
+              "16",
+              "Recurve Bow",
+              "25",
+              "Sim: quase o dobro do Shortbow"
+            ],
+            [
+              "22",
+              "Composite Bow",
+              "30",
+              "Pode pular"
+            ],
+            [
+              "28",
+              "Dualstring Bow",
+              "31",
+              "Opcional: dá chance de flecha extra"
+            ],
+            [
+              "33",
+              "Cultist Bow",
+              "35 (+ dano de caos)",
+              "Sim: bom lugar para o primeiro investimento"
+            ],
+            [
+              "39",
+              "Zealot Bow",
+              "47",
+              "Pode pular: o próximo é bem melhor"
+            ],
+            [
+              "45",
+              "Artillery Bow",
+              "61",
+              "Sim: o grande degrau"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Olha o **nível 11**: o Warden Bow melhora um pouco (12–20 de dano contra 7–14 do Shortbow), mas o Recurve Bow, no nível 16, já chega a 15–31. Vale a pena esperar."
+        },
+        {
+          "t": "p",
+          "text": "No **nível 45** vem o grande salto: o Artillery Bow, com 39–72 de dano. Os projéteis dele vão menos longe, mas o dano compensa muito. Depois disso as melhoras são pequenas (o Heavy Bow, no nível 65, é só uns 18% melhor), então dá para terminar a campanha com ele."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "A coluna de dano é uma conta nossa, só para comparar as bases, sem contar o que vem escrito no item. Os números são do PoE2DB e podem mudar com os patches."
+        }
+      ]
+    },
+    {
+      "id": "investir",
+      "title": "Onde gastar suas currencies",
+      "intro": "Nem toda arma merece suas currencies. Pense assim: se ela vai embora logo, gaste pouco.",
+      "blocks": [
+        {
+          "t": "table",
+          "head": [
+            "Etapa",
+            "O que fazer"
+          ],
+          "rows": [
+            [
+              "Níveis 5 e 16 (Shortbow, Recurve)",
+              "É só uma ponte: um Orb of Transmutation e um Orb of Augmentation já bastam"
+            ],
+            [
+              "Níveis 28 a 33 (Dualstring, Cultist)",
+              "Aqui vale começar a investir de verdade, porque ela dura bastante"
+            ],
+            [
+              "Nível 45 (Artillery)",
+              "A arma \"final\" da campanha: o melhor lugar para as suas melhores currencies"
+            ],
+            [
+              "Depois do 45",
+              "Só troque se cair algo muito bom. Não precisa ficar procurando"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Os modificadores que mais valem em um arco são os de dano e de velocidade de ataque. Para entender como cada currency funciona, veja o guia **Craft básico**."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Resumindo:** os arcos de nível 5 e 16 são só uma ponte. O primeiro investimento sério é no nível 28–33, e o arco definitivo da campanha é o do nível 45."
+        }
+      ]
+    },
+    {
+      "id": "vendedor",
+      "title": "Achando a base certa no vendedor",
+      "intro": "Em vez de olhar a lista inteira, procure só pelas bases que valem a troca. Clique em Copiar e cole no jogo (Ctrl+F, depois Ctrl+V).",
+      "blocks": [
+        {
+          "t": "code",
+          "label": "Nível 5: Shortbow",
+          "pattern": "\"shortbow\"",
+          "patternPt": "",
+          "note": "Destaca só os Shortbows do vendedor."
+        },
+        {
+          "t": "code",
+          "label": "Nível 16: Recurve Bow",
+          "pattern": "\"recurve\"",
+          "patternPt": "",
+          "note": "Destaca só os Recurve Bows."
+        },
+        {
+          "t": "code",
+          "label": "Níveis 28 e 33: Dualstring ou Cultist",
+          "pattern": "\"dualstring|cultist\"",
+          "patternPt": "",
+          "note": "Destaca as duas bases boas dessa faixa."
+        },
+        {
+          "t": "code",
+          "label": "Nível 45: Artillery Bow",
+          "pattern": "\"artillery\"",
+          "patternPt": "",
+          "note": "Destaca o grande degrau da campanha."
+        },
+        {
+          "t": "code",
+          "label": "Todos os degraus de uma vez",
+          "pattern": "\"shortbow|recurve|dualstring|cultist|artillery\"",
+          "patternPt": "",
+          "note": "Boa para deixar salva e usar em qualquer vendedor."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "Essas buscas usam o nome da base em inglês, então só funcionam com o jogo em inglês."
+        },
+        {
+          "t": "p",
+          "text": "Usa outra arma? A ideia é a mesma: olhe as bases dela no PoE2DB, veja onde o dano dá um pulo e salve uma busca com esses nomes."
+        }
+      ]
+    },
+    {
+      "id": "filtro",
+      "title": "Destacando no chão com um filtro",
+      "intro": "O vendedor é só uma parte. Com um bom filtro, o chão fica mais limpo e o que importa chama a sua atenção.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Um **filtro de loot** muda o jeito que os itens aparecem no chão. E você não precisa criar nada: o filtro do **NeverSink** já vem pronto, e você pega ele no site **FilterBlade**."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Passo",
+            "Como fazer"
+          ],
+          "rows": [
+            [
+              "1. Abrir o FilterBlade",
+              "Entre em filterblade.xyz e escolha o Path of Exile 2"
+            ],
+            [
+              "2. Escolher o rigor",
+              "Vá de Semi-Strict, o indicado para quem está começando. Quanto mais rigoroso, menos coisa aparece. Do Very Strict para cima, só quando estiver bem equipado"
+            ],
+            [
+              "3. Sincronizar",
+              "Use a sincronização online: o FilterBlade manda o filtro direto para a sua conta e ele aparece no jogo. Assim você também pode ajustar o filtro na aba Filtro do Guia do Exilado (o passo a passo está no guia Filtro de itens)"
+            ],
+            [
+              "4. Ligar no jogo",
+              "Aperte Esc, vá em Opções > Jogo > Filtros e escolha o seu na lista"
+            ]
+          ]
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Quer que os arcos chamem mais atenção?** No FilterBlade, pesquise por \"bow\", abra **Campaign Magic & Normal, Bows** e clique em **Edit visuals and sounds**. Mude do jeito que quiser e sincronize o filtro de novo. Isso vale para todos os arcos normais e mágicos da campanha."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Dica:** saiu patch ou liga nova? Sincronize o filtro de novo para ele ficar em dia."
+        }
+      ]
+    },
+    {
+      "id": "no-guia",
+      "title": "Deixe o Guia fazer por você",
+      "intro": "Dá para guardar essas buscas e usar no vendedor sem digitar nada.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Na aba **Regex**, abra **Salvos** e clique em **Nova string**. Dê um nome (por exemplo, \"Arcos da campanha\") e escreva cada busca acima em uma linha das **Variações**. Depois, **marque a estrela**: a busca passa a aparecer no **menu rápido (F6)** dentro do jogo."
+        },
+        {
+          "t": "p",
+          "text": "Com várias variações, o F6 mostra uma lista para você escolher. É só apertar o F6 perto do vendedor e escolher o degrau da sua arma: o Guia abre a barra de pesquisa e cola por você, e o vendedor já filtra na hora."
+        },
+        {
+          "t": "p",
+          "text": "A **Biblioteca** do Guia também já tem uma busca pronta para arcos (e para outras armas), caso você queira filtrar por modificadores em vez de pela base."
+        },
+        {
+          "t": "links",
+          "items": [
+            {
+              "label": "PoE2DB: Bows",
+              "url": "https://poe2db.tw/us/Bows"
+            },
+            {
+              "label": "PoE2DB: Crafting",
+              "url": "https://poe2db.tw/us/Crafting"
+            },
+            {
+              "label": "FilterBlade",
+              "url": "https://filterblade.xyz/"
+            },
+            {
+              "label": "Filtro do NeverSink (GitHub)",
+              "url": "https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

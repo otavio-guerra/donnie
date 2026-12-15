@@ -1,0 +1,192 @@
+{
+  "format": 1,
+  "order": 80,
+  "notes": "Restructured again on 12/06/2026 at the author's request into the same layout for all five farm guides: About (with all requirements: Atlas tree, mechanic tree picks, Atlas Master and nodes), Tablets, Waystones, How to run, Common mistakes. Data now comes mainly from the author's own Mobalytics page \"0.5.5 Estratégias de farm\" (v9, 09/13/2026), read in the browser on 12/06/2026, including the Atlas Master nodes shown in each variant's tree; gaps filled with the complementary Mobalytics atlas strats page (0.5, 09/10/2026) and the earlier text. No creators, sites or sources are named in the visible text. Written for patch 0.5.5 (Forbidden Rites); version 1.0 (Conquerors of Wraeclast) comes out on 12/11/2026 and may change the Atlas, the trees, the Tablets and the masters: review the whole guide after launch. The Regex searches were taken from the author's page and were not tested in game (English client); no Portuguese versions yet. From the author's page: use together with Boss rush; 3 Delirium Tablets (Alch and go, or buy Simulacrum Splinter stack size, Unique Bosses, Fracturing Mirrors); regex \"(liri)\" \"ndo|eness$|f rare m|rity$|fra|tac|har|nco\"; goal is a Grand Mirror to spread Delirium; two ways to run (Map rush, which he uses most, and Boss rush with the checkpoint); 6-mod Waystone, mods don't matter, corrupt and sell T16s; Doryani with Stitch the Flesh, Improved Calibration, Hidden Patterns, Remnants of Greatness. Left out on purpose: \"Cities\" and \"200% Delirious\" (taken out in an earlier review); Clear Skies Delirium Tablet (not on the author's page); the 0.5.1 fog rule callout, the waystone-with-Delirium mistake and the 1.0 warning callout. Delirium tree table kept from the earlier text (not on the author's page). Still unconfirmed: exact name of the Grand Mirror chance nodes; whether Fracturing Mirrors really raise rewards; Simulacrum wave count; current Liquid Emotion prices.",
+  "id": "farm-delirium",
+  "title": "Delirium: Grand Mirrors",
+  "category": "farm",
+  "level": "intermediario",
+  "readMin": 3,
+  "desc": "Farme Delirium com Grand Mirrors e chegue ao Simulacrum.",
+  "cover": "cover.png",
+  "creator": "zahduk",
+  "about": [
+    {
+      "t": "p",
+      "text": "Antes de começar, complete a sua árvore do Atlas e a sua árvore do Delirium."
+    },
+    {
+      "t": "p",
+      "text": "Pontos do Delirium que fazem diferença. Alguns só liberam depois do primeiro Grand Mirror e do primeiro Simulacrum."
+    },
+    {
+      "t": "table",
+      "head": [
+        "Ponto",
+        "Efeito"
+      ],
+      "rows": [
+        [
+          "Pontos de chance de Grand Mirror",
+          "Aumentam a chance de aparecer Grand Mirror quando você mata o chefe na névoa"
+        ],
+        [
+          "\"I see your true nature now!\"",
+          "Pode aparecer na névoa um fragmento que garante um Grand Mirror"
+        ],
+        [
+          "\"Are you sure you want to do that?\"",
+          "Mapas com Grand Mirror também ganham um espelho de Delirium"
+        ],
+        [
+          "\"Is this about me... or you?\"",
+          "Faz cair Simulacrum Splinter em áreas de nível 75 ou mais. Sem ele, quase não caem splinters"
+        ],
+        [
+          "\"You can't scare me anymore!\"",
+          "Monstros únicos na névoa podem soltar Potent Liquid Emotions"
+        ],
+        [
+          "\"Recurring Nightmares\"",
+          "Mais delírio e névoa que vai mais longe. Libera depois de matar o chefe do Delirium"
+        ]
+      ]
+    },
+    {
+      "t": "p",
+      "text": "**Mestre do Atlas.** Recomendado: **Doryani** com **Stitch the Flesh**, **Improved Calibration**, **Hidden Patterns** e **Remnants of Greatness**."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "tablets",
+      "title": "Tablets",
+      "intro": "Quais Tablets usar e os mods bons.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Use três **Delirium Tablets**. Dá para usar com Orb of Alchemy e ir, ou comprar com os mods abaixo para lucrar mais."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Mod",
+            "Para que serve"
+          ],
+          "rows": [
+            [
+              "**#% increased Stack size of Simulacrum Splinters found in Map**",
+              "Mais Simulacrum Splinters por pilha"
+            ],
+            [
+              "**Delirium Encounters in Map are #% more likely to spawn Unique Bosses**",
+              "Mais chefes únicos na névoa"
+            ],
+            [
+              "**Delirium Fog in Map spawns #% increased Fracturing Mirrors**",
+              "Mais espelhos na névoa"
+            ]
+          ]
+        },
+        {
+          "t": "code",
+          "label": "Delirium Tablets boas",
+          "pattern": "\"(liri)\" \"ndo|eness$|f rare m|rity$|fra|tac|har|nco\"",
+          "patternPt": "",
+          "note": "Destaca só Delirium Tablets com os mods acima ou com mods bons de loot."
+        },
+        {
+          "t": "goto",
+          "label": "Montar busca em Regex → Tablets",
+          "route": "/regex?type=tablet"
+        }
+      ]
+    },
+    {
+      "id": "waystones",
+      "title": "Waystones",
+      "intro": "Qual Waystone usar.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Basta uma Waystone com **6 mods**, para poder usar as três Tablets. Os mods dela não importam neste farm."
+        },
+        {
+          "t": "p",
+          "text": "Se cair uma **T16**, corrompa e venda para um lucro extra."
+        },
+        {
+          "t": "goto",
+          "label": "Montar busca em Regex → Mapas",
+          "route": "/regex?type=maps"
+        }
+      ]
+    },
+    {
+      "id": "como-rodar",
+      "title": "Como rodar",
+      "intro": "Duas formas de rodar o mapa e o que fazer com o Grand Mirror.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "O objetivo é conseguir um **Grand Mirror** e espalhar Delirium nas regiões do Atlas onde você vai farmar. Este farm combina com o Boss rush: rode os dois juntos."
+        },
+        {
+          "t": "h",
+          "text": "Map rush (recomendado)"
+        },
+        {
+          "t": "p",
+          "text": "Ative o espelho de Delirium no começo e corra direto ao chefe. No caminho, faça os espelhos laranjas, que soltam chefes únicos. Ignore as outras mecânicas. Mate o chefe, encerre o Delirium e vá para o próximo mapa."
+        },
+        {
+          "t": "h",
+          "text": "Boss rush"
+        },
+        {
+          "t": "p",
+          "text": "Não ative o espelho no começo. Corra até liberar o checkpoint do chefe, volte e ative o espelho. Vá pelo checkpoint até o chefe e mate com o Delirium ativo. Só encerre o Delirium depois do chefe."
+        },
+        {
+          "t": "h",
+          "text": "Grand Mirror"
+        },
+        {
+          "t": "p",
+          "text": "Quando aparecer o aviso do Grand Mirror, procure **\"Grand Mirror\"** na busca do Atlas e rode esse mapa logo. Depois de matar o chefe e o reflexo, rode os mapas vizinhos para levar a névoa a 100% e abrir o Simulacrum."
+        }
+      ]
+    },
+    {
+      "id": "erros-comuns",
+      "title": "Erros comuns",
+      "blocks": [
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Encerrar o Delirium antes do chefe.** Só encerre depois de matar o chefe."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Ficar fora da névoa.** A névoa anda e some atrás de você. Fique dentro dela e continue matando."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Não alocar \"Is this about me... or you?\".** Sem esse ponto, quase não caem splinters e o farm perde boa parte do lucro."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Delírio alto com personagem fraco.** Quanto mais delírio, mais fortes os monstros. Aumente aos poucos."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Usar o Simulacrum no Map Device.** Use direto no Atlas, num mapa com 100% de névoa."
+        }
+      ]
+    }
+  ]
+}

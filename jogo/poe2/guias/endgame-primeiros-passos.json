@@ -1,0 +1,349 @@
+{
+  "format": 1,
+  "order": 50,
+  "notes": "\"First steps in the Endgame\" guide. Original text approved by the author (draft in docs/rascunhos-guias/endgame-primeiros-passos.md). Written on 12/06/2026 for patch 0.5.5 (Forbidden Rites); version 1.0 comes out on 12/11/2026 (Acts 5 and 6): the whole guide needs review after 1.0. Sources checked on 12/06/2026: official 0.5.0 and 0.5.5 patch notes (pathofexile.com forum), fan guides (allthings.how, senseos.gg, timesaver.gg, domistae.github.io), poe2wiki (Waystone recipe), a Portuguese video transcript as context; mobalytics.gg and the YouTube video could not be opened, and the author's Atlas tree was not checked. Still to confirm in game: (1) everything about the Atlas/Fortress in 1.0; (2) the path from the campaign to the Ziggurat Refuge in 1.0; (3) whether the Precursor Tablet goes in the Map Device or affects the maps around the tower; (4) review of 12/06/2026: the Arbiter of Ash was taken out of the Fortress path (the rule was not confirmed and the Boss rush guide says he opens with Crisis Fragments at the Burning Monolith); the chapter now follows the author's route: Fortress wings > middle of the Fortress with Matriarch/Patriarch Hall > Origin Cradle/Spark > Origin Core > Arbiter of Divinity; (5) the first (quest) win against the Arbiter of Divinity completes nothing in 0.5.5; (6) number of attempts in the Halls and at the Arbiter (limited or not); the sentence 'the Arbiter does not leave the Atlas' was removed for this reason; (7) how the Halls show up on the Atlas outside the Fortress and which tier they need (T15?); (8) exact text of the 'Fortress complete' message; (9) whether the Origin Core / Cradle / Spark are sold on the Currency Exchange (the guide only tells the reader to check); (10) which mechanics have their own tree in 0.5.5 and how each one gives points; the mechanics table now has Expedition (questline from the Ruins of Kingsmarch, as in the Expedition guide) and Delirium points come from Grand Mirrors and Simulacrums (as in the Delirium guide); (11) regions: Well of Souls (Abyss), Monastery of the Keepers (Breach), Ruins of Kingsmarch (Expedition), Caer Tarth (Ritual), from fan sources; the Withered Willow (Delirium) was removed because the Delirium guide does not confirm it; (12) whether a map boss always drops a higher tier Waystone; (13) Doryani's stock (one tier below the highest completed, per fan guides; the guide only says he sells Waystones); (14) goto routes /regex?type=tablet and /regex?type=maps exist (checked in regex.component.ts); (15) total Atlas tree points (sources say 311, 335 or 336), so the guide gives no number. No cover yet. Rewritten on 12/06/2026 in the objective reference tone (draft in docs/rascunhos-guias/v2/endgame-primeiros-passos.md), same facts.",
+  "id": "endgame-primeiros-passos",
+  "title": "Primeiros passos no Endgame: o que fazer depois da campanha",
+  "category": "endgame",
+  "level": "iniciante",
+  "readMin": 6,
+  "desc": "O que fazer depois da campanha e em que ordem liberar o Atlas.",
+  "cover": "cover.png",
+  "creator": "zahduk",
+  "about": [
+    {
+      "t": "p",
+      "text": "Antes de começar, termine a campanha e o **Interlude**."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "introducao",
+      "title": "Introdução ao Endgame",
+      "intro": "O que é o Atlas e como chegar nele depois da campanha.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "O **Atlas** é o principal sistema de progressão do endgame de Path of Exile 2. Nele, os jogadores exploram mapas, enfrentam desafios e desbloqueiam novas regiões em busca de equipamentos e recompensas."
+        },
+        {
+          "t": "p",
+          "text": "Depois do **Interlude**, fale com **The Hooded One** para ir ao **Ziggurat Refuge**, a sua base no endgame. Lá, **Doryani** dá as primeiras missões e libera o Atlas."
+        },
+        {
+          "t": "h",
+          "text": "Como funciona o Atlas?"
+        },
+        {
+          "t": "p",
+          "text": "Cada ponto do Atlas é um mapa. Para entrar nele, use uma **Waystone** no **Map Device**."
+        },
+        {
+          "t": "p",
+          "text": "A exploração é aos poucos: cada mapa completado libera caminhos para as regiões vizinhas."
+        },
+        {
+          "t": "p",
+          "text": "Além da árvore de passivas do personagem, existe também a **árvore de passivas do Atlas**. Os pontos dela melhoram as recompensas, mudam os mapas e fazem algumas mecânicas aparecerem mais."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Dica:** as missões no canto da tela mostram o próximo passo e ensinam cada sistema do endgame pelo caminho."
+        }
+      ]
+    },
+    {
+      "id": "fortress",
+      "title": "A Precursor Fortress",
+      "intro": "Onde ficam quase todos os pontos da árvore do Atlas e como chegar lá.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Os pontos da árvore do Atlas vêm dos **mapas com ícone dentro da Precursor Fortress** e dos **objetivos de missão**. Por isso, vá direto para ela."
+        },
+        {
+          "t": "h",
+          "text": "Como liberar a Fortress?"
+        },
+        {
+          "t": "p",
+          "text": "Perto do início do Atlas tem uma **Precursor Tower**. Quando você completa o mapa da primeira torre, a Fortress aparece no Atlas."
+        },
+        {
+          "t": "p",
+          "text": "Não precisa completar todos os mapas. Siga na direção da Fortress e faça só os mapas que estiverem no caminho."
+        },
+        {
+          "t": "h",
+          "text": "Pontos do Atlas na Fortress"
+        },
+        {
+          "t": "p",
+          "text": "Cada mapa **com ícone** dentro da Fortress dá ponto da árvore do Atlas. A árvore completa pede **75 pontos** e o jogo dá bem mais do que isso, então boa parte desses mapas é opcional."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Dica:** no começo, qualquer ponto que aumente o loot dos mapas já ajuda. A ordem dos pontos não importa muito agora."
+        },
+        {
+          "t": "h",
+          "text": "Precursor Tablets"
+        },
+        {
+          "t": "p",
+          "text": "As torres também deixam cair **Precursor Tablets**, que colocam mais coisas nos mapas, como mais monstros e mais mecânicas. Guarde os Tablets."
+        },
+        {
+          "t": "goto",
+          "label": "Buscar Tablets no Regex",
+          "route": "/regex?type=tablet"
+        }
+      ]
+    },
+    {
+      "id": "alas-arbiter",
+      "title": "Alas da Fortress e Arbiter of Divinity",
+      "intro": "A ordem dos mapas dentro da Fortress até a primeira luta contra o Arbiter of Divinity.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "A **Precursor Fortress** tem duas alas, direita e esquerda. Cada ala tem mapas com chefes que liberam a próxima parte da Fortress. Cada mapa completado dá um ponto do Atlas."
+        },
+        {
+          "t": "h",
+          "text": "Ordem recomendada"
+        },
+        {
+          "t": "p",
+          "text": "Faça a **ala da direita** primeiro e depois a **ala da esquerda**. A ordem entre as duas não muda nada."
+        },
+        {
+          "t": "p",
+          "text": "Com as duas alas feitas, vá para o **meio da Fortress**, onde ficam o **Matriarch Hall** e o **Patriarch Hall**. Os chefes desses dois mapas deixam cair as duas peças da chave final: o **Origin Cradle** e o **Origin Spark**."
+        },
+        {
+          "t": "h",
+          "text": "Como chegar ao Arbiter of Divinity?"
+        },
+        {
+          "t": "p",
+          "text": "Junte o Origin Cradle e o Origin Spark no **Precursor Reactor** para montar o **Origin Core**. Use o Origin Core no topo da **Origin Tower**, onde está o **Arbiter of Divinity**."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Etapa",
+            "Recompensa"
+          ],
+          "rows": [
+            [
+              "Mapas das alas",
+              "Pontos do Atlas, um por mapa"
+            ],
+            [
+              "Meio da Fortress: Matriarch Hall e Patriarch Hall",
+              "Origin Cradle e Origin Spark"
+            ],
+            [
+              "Origin Core",
+              "Acesso ao Arbiter of Divinity"
+            ],
+            [
+              "Arbiter of Divinity (primeira vez)",
+              "Termina a história da Fortress"
+            ]
+          ]
+        },
+        {
+          "t": "callout",
+          "kind": "warn",
+          "text": "**Importante:** a primeira vitória contra o Arbiter of Divinity faz parte da história e não completa a Fortress. Os pontos que você tem até aqui vêm dos mapas do caminho. O resto vem na próxima etapa."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Dica:** se um chefe estiver forte demais, volte depois, com o personagem mais forte."
+        },
+        {
+          "t": "callout",
+          "kind": "bad",
+          "text": "**Importante:** não venda o Origin Cradle nem o Origin Spark. Sem eles você não consegue enfrentar o Arbiter de novo."
+        }
+      ]
+    },
+    {
+      "id": "atlas-completa",
+      "title": "Completando a árvore do Atlas",
+      "intro": "Como liberar o resto dos pontos da árvore do Atlas.",
+      "blocks": [
+        {
+          "t": "h",
+          "text": "Como completar a Fortress?"
+        },
+        {
+          "t": "p",
+          "text": "Saia pela **parte de cima da Fortress** e vá até o **Matriarch Hall** e o **Patriarch Hall**. Eles aparecem no Atlas, fora da Fortress, como mapas especiais. Complete os dois para pegar um novo **Origin Cradle** e um novo **Origin Spark**. **Cuidado:** o Matriarch Hall e o Patriarch Hall falham se você morrer, e aí não dá para repetir."
+        },
+        {
+          "t": "p",
+          "text": "Monte outro **Origin Core** e derrote o **Arbiter of Divinity** de novo para fechar a Fortress. Os pontos que faltarem você pega nos mapas com ícone que ainda não fez."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Confira no jogo:** a forma de ganhar pontos do Atlas mudou na 1.0. Se algo estiver diferente, siga o que o jogo mostrar."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Dica:** em vez de fazer os Halls, veja se o Origin Core ou as peças estão à venda na **Currency Exchange**."
+        }
+      ]
+    },
+    {
+      "id": "mecanicas",
+      "title": "Mecânicas e mestres do Atlas",
+      "intro": "Como funcionam as árvores das mecânicas e as missões dos mestres do Atlas.",
+      "blocks": [
+        {
+          "t": "h",
+          "text": "Árvores das mecânicas"
+        },
+        {
+          "t": "p",
+          "text": "Cada mecânica do endgame tem sua própria árvore, como **Abyss**, **Breach**, **Delirium**, **Expedition** e **Ritual**. Cada árvore melhora só a sua mecânica, e os pontos vêm de jogar essa mecânica."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Mecânica",
+            "De onde vêm os pontos"
+          ],
+          "rows": [
+            [
+              "Abyss",
+              "Mapas com rachaduras que saem do Well of Souls"
+            ],
+            [
+              "Breach",
+              "Mapas ao redor do Monastery of the Keepers"
+            ],
+            [
+              "Delirium",
+              "Grand Mirrors e Simulacrums"
+            ],
+            [
+              "Expedition",
+              "Série de missões que começa nas Ruins of Kingsmarch"
+            ],
+            [
+              "Ritual",
+              "Mapas ao redor de Caer Tarth"
+            ]
+          ]
+        },
+        {
+          "t": "p",
+          "text": "Complete uma mecânica por vez. Comece pela **Abyss**, pegue todos os pontos dela e passe para as outras conforme o equipamento melhora. Se preferir outra mecânica, pode começar por ela."
+        },
+        {
+          "t": "h",
+          "text": "Mestres do Atlas"
+        },
+        {
+          "t": "p",
+          "text": "Os mestres do Atlas são três: **Doryani**, **Hilda** e **Jado**. Cada um tem uma série de missões. Cada missão libera escolhas que melhoram os mapas. Faça essas missões junto com as árvores das mecânicas."
+        },
+        {
+          "t": "table",
+          "head": [
+            "Mestre",
+            "Como começar"
+          ],
+          "rows": [
+            [
+              "Hilda",
+              "Visite o Hilda's Campsite e cace as Great Beasts marcadas por ela"
+            ],
+            [
+              "Doryani",
+              "Limpe um Corruption Nexus"
+            ],
+            [
+              "Jado",
+              "Faça um mapa de anomalia perto do início do Atlas"
+            ]
+          ]
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Dica:** se a missão de um mestre estiver no caminho da mecânica que você está fazendo, dá para fazer as duas na mesma viagem."
+        }
+      ]
+    },
+    {
+      "id": "waystones",
+      "title": "Tiers de Waystone",
+      "intro": "Como aumentar o tier das Waystones.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Os mapas vão do tier 1 ao 15. Alguns lugares do Atlas pedem um tier mínimo."
+        },
+        {
+          "t": "h",
+          "text": "Como subir de tier?"
+        },
+        {
+          "t": "p",
+          "text": "Faça sempre o tier mais alto que você tiver. Mapas com o **ícone de chefe** costumam deixar cair uma **Waystone** de tier maior quando você mata o chefe."
+        },
+        {
+          "t": "p",
+          "text": "**Doryani**, no **Ziggurat Refuge**, também vende Waystones."
+        },
+        {
+          "t": "h",
+          "text": "Forgemaster's Bench"
+        },
+        {
+          "t": "p",
+          "text": "O **Forgemaster's Bench** (antes chamado Reforging Bench), liberado no Act 3 da campanha, troca **três Waystones do mesmo tier** por **uma de tier maior**. Waystones compradas do Doryani também servem na bancada."
+        },
+        {
+          "t": "callout",
+          "kind": "info",
+          "text": "**Importante:** a bancada vem de uma missão do Act 3. Se você pulou essa missão, volte e faça."
+        },
+        {
+          "t": "goto",
+          "label": "Buscar mapas no Regex",
+          "route": "/regex?type=maps"
+        }
+      ]
+    },
+    {
+      "id": "farm",
+      "title": "Quando começar a farmar",
+      "intro": "A hora certa de começar a farmar.",
+      "blocks": [
+        {
+          "t": "p",
+          "text": "Comece a farmar só depois de completar **a árvore do Atlas e a árvore de uma mecânica**. Exemplo: para farmar Abyss, complete primeiro a árvore do Atlas, depois toda a árvore da Abyss, e só então farme."
+        },
+        {
+          "t": "p",
+          "text": "Até lá, o foco é avançar: pontos do Atlas, missões dos mestres e equipamento melhor. As missões mostram partes do endgame que depois se repetem nos farms."
+        },
+        {
+          "t": "callout",
+          "kind": "good",
+          "text": "**Resumo da rota:** Precursor Tower → Fortress (ala direita e ala esquerda) → meio da Fortress (Matriarch Hall e Patriarch Hall) → Origin Core → Arbiter of Divinity → saída pelo topo → Matriarch Hall e Patriarch Hall → Arbiter of Divinity novamente (árvore do Atlas completa) → uma mecânica por vez, com os mestres do Atlas no caminho → farm."
+        }
+      ]
+    }
+  ]
+}
