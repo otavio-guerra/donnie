@@ -33,6 +33,8 @@ DATA = re.compile(r"(que dia (e )?hoje|hoje e que dia|qual (e )?a data( de hoje)
 COPIA = re.compile(r"(copia|copiar|me (da|passa|manda)) (o |a )?(?:meu |minha )([a-z ]{2,30}?)")
 SENHA = re.compile(r"(gera|gerar|cria|criar|faz|me da) (uma )?senha( forte| nova| segura)?(?: (?:de|com) (\d{1,2}) (?:caracteres|letras|digitos))?")
 MOEDA = re.compile(r"(joga|jogar|tira|tirar|lanca|faz)? ?(uma )?(moeda|cara ou coroa)")
+HABITO = re.compile(r"(liga|ativa|desliga|para|cancela|tira)? ?(o )?(lembrete|aviso) (de|da|pra) (?:beber )?(?:agua|pausa)"
+                    r"(?: a cada (\d{1,3}) minutos)?")
 POMO = re.compile(r"(?:(para|parar|encerra|cancela|desliga) (o )?pomodoro|(comeca|inicia|liga|poe|bora|vamos|faz) "
                   r"(um |o )?pomodoro|pomodoro)")
 TIMER_CANCELA = re.compile(r"(cancela|para|desliga|tira) (o )?(timer|temporizador|cronometro)")
@@ -73,6 +75,10 @@ def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = N
         return "gerar_senha", {"tamanho": int(m.group(4)) if m.group(4) else 16}
     if MOEDA.fullmatch(t):
         return "", random.choice(["Deu cara.", "Deu coroa."])
+    if m := HABITO.fullmatch(t):
+        tipo = "agua" if "agua" in m.group(0) else "pausa"
+        off = bool(re.match(r"(desliga|para|cancela|tira)", t))
+        return "habito", {"tipo": tipo, "minutos": 0 if off else int(m.group(5) or (60 if tipo == "agua" else 50))}
     if m := POMO.fullmatch(t):
         return "pomodoro", ({"acao": "parar"} if m.group(1) else {"acao": "iniciar"})
     if TIMER_CANCELA.fullmatch(t):

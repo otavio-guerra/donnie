@@ -491,6 +491,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
           <div class="ctl"><input class="txt" id="gemKey" type="password" autocomplete="off" placeholder="AIza..." style="width:200px"><button class="btn" id="gemSave">Salvar e testar</button></div></div>
         <div class="set"><div><div class="k">WhatsApp, e-mail e tela na nuvem</div><div class="h">Desligado: conversas que leem essas coisas ficam só no PC.</div></div>
           <div class="ctl"><label class="sw"><input type="checkbox" id="cloudPriv"><span></span></label></div></div>
+        <div class="set"><div><div class="k">Hábitos</div><div class="h">Água e pausa, só enquanto você usa o PC (8h às 22h; fora de reunião, aula e jogo).</div></div>
+          <div class="ctl"><select id="habAgua"><option value="0">Água: desligado</option><option value="30">Água: 30 min</option><option value="45">Água: 45 min</option><option value="60">Água: 1 hora</option><option value="90">Água: 1h30</option></select>
+          <select id="habPausa"><option value="0">Pausa: desligado</option><option value="30">Pausa: 30 min</option><option value="50">Pausa: 50 min</option><option value="60">Pausa: 1 hora</option><option value="90">Pausa: 1h30</option></select></div></div>
         <div class="set"><div><div class="k">Textos prontos</div><div class="h">Um por linha, “nome: texto”. Diga “copia meu pix”. Não guarde senhas aqui.</div></div>
           <div class="ctl"><textarea class="txt" id="textos" rows="3" style="width:240px" placeholder="pix: seu@email.com&#10;endereco: Rua ..."></textarea></div></div>
         <div class="set"><div><div class="k">Modelo do PC</div><div class="h">Modelo local no Ollama (usado sem internet ou sem a Groq).</div></div><div class="ctl"><select id="model" style="width:240px"></select></div></div>
@@ -984,6 +987,11 @@ async function loadSettings() {
   seg("brainSeg", s.brain || "auto", "brain");
   $("cloudPriv").checked = !!s.cloud_private;
   $("textos").value = s.textos || "";
+  for (const [id, k] of [["habAgua", "habito_agua"], ["habPausa", "habito_pausa"]]) {
+    const el = $(id); el.value = String(s[k] || 0);
+    if (!el.value) { el.add(new Option(`${s[k]} min`, s[k])); el.value = String(s[k]); }
+    el.onchange = e => { api("set_setting", k, Number(e.target.value)); toast("Hábito salvo"); };
+  }
   $("textos").onchange = e => { api("set_setting", "textos", e.target.value); toast("Textos salvos"); };
   $("cloudPriv").onchange = e => { api("set_setting", "cloud_private", e.target.checked); toast(e.target.checked ? "Liberado na nuvem" : "Fica só no PC"); };
   const g = (await api("status") || {}).groq || {};

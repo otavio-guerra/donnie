@@ -114,6 +114,48 @@ class LembretesMixin:
         self._pomo_next("foco", n + 1, total, foco, pausa)
         return f"Fim da pausa. Foco {n + 1} de {total}: {_min(foco)}."
 
+    # ------------------------------------------------ habitos (agua e pausa, so com voce no PC)
+    HABITOS = {"agua": "Hora de beber um copo de água.",
+               "pausa": "Você está há {m} minutos no PC. Levanta, estica as pernas e descansa a vista."}
+
+    def _do_habito(self, tipo: str, minutos: float = 0) -> str:
+        if tipo not in self.HABITOS:
+            return "Só sei lembrar de água e de pausa."
+        m = max(0, min(240, round(minutos or 0)))
+        m = max(m, 10) if m else 0
+        self.a.update_setting(f"habito_{tipo}", m)
+        self.__dict__.setdefault("_habit_t", {}).pop(tipo, None)  # conta de novo a partir de agora
+        nome = "beber água" if tipo == "agua" else "fazer pausa"
+        self.a.events.add("acao", f"Hábito: {nome}", f"A cada {m} minutos." if m else "Desligado.")
+        return f"Pronto: te lembro de {nome} a cada {m} minutos enquanto você estiver no PC." if m else f"Desliguei o lembrete de {nome}."
+
+    def _run_habits(self, now: float, idle: float | None = None) -> None:
+        st = self.__dict__.setdefault("_habit_t", {})
+        if idle is None:
+            import bomdia
+
+            idle = bomdia.user_idle_seconds()
+        # shortcut: horario fixo 8h-22h; virar ajuste se alguem trabalhar de madrugada
+        acordado = 8 <= dt.datetime.fromtimestamp(now).hour < 22
+        ocupado = self.a.mode in ("reuniao", "aula", "jogo") or self.a.settings.get("muted")
+        for tipo, frase in self.HABITOS.items():
+            mins = int(self.a.settings.get(f"habito_{tipo}") or 0)
+            if not mins:
+                st.pop(tipo, None)
+                continue
+            last = st.setdefault(tipo, now)
+            if tipo == "pausa" and idle >= 5 * 60:
+                st[tipo] = now  # ficou longe do PC: isso ja foi a pausa
+                continue
+            if now - last < mins * 60 or idle >= 10 * 60 or not acordado or ocupado:
+                continue  # longe, de noite ou em reuniao: espera (avisa quando der)
+            st[tipo] = now
+            texto = frase.format(m=round((now - last) / 60))
+            self.a.events.add("acao", texto, source="lembrete")
+            toast("Donnie", texto)
+            self.a.sound("lembrete")
+            self.a.say_async(texto)
+
     def snooze(self, label: str, minutes: int) -> dt.datetime:
         due = dt.datetime.now() + dt.timedelta(minutes=minutes)
         with self._db() as c:
@@ -292,6 +334,7 @@ class LembretesMixin:
                     if not quiet:
                         self.a.say_async(f"Lembrete: {r['text']}.")
                 self._run_routines(now)
+                self._run_habits(now)
             except Exception:
                 log.exception("lembretes")
             self.a._stop.wait(5)
