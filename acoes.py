@@ -76,8 +76,8 @@ class Actions(LembretesMixin, NotasMixin, AbrirMixin, CanaisMixin, SistemaMixin,
             return {"say": f"A ação {CATEGORY_LABEL[CATEGORY.get(name, 'mcp')].lower()} está desligada nos ajustes."}
         if mcp and mcp[0] in self.a.mcp.approved:
             tier = "auto"  # voce ja liberou este servidor nesta sessao
-        if name == "energia" and (args or {}).get("acao") == "bloquear" and tier == "perguntar":
-            tier = "auto"  # bloquear a tela nao perde nada
+        if name == "energia" and (args or {}).get("acao") in ("bloquear", "cancelar") and tier == "perguntar":
+            tier = "auto"  # bloquear a tela ou cancelar um desligamento nao perde nada
         if tier == "perguntar" and name not in ("listar_lembretes",):
             desc = self.describe(name, args)
             eid = self.a.events.add("acao", f"Posso {desc}?", "Responda “sim” ou aprove aqui.", pending=True,
@@ -100,8 +100,10 @@ class Actions(LembretesMixin, NotasMixin, AbrirMixin, CanaisMixin, SistemaMixin,
         if name == "fechar_app":
             return f"fechar o {args.get('nome', 'programa')}"
         if name == "energia":
-            return {"bloquear": "bloquear a tela", "suspender": "suspender o PC", "reiniciar": "reiniciar o PC",
-                    "desligar": "desligar o PC"}.get(args.get("acao"), "mexer na energia do PC")
+            em = f" daqui a {args['em_minutos']:g} minutos" if isinstance(args.get("em_minutos"), (int, float)) and args["em_minutos"] else ""
+            return {"bloquear": "bloquear a tela", "suspender": "suspender o PC", "reiniciar": "reiniciar o PC" + em,
+                    "desligar": "desligar o PC" + em, "cancelar": "cancelar o desligamento"}.get(args.get("acao"),
+                                                                                             "mexer na energia do PC")
         if name == "executar_comando":
             return f"rodar o comando “{args.get('comando', '')[:120]}”"
         if name == "abrir" and (args.get("url") or args.get("navegador")):

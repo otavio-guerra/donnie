@@ -45,18 +45,28 @@ class PcMixin:
         return (f"Abri {top['nome']} ({top['pasta']}, {arquivos.quando_falado(top['data'])}). Diga ao usuario o nome"
                 f" do arquivo que abriu.{others}")
 
-    def _do_energia(self, acao: str) -> str:
+    def _do_energia(self, acao: str, em_minutos: float | None = None) -> str:
+        if acao == "cancelar":  # cancela desligar/reiniciar agendado (o proprio Windows guarda o agendamento)
+            r = subprocess.run(["shutdown", "/a"], capture_output=True, creationflags=0x08000000)
+            self.a.events.add("acao", "Energia: cancelado" if r.returncode == 0 else "Energia: nada para cancelar")
+            return "Cancelado: o PC não vai mais desligar." if r.returncode == 0 else "Não tinha nada agendado para desligar."
+        mins = float(em_minutos or 0)
+        if mins and acao == "suspender":
+            return "Suspender com hora marcada eu ainda não faço; posso desligar ou reiniciar daqui a um tempo."
+        secs = max(15, round(mins * 60))
+        quando = "15 segundos" if secs == 15 else _tempo_falado(secs)
+        verbo = {"reiniciar": "reiniciando", "desligar": "desligando"}.get(acao, "")
         cmds = {"bloquear": ["rundll32.exe", "user32.dll,LockWorkStation"],
                 "suspender": ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"],
-                "reiniciar": ["shutdown", "/r", "/t", "15", "/c", "Donnie: reiniciando em 15 segundos"],
-                "desligar": ["shutdown", "/s", "/t", "15", "/c", "Donnie: desligando em 15 segundos"]}
+                "reiniciar": ["shutdown", "/r", "/t", str(secs), "/c", f"Donnie: {verbo} em {quando}"],
+                "desligar": ["shutdown", "/s", "/t", str(secs), "/c", f"Donnie: {verbo} em {quando}"]}
         if acao not in cmds:
             return "Não sei fazer isso."
-        self.a.events.add("acao", f"Energia: {acao}")
+        self.a.events.add("acao", f"Energia: {acao}" + (f" em {quando}" if secs > 15 else ""))
         subprocess.Popen(cmds[acao], creationflags=0x08000000)
         return {"bloquear": "Tela bloqueada.", "suspender": "Suspendendo.",
-                "reiniciar": "Reinicio em 15 segundos. Diga 'cancela' ou rode shutdown /a para cancelar.",
-                "desligar": "Desligo em 15 segundos. Rode shutdown /a para cancelar."}[acao]
+                "reiniciar": f"Reinicio em {quando}. Se mudar de ideia, diga 'cancela o desligamento'.",
+                "desligar": f"Desligo em {quando}. Se mudar de ideia, diga 'cancela o desligamento'."}[acao]
 
     # ------------------------------------------------ comandos
     def _do_executar_comando(self, comando: str) -> str:
@@ -71,3 +81,10 @@ class PcMixin:
         if r.returncode != 0:
             text = f"ERRO ({r.returncode}): {(err or out)[:1200]}"
         return text
+
+
+def _tempo_falado(secs: int) -> str:
+    """5400 -> '1 hora e 30 minutos'."""
+    h, m = divmod(round(secs / 60), 60)
+    partes = ([f"{h} hora" + ("s" if h > 1 else "")] if h else []) + ([f"{m} minuto" + ("s" if m > 1 else "")] if m else [])
+    return " e ".join(partes) or "menos de um minuto"

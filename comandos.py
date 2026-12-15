@@ -29,6 +29,8 @@ TIMER = re.compile(r"(poe|coloca|cria|marca|faz|liga|inicia)? ?(um )?(timer|temp
                    r"(\d{1,3}) (minutos?|min|horas?)")
 HORA = re.compile(r"(que horas (sao|e)|me (diz|fala) as horas|horas)")
 DATA = re.compile(r"(que dia (e )?hoje|hoje e que dia|qual (e )?a data( de hoje)?|que dia e hoje)")
+CANCELA = re.compile(r"(cancela|cancelar|desfaz|nao) (o |a )?(desligamento|desligar|reinicio|reiniciar|"
+                     r"desliga mais|desligar mais)( do pc| o pc)?")
 BLOQUEIO = re.compile(r"(bloqueia|trava) (o pc|a tela|o computador)")
 PC = re.compile(r"(como ((ta|esta|anda) )?(o |meu |o meu )?(pc|computador)|(o |meu )?(pc|computador) ((ta|esta) )?(lento|pesado|travando)"
                 r"|quanto de (ram|memoria) (tem livre|livre|esta livre|sobrou)|como ta a memoria)")
@@ -57,6 +59,8 @@ def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = N
     if m := TIMER.fullmatch(t):
         n = int(m.group(5)) * (60 if m.group(6).startswith("hora") else 1)
         return "criar_lembrete", {"texto": "Timer", "em_minutos": n}
+    if CANCELA.fullmatch(t):
+        return "energia", {"acao": "cancelar"}
     if BLOQUEIO.fullmatch(t):
         return "energia", {"acao": "bloquear"}
     if PC.fullmatch(t):

@@ -181,9 +181,11 @@ TOOLS = [
             "quando": {"type": "string", "description": "'hoje', 'ontem', 'semana' ou 'mes' se ele disser; vazio = qualquer data"},
             "abrir": {"type": "boolean", "description": "true se ele pediu para abrir; false para so dizer quais sao"}}}}},
     {"type": "function", "function": {
-        "name": "energia", "description": "Bloqueia a tela, suspende, reinicia ou desliga o PC.",
+        "name": "energia", "description": ("Bloqueia a tela, suspende, reinicia ou desliga o PC, agora ou daqui a X"
+                                           " minutos ('desliga o PC daqui a 1 hora'); 'cancelar' desfaz o agendado."),
         "parameters": {"type": "object", "properties": {
-            "acao": {"type": "string", "enum": ["bloquear", "suspender", "reiniciar", "desligar"]}},
+            "acao": {"type": "string", "enum": ["bloquear", "suspender", "reiniciar", "desligar", "cancelar"]},
+            "em_minutos": {"type": "number", "description": "daqui a quantos minutos (so desligar/reiniciar)"}},
             "required": ["acao"]}}},
     {"type": "function", "function": {
         "name": "whatsapp", "description": ("Abre o WhatsApp, entra numa conversa ou grupo pelo nome e, se o usuario "
