@@ -436,7 +436,7 @@ DEFAULTS = {
     "stt_engine": "parakeet",  # parakeet (rapido e preciso, CPU) | whisper
     "think": "auto",  # auto (pensa em acoes e correcoes) | sempre | nunca
     "brain": "auto",  # auto (Groq se houver chave, senao local) | groq | local
-    "cloud_private": False,  # deixa conversa com WhatsApp/e-mail/tela ir para a nuvem
+    "cloud_private": False, "textos": "",  # deixa conversa com WhatsApp/e-mail/tela ir para a nuvem
     "wake_reply": False,  # dizer "Oi! Pode falar." quando chamam so o nome (desligado: so o som, mais rapido)
     "learn_pause_fullscreen": True,
     "learn_cpu_max": 70,

@@ -491,6 +491,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
           <div class="ctl"><input class="txt" id="gemKey" type="password" autocomplete="off" placeholder="AIza..." style="width:200px"><button class="btn" id="gemSave">Salvar e testar</button></div></div>
         <div class="set"><div><div class="k">WhatsApp, e-mail e tela na nuvem</div><div class="h">Desligado: conversas que leem essas coisas ficam só no PC.</div></div>
           <div class="ctl"><label class="sw"><input type="checkbox" id="cloudPriv"><span></span></label></div></div>
+        <div class="set"><div><div class="k">Textos prontos</div><div class="h">Um por linha, “nome: texto”. Diga “copia meu pix”. Não guarde senhas aqui.</div></div>
+          <div class="ctl"><textarea class="txt" id="textos" rows="3" style="width:240px" placeholder="pix: seu@email.com&#10;endereco: Rua ..."></textarea></div></div>
         <div class="set"><div><div class="k">Modelo do PC</div><div class="h">Modelo local no Ollama (usado sem internet ou sem a Groq).</div></div><div class="ctl"><select id="model" style="width:240px"></select></div></div>
         <div class="set"><div><div class="k">Pensar antes de agir</div><div class="h">Automático: pondera quando você corrige ou algo falha (alguns segundos a mais). Sempre: em toda ação.</div></div>
           <div class="ctl"><div class="seg" id="thinkSeg"><button data-v="auto">Automático</button><button data-v="sempre">Sempre</button><button data-v="nunca">Nunca</button></div></div></div>
@@ -981,6 +983,8 @@ async function loadSettings() {
   seg("thinkSeg", s.think || "auto", "think");
   seg("brainSeg", s.brain || "auto", "brain");
   $("cloudPriv").checked = !!s.cloud_private;
+  $("textos").value = s.textos || "";
+  $("textos").onchange = e => { api("set_setting", "textos", e.target.value); toast("Textos salvos"); };
   $("cloudPriv").onchange = e => { api("set_setting", "cloud_private", e.target.checked); toast(e.target.checked ? "Liberado na nuvem" : "Fica só no PC"); };
   const g = (await api("status") || {}).groq || {};
   $("groqKey").placeholder = g.key ? "Chave salva (cole outra para trocar)" : "gsk_...";

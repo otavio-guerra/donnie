@@ -45,6 +45,52 @@ class PcMixin:
         return (f"Abri {top['nome']} ({top['pasta']}, {arquivos.quando_falado(top['data'])}). Diga ao usuario o nome"
                 f" do arquivo que abriu.{others}")
 
+    # ------------------------------------------------ area de transferencia (so comandos exatos, sem IA)
+    @staticmethod
+    def _copiar(texto: str) -> bool:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                            "[Console]::InputEncoding=[Text.Encoding]::UTF8; Set-Clipboard -Value ([Console]::In.ReadToEnd())"],
+                           input=texto, text=True, encoding="utf-8", capture_output=True, timeout=10,
+                           creationflags=0x08000000)
+        return r.returncode == 0
+
+    def _do_copiar_texto(self, nome: str) -> str:
+        """'copia meu pix': textos que o usuario cadastrou em Ajustes (uma linha 'nome: texto' por item)."""
+        import difflib
+
+        from acoes_base import _norm
+
+        itens = {}
+        for linha in str(self.a.settings.get("textos") or "").splitlines():
+            k, sep, v = linha.partition(":")
+            if sep and k.strip() and v.strip():
+                itens[_norm(k)] = (k.strip(), v.strip())
+        chave = _norm(nome)
+        achou = chave if chave in itens else next(iter(difflib.get_close_matches(chave, list(itens), 1, 0.6)), None)
+        if not achou:
+            return f"Você não cadastrou “{nome}”. Cadastre em Ajustes, Textos prontos, no formato “{nome}: texto”."
+        nome_dito, texto = itens[achou]
+        if not self._copiar(texto):
+            return "Não consegui copiar agora."
+        self.a.events.add("acao", f"Copiado: {achou}")
+        return f"Copiei: {nome_dito}. É só colar."
+
+    def _do_gerar_senha(self, tamanho: float | None = None) -> str:
+        import secrets
+        import string
+
+        n = max(8, min(64, round(tamanho or 16)))
+        abc = string.ascii_letters + string.digits + "!@#$%&*-_+=?"
+        while True:  # garante letra maiuscula, minuscula, numero e simbolo
+            senha = "".join(secrets.choice(abc) for _ in range(n))
+            if (any(c.islower() for c in senha) and any(c.isupper() for c in senha)
+                    and any(c.isdigit() for c in senha) and any(not c.isalnum() for c in senha)):
+                break
+        ok = self._copiar(senha)
+        del senha  # nunca vai para fala, log ou historico
+        self.a.events.add("acao", f"Senha de {n} caracteres copiada" if ok else "Senha: falhou ao copiar")
+        return f"Copiei uma senha forte de {n} caracteres. É só colar." if ok else "Não consegui copiar a senha."
+
     def _do_energia(self, acao: str, em_minutos: float | None = None) -> str:
         if acao == "cancelar":  # cancela desligar/reiniciar agendado (o proprio Windows guarda o agendamento)
             r = subprocess.run(["shutdown", "/a"], capture_output=True, creationflags=0x08000000)
