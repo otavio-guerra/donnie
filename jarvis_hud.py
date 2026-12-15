@@ -190,22 +190,32 @@ class App:
         return int(40 * sc), int((22 if top else 78) * sc), int(340 * sc), int(548 * sc)
 
     def _place_panel(self) -> None:
-        """Cartao colado na ilha: alinhado a ela e logo abaixo (ilha no topo) ou acima (ilha embaixo)."""
+        """Cartao colado na ilha. No topo ele encosta na borda da tela e a ilha fica por cima da beirada
+        dele, como um notch que cresceu; embaixo, fica logo acima da ilha."""
         wl, wt, wr, wb = hud_luz.work_area()
         sc = self._scale
         il, it, ir, ib = self.luz.island_rect()
         card_dx, card_dy, cw, ch = self._card_in_window()
         align = self.luz.halign  # o cartao se alinha a ilha: pela esquerda, pelo centro ou pela direita
         card_x = il if align == "esquerda" else ir - cw if align == "direita" else (il + ir) // 2 - cw // 2
-        if self.luz.top:  # ilha no alto: o cartao desce logo abaixo dela
-            card_y = ib + int(DOCK_GAP * sc)
+        if self.luz.top:  # ilha no alto: o cartao sai da borda da tela, por baixo da ilha
+            card_y = wt
         else:
             card_y = it - int(DOCK_GAP * sc) - ch
         card_x = min(max(card_x, wl + 8), wr - cw - 8)
-        card_y = min(max(card_y, wt + 8), wb - ch - 8)
+        card_y = min(max(card_y, wt if self.luz.top else wt + 8), wb - ch - 8)
         x, y = card_x - card_dx, card_y - card_dy
         ctypes.windll.user32.SetWindowPos(self._hwnd_of_panel(), 0, int(x), int(y), 0, 0,
                                           0x0001 | 0x0004 | 0x0010)
+        self._raise_island()
+
+    @staticmethod
+    def _raise_island() -> None:
+        """A ilha (e o vidro dela) por cima do cartao, que tambem e 'sempre no topo'."""
+        for cls in ("DonnieIlhaVidro", "DonnieIlhaRust"):
+            h = ctypes.windll.user32.FindWindowW(cls, None)
+            if h:
+                ctypes.windll.user32.SetWindowPos(h, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
 
     def _grab_backdrop(self) -> None:
         """Captura o que esta atras do painel e manda para o vidro da pagina."""
@@ -247,6 +257,8 @@ class App:
         self._place_panel()
         self.panel_visible = True
         self.panel.evaluate_js("openAnim()")
+        for d in (0.3, 0.8, 1.5, 2.5, 4.0):  # o pywebview traz o painel para a frente ainda depois do show
+            threading.Timer(d, self._raise_island).start()
 
     def _on_shown(self) -> None:
         """O pywebview mostra janelas transparentes sozinho quando a pagina carrega:

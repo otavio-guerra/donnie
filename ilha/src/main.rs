@@ -20,13 +20,15 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const W: i32 = 460;
 const H: i32 = 120;
-const IDLE: f32 = 32.0;
-const IDLE_W: f32 = 92.0;
-const ACTIVE_W: f32 = 208.0;
+const IDLE: f32 = 34.0;
+const IDLE_W: f32 = 100.0;
+const ACTIVE_W: f32 = 226.0;
 const ACTIVE_H: f32 = 38.0;
 const REC_W: f32 = 150.0;
-const TIMER_W: f32 = 150.0;
-const MEDIA_W: f32 = 236.0;
+const TIMER_W: f32 = 170.0;
+const MEDIA_W: f32 = 272.0;
+const SIDE: f32 = 14.0; // respiro entre a borda da pilula e o que vai dentro
+const ORB_K: f32 = 0.38; // raio da luz = meia altura x isto
 const BODY_A: f32 = 0.72; // corpo um pouco translucido: o vidro desfocado aparece por tras
 const GLUE_R: f32 = 13.0; // raio dos cantos de baixo quando colada no topo
 const PAD: f32 = 22.0;
@@ -100,6 +102,8 @@ struct Ilha {
     hwnd: HWND,
     glass: HWND,
     glass_rect: (i32, i32, i32, i32),
+    hit: (i32, i32, i32, i32),
+    clickthru: bool,
     x: i32,
     y: i32,
     anchor: String,
@@ -238,15 +242,16 @@ impl Ilha {
         let thinking = matches!(state, "pensando" | "entendendo" | "gerando");
 
         // luz do Donnie (raio animado como no Python)
-        let (ox, oy) = (cx - hw + hh, cy);
-        let mut r_orb = hh * 0.52;
+        let r0 = hh * ORB_K;
+        let (ox, oy) = (cx - hw + SIDE + r0 + 2.0, cy);
+        let mut r_orb = r0;
         if state == "ouvindo" {
             r_orb *= 1.0 + 0.18 * lvl;
         } else if state == "falando" {
             r_orb *= 1.0 + 0.045 * (0.5 + 0.5 * (t * 4.2).sin());
         }
         r_orb *= 1.0 + 0.03 * (t * 1.5).sin();
-        let reach = hh * 0.52 * 2.6 + 10.0;
+        let reach = r0 * 2.6 + 10.0;
         let speed = match state { "ouvindo" => 1.0, "entendendo" => 1.3, "pensando" => 1.6, "falando" => 1.1, _ => 0.35 };
         let blobs: Vec<(f32, f32, [f32; 3])> = [(0.45f32, 1.0f32), (0.35, -1.6), (0.25, 2.3)].iter().enumerate().map(|(k, &(amp, sp))| {
             let aa = t * speed * sp + k as f32 * 2.1;
@@ -256,7 +261,7 @@ impl Ilha {
         let halo_c = [c1[0] * 0.6 + c2[0] * 0.4, c1[1] * 0.6 + c2[1] * 0.4, c1[2] * 0.6 + c2[2] * 0.4];
         let mint = norm([127.0, 255.0, 212.0]);
         let orange = norm([255.0, 159.0, 10.0]);
-        let (mx, my) = (cx + hw - hh * 0.95, cy);
+        let (mx, my) = (cx + hw - SIDE - 3.0, cy);
 
         for py in y0..y1 {
             for px in x0..x1 {
@@ -354,14 +359,15 @@ impl Ilha {
         let ins = ((radius - 8.0).max(0.0) * 0.42).ceil() as i32 + 1;
         self.update_glass(self.x + (cx - hw).round() as i32 + ins, self.y + if glued { -10 } else { (cy - hh).round() as i32 + ins },
                           self.x + (cx + hw).round() as i32 - ins, self.y + (cy + hh).round() as i32 - ins);
+        self.hit = (self.x + (cx - hw) as i32, self.y + (cy - hh) as i32, self.x + (cx + hw) as i32, self.y + (cy + hh) as i32);
         if ta > 0.02 {
             self.wave(cx, cy, hw, hh, ta, state, ca, t);
         }
         if let Some((kind, left)) = timer.filter(|_| self.timer_a > 0.02) {
-            self.countdown(&kind, left, cx + hw - hh * 0.55, cy);
+            self.countdown(&kind, left, cx + hw - SIDE - 2.0, cy);
         }
         if let Some((txt, spotify)) = media.filter(|_| self.media_a > 0.02) {
-            self.now_playing(&txt, spotify, cx - hw + hh * 1.9, cx + hw - hh * 0.55, cy, t);
+            self.now_playing(&txt, spotify, ox + r0 + 12.0, cx + hw - SIDE - 2.0, cy, t);
         }
     }
 
@@ -376,7 +382,7 @@ impl Ilha {
     /// "Artista - Titulo" no meio e um equalizador pequeno na ponta direita (verde no Spotify).
     fn now_playing(&mut self, txt: &str, spotify: bool, left: f32, right: f32, cy: f32, t: f32) {
         let eq_w = 16.0;
-        let max_w = (MEDIA_W - IDLE / 2.0 * 2.45 - eq_w - 8.0) as i32; // largura final (nao a da animacao)
+        let max_w = (MEDIA_W - (SIDE + IDLE * ORB_K + 14.0) - (SIDE + 2.0) - eq_w - 12.0) as i32; // largura final (nao a da animacao)
         if self.mcache.0 != txt {
             let mut chars: Vec<char> = txt.chars().collect();
             let mut s = txt.to_string();
@@ -452,7 +458,7 @@ impl Ilha {
         let n = 7usize;
         let (gap, bw) = (4.6f32, 3.0f32);
         let span = n as f32 * gap;
-        let right = cx + hw - hh * 0.95;
+        let right = cx + hw - SIDE - 2.0;
         let e = ta.min(1.0);
         let alpha = e * e * (3.0 - 2.0 * e);
         let col = norm(mix3(ca, TEXT, 0.12));
@@ -684,7 +690,7 @@ fn main() {
         };
         RegisterClassExW(&wc);
         let mut il = Box::new(Ilha {
-            hwnd: std::ptr::null_mut(), glass: std::ptr::null_mut(), glass_rect: (0, 0, 0, 0), x: 0, y: 0, anchor: String::new(),
+            hwnd: std::ptr::null_mut(), glass: std::ptr::null_mut(), glass_rect: (0, 0, 0, 0), hit: (0, 0, 0, 0), clickthru: false, x: 0, y: 0, anchor: String::new(),
             sw: Spring { x: IDLE_W, v: 0.0, omega: 11.0, zeta: 0.80 },
             sh: Spring { x: IDLE, v: 0.0, omega: 13.0, zeta: 0.90 },
             level: 0.0, text_a: 0.0, timer_a: 0.0, tcache: (String::new(), Vec::new(), 0, 0), media_a: 0.0, mcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, bars: [0.0; 7],
@@ -731,6 +737,17 @@ fn main() {
             }
             let now = start.elapsed().as_secs_f32();
             let dragging = il.drag.map(|d| d.4).unwrap_or(false);
+            // brilho e sombra tambem tem alfa: fora da pilula o clique passa para a janela de baixo
+            let mut cur = POINT { x: 0, y: 0 };
+            GetCursorPos(&mut cur);
+            let (hx0, hy0, hx1, hy1) = il.hit;
+            let over = il.drag.is_some() || (cur.x >= hx0 - 2 && cur.x <= hx1 + 2 && cur.y >= hy0 - 2 && cur.y <= hy1 + 2);
+            if over == il.clickthru {
+                il.clickthru = !over;
+                let ex = GetWindowLongPtrW(il.hwnd, GWL_EXSTYLE);
+                let t = WS_EX_TRANSPARENT as isize;
+                SetWindowLongPtrW(il.hwnd, GWL_EXSTYLE, if over { ex & !t } else { ex | t });
+            }
             if dragging || now - last_render >= period - 0.002 {
                 last_render = now;
                 let st = status.lock().unwrap().clone();
@@ -748,7 +765,7 @@ fn main() {
                 let size = SIZE { cx: W, cy: H };
                 let src = POINT { x: 0, y: 0 };
                 UpdateLayeredWindow(il.hwnd, screen, &dst, &size, mem, &src, 0, &blend, ULW_ALPHA);
-                if now - last_top > 10.0 { // continua por cima mesmo com apps em tela cheia
+                if now - last_top > 0.7 { // continua por cima do painel e de apps em tela cheia
                     SetWindowPos(il.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                     SetWindowPos(il.glass, il.hwnd, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                     last_top = now;
