@@ -37,7 +37,7 @@ import hud_luz  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-PANEL_W, PANEL_H = 420, 660  # janela pedida (cartao 340x548 + margem para sombra e brilho); o Windows
+PANEL_W, PANEL_H = 480, 700  # janela pedida (cartao 400x600 + margem para sombra); o Windows
 # desconta a borda, entao a posicao do cartao e perguntada a pagina (setDock) em vez de calculada
 DOCK_GAP = 8  # px entre o cartao e a ilha
 VISIBLE = os.environ.get("JARVIS_HUD_VISIBLE") == "1"
@@ -181,13 +181,14 @@ class App:
         (cresce para baixo no topo, para cima embaixo) e responde a posicao exata."""
         align, top = self.luz.halign, self.luz.top
         try:
-            r = self.panel.evaluate_js(f"setDock({'true' if top else 'false'}, {align!r})")
+            il, it, ir, ib = self.luz.island_rect()  # o painel nasce do tamanho da ilha e cresce dai
+            r = self.panel.evaluate_js(f"setDock({'true' if top else 'false'}, {align!r}, {ir - il}, {ib - it})")
             if r and len(r) == 4:
                 return tuple(int(round(v)) for v in r)
         except Exception:
             jv.log.exception("encaixe do painel")
         sc = self._scale  # reserva: valores do CSS
-        return int(40 * sc), int((22 if top else 78) * sc), int(340 * sc), int(548 * sc)
+        return int(40 * sc), int((0 if top else 66) * sc), int(400 * sc), int(600 * sc)
 
     def _place_panel(self) -> None:
         """Cartao colado na ilha. No topo ele encosta na borda da tela e a ilha fica por cima da beirada
@@ -198,12 +199,12 @@ class App:
         card_dx, card_dy, cw, ch = self._card_in_window()
         align = self.luz.halign  # o cartao se alinha a ilha: pela esquerda, pelo centro ou pela direita
         card_x = il if align == "esquerda" else ir - cw if align == "direita" else (il + ir) // 2 - cw // 2
-        if self.luz.top:  # ilha no alto: o cartao fica logo abaixo dela, quase encostado (como no Kobi)
-            card_y = ib + int(3 * sc)
+        if self.luz.top:  # ilha no alto: o cartao nasce NO lugar dela (colado na borda) e cresce para baixo
+            card_y = it
         else:
             card_y = it - int(DOCK_GAP * sc) - ch
         card_x = min(max(card_x, wl + 8), wr - cw - 8)
-        card_y = min(max(card_y, wt + 8), wb - ch - 8)
+        card_y = min(card_y, wb - ch - 8) if self.luz.top else min(max(card_y, wt + 8), wb - ch - 8)
         self._card_rect = (card_x, card_y, card_x + cw, card_y + ch)
         x, y = card_x - card_dx, card_y - card_dy
         ctypes.windll.user32.SetWindowPos(self._hwnd_of_panel(), 0, int(x), int(y), 0, 0,
@@ -280,6 +281,8 @@ class App:
         self._hide_taskbar_button()
         self.panel_visible = True
         self.panel.evaluate_js("openAnim()")
+        threading.Timer(0.09, lambda: getattr(self.luz, "set_hidden", lambda _h: None)(True)).start()  # a ilha vira o painel
+
         def watch() -> None:
             try:
                 self._watch_outside_click()
@@ -305,6 +308,7 @@ class App:
             time.sleep(0.2)
         except Exception:
             pass
+        getattr(self.luz, "set_hidden", lambda _h: None)(False)  # a ilha volta antes do painel sumir
         self.panel.hide()
 
     def toggle_mute(self) -> None:

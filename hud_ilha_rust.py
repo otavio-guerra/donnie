@@ -47,6 +47,17 @@ class IlhaRust:
         self._got_rect.wait(2.0)
         return self._rect or (0, 0, 92, 32)
 
+    def set_hidden(self, hidden: bool) -> None:
+        """Esconde a ilha enquanto o painel esta aberto no lugar dela (so a ilha em Rust sabe)."""
+        p = self._proc
+        if self._fallback or not p or p.poll() is not None:
+            return
+        try:
+            p.stdin.write(f"v {1 if hidden else 0}\n")
+            p.stdin.flush()
+        except Exception:
+            pass
+
     def stop(self) -> None:
         self._quit.set()
         if self._fallback:

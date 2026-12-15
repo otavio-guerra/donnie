@@ -51,16 +51,16 @@ body.glow .glowring.blur { opacity: .35; }
 
 /* abrir = a pilula da ilha se estica ate virar o cartao (Dynamic Island). --il/--ir: onde a ilha fica
    sobre o cartao, em %, definido por setDock(). Sem "forwards": no fim o clip some e o brilho volta. */
-:root { --il: 36%; --ir: 36%; }
+:root { --il: 36%; --ir: 36%; --ph: 34px; }
 body.opening .stage { animation: morphUp .52s var(--spring) backwards; }
 body.dock-top.opening .stage { animation-name: morphDown; }
 body.closing .stage { animation: unmorphUp .2s cubic-bezier(.4,0,.8,.4) forwards; }
 body.dock-top.closing .stage { animation-name: unmorphDown; }
 body.opening .shell, body.opening nav { animation: fadeIn .34s .1s ease-out backwards; }
-@keyframes morphDown { from { clip-path: inset(0 var(--ir) calc(100% - 34px) var(--il) round 17px); transform: translateY(-10px); } }
-@keyframes morphUp { from { clip-path: inset(calc(100% - 34px) var(--ir) 0 var(--il) round 17px); transform: translateY(10px); } }
-@keyframes unmorphDown { to { clip-path: inset(0 var(--ir) calc(100% - 34px) var(--il) round 17px); transform: translateY(-8px); opacity: 0; } }
-@keyframes unmorphUp { to { clip-path: inset(calc(100% - 34px) var(--ir) 0 var(--il) round 17px); transform: translateY(8px); opacity: 0; } }
+@keyframes morphDown { from { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round calc(var(--ph) / 2)); transform: translateY(-10px); } }
+@keyframes morphUp { from { clip-path: inset(calc(100% - var(--ph)) var(--ir) 0 var(--il) round calc(var(--ph) / 2)); transform: translateY(10px); } }
+@keyframes unmorphDown { to { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round calc(var(--ph) / 2)); transform: translateY(-8px); opacity: 0; } }
+@keyframes unmorphUp { to { clip-path: inset(calc(100% - var(--ph)) var(--ir) 0 var(--il) round calc(var(--ph) / 2)); transform: translateY(8px); opacity: 0; } }
 @keyframes fadeIn { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { body.opening .stage, body.closing .stage, body.opening .shell, body.opening nav { animation-duration: .01s; animation-delay: 0s; } .glowring, .orb { animation: none; } }
 
@@ -376,6 +376,45 @@ body.onboarding .shell, body.onboarding nav { opacity: 0; visibility: hidden; po
 .sheet .row button { flex: 1; height: 40px; border-radius: 20px; border: 0; cursor: pointer; font-weight: 600; font-size: 13px;
   background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
 .sheet .row button.go { background: #FF5468; box-shadow: 0 8px 18px rgba(255,84,104,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+/* ===== Fase F: a ilha cresce para virar o painel. Preto, perola, sem vidro colorido ===== */
+:root { --s1: #EDEDED !important; --s2: #FFFFFF !important; --tile: #0E0E0E; --tile-on: #F2F2F0; --hair: rgba(255,255,255,.09); --r: 38px; --btn: #2E2E2E; }
+body { --rt: var(--r); } body.dock-top { --rt: 0px; }
+.stage { width: 400px; height: 600px; margin-left: -200px; } body.dock-top .stage { top: 0; }
+.shadow, .card, .glowring { border-radius: var(--rt) var(--rt) var(--r) var(--r); }
+.rim, .rim2 { border-radius: var(--rt) var(--rt) var(--r) var(--r); }
+.shadow { box-shadow: 0 22px 44px rgba(0,0,0,.6); }
+.glowring, .glowring.blur, .bd { display: none; } .tint { background: none; }
+.card { background: #000; }
+.rim { background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06) 45%, rgba(255,255,255,.1)); }
+.rim2 { box-shadow: none; }
+.head { padding: 20px 18px 14px 22px; gap: 14px; align-items: center; }
+.orb { width: 40px; height: 40px; margin-top: 0; animation: none;
+  background: radial-gradient(circle at 35% 28%, #FFFFFF, #D8D8D8 38%, #8A8A8A 72%, #4A4A4A);
+  box-shadow: 0 0 22px rgba(255,255,255,.16), inset 0 -4px 8px rgba(0,0,0,.35); }
+.orb::after { inset: 6px 12px 18px 8px; background: radial-gradient(circle at 40% 40%, rgba(255,255,255,.7), transparent 70%); }
+.state { font-size: 20px; } .live { color: var(--soft); }
+.round { background: #121212; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .round:hover { background: #1E1E1E; }
+.tile { background: var(--tile); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); height: 92px; border-radius: 26px; padding: 13px 14px; }
+.tile:hover { background: #151515; }
+.tile .ic { background: #1B1B1B; width: 34px; height: 34px; }
+.tile.on, .tile.primary { background: var(--tile-on); color: #0B0B0B; box-shadow: none; }
+.tile.on small, .tile.primary small { color: rgba(0,0,0,.6); }
+.tile.on .ic, .tile.primary .ic { background: #0B0B0B; color: #F2F2F0; }
+.tile.warn .ic { background: rgba(255,181,71,.2); }
+.slider { background: var(--tile); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); height: 46px; border-radius: 23px; }
+.slider .fill { background: var(--tile-on); }
+.seg { background: var(--tile); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); border-radius: 24px; }
+.seg .thumb { background: var(--tile-on); box-shadow: none; border-radius: 21px; }
+.seg button { height: 36px; } .seg button.on { color: #0B0B0B; }
+.chip.on { background: var(--tile-on); color: #0B0B0B; } .chip { background: #101010; }
+.convo { background: #0A0A0A; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); border-radius: 26px; }
+.me { background: var(--tile-on); color: #0B0B0B; } .him { background: #141414; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.pill, .mini { background: #121212; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .mini.primary { background: var(--tile-on); color: #0B0B0B; }
+.list, .modebar, .brief { background: #0C0C0C; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+nav { background: rgba(12,12,12,.94); box-shadow: 0 12px 28px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.1); backdrop-filter: none; }
+nav .lens { background: rgba(255,255,255,.12); box-shadow: none; }
+select option { background: #111; }
+input.txt:focus, select:focus, button:focus-visible { outline: 2px solid rgba(255,255,255,.45); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -745,12 +784,13 @@ window.setBackdrop = url => {
 };
 /* encaixe na ilha: o Python diz onde a ilha esta (topo/baixo, esquerda/centro/direita) e pergunta
    onde o cartao ficou na janela, em pixels reais (nada de adivinhar margens e escala) */
-window.setDock = (top, align) => {
+window.setDock = (top, align, pw, ph) => {
   document.body.classList.toggle("dock-top", !!top);
-  const side = { esquerda: ["0%", "73%"], direita: ["73%", "0%"] }[align] || ["36.5%", "36.5%"];
-  document.documentElement.style.setProperty("--il", side[0]);
-  document.documentElement.style.setProperty("--ir", side[1]);
   const s = $("stage"), k = devicePixelRatio || 1;
+  const f = Math.min(0.9, Math.max(0.1, (pw || 92) / k / s.offsetWidth)), rest = ((1 - f) * 100).toFixed(2) + "%", mid = ((1 - f) * 50).toFixed(2) + "%";
+  const side = { esquerda: ["0%", rest], direita: [rest, "0%"] }[align] || [mid, mid];
+  const root = document.documentElement.style;
+  root.setProperty("--il", side[0]); root.setProperty("--ir", side[1]); root.setProperty("--ph", Math.max(20, (ph || 34) / k) + "px");
   return [s.offsetLeft * k, s.offsetTop * k, s.offsetWidth * k, s.offsetHeight * k];
 };
 window.openAnim = () => { document.body.classList.remove("closing", "opening"); void document.body.offsetWidth; document.body.classList.add("opening"); refreshPage(); };

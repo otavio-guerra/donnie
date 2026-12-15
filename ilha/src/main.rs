@@ -96,7 +96,7 @@ fn norm(c: [f32; 3]) -> [f32; 3] { [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0] }
 // ------------------------------------------------ estado vindo do Donnie
 #[derive(Clone)]
 struct Status { state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)>,
-                media: Option<(String, bool)> } // ("Artista - Titulo", e Spotify?)
+                media: Option<(String, bool)>, hidden: bool } // ("Artista - Titulo", e Spotify?)
 
 struct Ilha {
     hwnd: HWND,
@@ -631,7 +631,7 @@ unsafe fn acrylic(hwnd: HWND) {
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
 
 fn main() {
-    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None }));
+    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None, hidden: false }));
     let quit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let (status, quit) = (status.clone(), quit.clone());
@@ -641,6 +641,7 @@ fn main() {
                 let p: Vec<&str> = line.split_whitespace().collect();
                 match p.as_slice() {
                     ["q"] => break,
+                    ["v", h] => status.lock().unwrap().hidden = *h == "1",
                     ["t", "-"] => status.lock().unwrap().timer = None,
                     ["t", kind, due] => status.lock().unwrap().timer = due.parse().ok().map(|d| (kind.to_string(), d)),
                     ["s", st, lvl, learn, anchor] => {
@@ -729,12 +730,21 @@ fn main() {
         let mut msg: MSG = std::mem::zeroed();
         let start = Instant::now();
         let (mut last_render, mut last_top, mut period) = (-1.0f32, 0.0f32, 1.0f32 / 8.0);
+        let mut was_hidden = false;
         while !quit.load(std::sync::atomic::Ordering::SeqCst) {
             let tick = Instant::now();
             while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
+            let hid = status.lock().unwrap().hidden;
+            if hid != was_hidden { // o painel abriu no lugar da ilha: ela some e volta quando ele fecha
+                was_hidden = hid;
+                ShowWindow(il.glass, if hid { SW_HIDE } else { SW_SHOWNOACTIVATE });
+                ShowWindow(il.hwnd, if hid { SW_HIDE } else { SW_SHOWNOACTIVATE });
+                last_render = -1.0;
+            }
+            if hid { std::thread::sleep(std::time::Duration::from_millis(16)); continue; }
             let now = start.elapsed().as_secs_f32();
             let dragging = il.drag.map(|d| d.4).unwrap_or(false);
             // brilho e sombra tambem tem alfa: fora da pilula o clique passa para a janela de baixo
