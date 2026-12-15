@@ -352,6 +352,13 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
 .msg.you .av { background: #1a1a1a; }
 .step { border: 1px solid var(--hair); background: #0A0A0A; max-width: min(78%, 580px); border-radius: 12px; }
 .day { background: transparent; border: 1px solid var(--hair); }
+/* ---- vazios e telas secundarias */
+.empty { color: var(--faint); padding: 36px 24px; text-align: center; border: 1px dashed rgba(255,255,255,.14); border-radius: 18px; background: #070707; line-height: 1.55; max-width: 520px; margin: 14px auto; }
+.empty::before { content: ""; display: block; width: 34px; height: 34px; margin: 0 auto 12px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.22);
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), rgba(255,255,255,.04) 65%); }
+.card .empty, #recView .empty, #agView .empty { border: 0; background: transparent; max-width: none; }
+.flist .it, .flist button { border-radius: 12px; } .flist .on, .flist .it.on { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.22); }
+.tabs button, .seg button { border-radius: 99px; } .tabs button.on, .seg button.on { background: #F2F2F2; color: #000; }
 </style>
 </head>
 <body>
@@ -521,7 +528,7 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
 
     <!-- ============================================================ ATIVIDADE -->
     <section class="page" id="p-atividade">
-      <h1>Atividade</h1>
+      <h1>Novidades</h1>
       <p class="sub">Tudo o que o Donnie ouviu, fez, decidiu e encontrou, em ordem. Pendências aparecem primeiro.</p>
       <div class="chips" id="feedFilters" style="margin-top:18px">
         <button class="chip on" data-k="">Tudo</button><button class="chip" data-k="conversa">Conversas</button>
@@ -571,7 +578,7 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
 
     <!-- ============================================================ MENTE -->
     <section class="page" id="p-mente">
-      <h1>Mente</h1>
+      <h1>Como eu penso</h1>
       <p class="sub">O que o Donnie pensa, pesquisa e lembra por conta própria. Ele só pensa sozinho com o PC parado há 15 minutos, nunca em jogo, reunião ou aula, e para na hora se você chamar.</p>
       <div class="mhead">
         <div class="grow"><div id="mindStatus" class="muted" style="font-size:13px">…</div></div>
@@ -616,7 +623,7 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
 
     <!-- ============================================================ AGENTES -->
     <section class="page" id="p-agentes">
-      <h1>Agentes e MCP</h1>
+      <h1>Ajudantes</h1>
       <p class="sub">Tarefas que ele passou para o Claude Code e o Codex, e as ferramentas MCP que ele pode usar (como o Desigma).</p>
       <h2>Servidores MCP</h2>
       <div class="card" id="mcpBox"></div>
@@ -629,7 +636,7 @@ input.txt, .txt { background: #0A0A0A; border-color: rgba(255,255,255,.12); } in
 
     <!-- ============================================================ CONEXOES -->
     <section class="page" id="p-conexoes">
-      <h1>Conexões</h1>
+      <h1>Contas e conexões</h1>
       <p class="sub">O que o Donnie acompanha para o seu “Bom dia” e para responder melhor. Tudo é só leitura, e as senhas ficam criptografadas com a sua conta do Windows.</p>
 
       <div class="card brief" style="margin-top:20px">
@@ -1061,7 +1068,7 @@ async function loadFeed() {
       `<div class="fi${pend ? " pend" : ""}"><div class="ic" style="color:${e.kind === "erro" ? "var(--red)" : pend ? "var(--amber)" : "var(--soft)"}"><svg><use href="#i-${ICON[e.kind] || "sys"}"/></svg></div>
     <div class="b"><div class="t">${esc(e.title)}</div>${e.detail ? longTx(e.detail, `f${e.ts}|${e.title}`) : ""}</div><div class="w">${when(e.ts)}</div></div>`;
   }).join("");
-  $("feedList").innerHTML = html || '<div class="empty">Nada por aqui ainda.</div>';
+  $("feedList").innerHTML = html || '<div class="empty">Ainda não aconteceu nada. Fale com o Donnie e tudo aparece aqui, em ordem.</div>';
 }
 
 /* ---------------------------------------------------------------- markdown simples */
