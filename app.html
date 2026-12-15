@@ -96,6 +96,25 @@ nav .spacer { flex: 1; }
 .chip:hover { background: color-mix(in srgb, var(--s1) 25%, transparent); transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .horb, .horb::before, .horb::after { animation: none; } .light, .bigbtn, .chip { transition: none; } }
 
+.okbar { margin-top: 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--hair); background: var(--panel); display: flex; gap: 10px; align-items: center; }
+.okbar i { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--green)); box-shadow: 0 0 10px var(--c, var(--green)); flex: none; }
+.bcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } @media (max-width: 900px) { .bcards { grid-template-columns: 1fr; } }
+.bcard { position: relative; text-align: left; border: 1px solid var(--hair); background: var(--panel); border-radius: 20px; padding: 18px; cursor: pointer; min-height: 150px;
+  transition: transform .25s var(--spring), border-color .2s, background .2s; }
+.bcard:hover { transform: translateY(-3px); background: var(--panel2); }
+.bcard.on { border-color: var(--green); background: color-mix(in srgb, var(--green) 9%, var(--panel)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--green) 40%, transparent); }
+.bcard .em { font-size: 26px; } .bcard b { display: block; font-size: 15px; margin: 6px 0 4px; } .bcard span.d { color: var(--soft); }
+.bcard .tick { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: #0b1a14; display: none; place-items: center; }
+.bcard.on .tick { display: grid; } .bcard .tick svg { width: 14px; height: 14px; }
+.bcard .rec { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 99px; font-size: 11px; background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--green); }
+.provrows { display: grid; gap: 10px; }
+.prov2 { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--hair); background: var(--panel); flex-wrap: wrap; }
+.prov2 .dt { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); } .prov2 .tx { flex: 1; min-width: 200px; }
+.prov2 .keyrow { display: none; width: 100%; gap: 8px; } .prov2.open .keyrow { display: flex; } .prov2 .keyrow input { flex: 1; }
+.prow { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+.fcard h3 { font-size: 14px; margin-bottom: 2px; } .fcard .d { color: var(--soft); margin-bottom: 10px; } .fcard .chips { gap: 6px; }
+.fcard .chip { padding: 6px 12px; font-size: 12.5px; }
 main { position: relative; min-width: 0; min-height: 0; }
 .page { position: absolute; inset: 0; overflow-y: auto; padding: 26px 32px 40px; opacity: 0; pointer-events: none;
   transform: translateY(6px); transition: opacity .22s ease, transform .35s var(--spring); }
@@ -292,6 +311,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
   <symbol id="i-err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -326,6 +347,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
     <button data-p="memoria"><svg><use href="#i-brain"/></svg>Memória</button>
     <button data-p="mente"><svg><use href="#i-spark"/></svg>Como eu penso<span class="badge" id="mindBadge"></span></button>
     <button data-p="gravacoes"><svg><use href="#i-rec"/></svg>Reuniões e aulas</button>
+    <button data-p="cerebro"><svg><use href="#i-chip"/></svg>Cérebro</button>
+    <button data-p="funcoes"><svg><use href="#i-grid"/></svg>Funções</button>
     <button data-p="agentes"><svg><use href="#i-bot"/></svg>Ajudantes (avançado)</button>
     <button data-p="conexoes"><svg><use href="#i-link"/></svg>Contas e conexões</button>
     <div class="spacer"></div>
@@ -352,6 +375,34 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
           <div><h2>Hoje</h2><div class="card" id="hToday"></div></div>
           <div><h2>Tente dizer</h2><div class="card chips" id="hTry"></div></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ CEREBRO -->
+    <section class="page" id="p-cerebro">
+      <div class="home">
+        <h1>Como o Donnie pensa</h1>
+        <div class="sub">É a inteligência artificial que conversa e entende pedidos difíceis. Comandos simples (hora, timer, abrir app) funcionam sempre, mesmo sem internet.</div>
+        <div class="okbar" id="cbNow"></div>
+        <h2>Escolha o jeito</h2>
+        <div class="bcards" id="cbCards"></div>
+        <h2>Suas IAs na nuvem (grátis)</h2>
+        <div class="provrows" id="cbProvs"></div>
+        <h2>Privacidade</h2>
+        <div class="card"><label class="prow"><span><b>Posso usar a nuvem em assuntos particulares?</b><br><span class="muted">WhatsApp, e-mails e o que está na sua tela. Desligado: essas conversas ficam só no seu PC (mais lento).</span></span>
+          <label class="sw"><input type="checkbox" id="cbPriv"><span></span></label></label></div>
+        <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Avançado: modelo do PC</summary>
+          <div class="prow" style="margin-top:10px"><span class="muted">Modelo local (Ollama), usado sem internet ou quando a nuvem descansa.</span><select id="cbModel" style="width:260px"></select></div></details>
+      </div>
+    </section>
+
+    <!-- ============================================================ FUNCOES -->
+    <section class="page" id="p-funcoes">
+      <div class="home">
+        <h1>O que o Donnie sabe fazer</h1>
+        <div class="sub">É só falar do seu jeito. Clique em uma frase para testar agora: ela roda na Conversa.</div>
+        <input class="txt" id="fnSearch" placeholder="Buscar: alarme, pc, whatsapp, conta…" style="margin:14px 0 4px;width:100%;max-width:420px;height:40px;border-radius:12px">
+        <div class="fgrid" id="fnGrid"></div>
       </div>
     </section>
 
@@ -623,7 +674,7 @@ function go(p) {
   document.querySelectorAll("nav button[data-p]").forEach(b => b.classList.toggle("on", b.dataset.p === page));
   document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === "p-" + page));
   ({ atividade: loadFeed, tarefas: loadTasks, memoria: loadMemory, mente: loadMind, gravacoes: loadRec, agentes: loadAgents, ajustes: loadSettings, conexoes: loadConn,
-     conversa: () => { loadChat(true); loadAside(); }, inicio: loadHome }[page] || (() => {}))();
+     conversa: () => { loadChat(true); loadAside(); }, inicio: loadHome, cerebro: loadBrain, funcoes: loadFuncs }[page] || (() => {}))();
 }
 document.querySelectorAll("nav button[data-p]").forEach(b => b.onclick = () => go(b.dataset.p));
 
@@ -675,6 +726,61 @@ $("hWrite").onclick = () => { go("conversa"); setTimeout(() => $("input").focus(
 $("hNameOk").onclick = async () => { const v = $("hName").value.trim(); if (!v) return; await api("set_setting", "nome", v); toast("Prazer, " + v + "!"); loadHome(); };
 $("hName").onkeydown = e => { if (e.key === "Enter") $("hNameOk").click(); };
 setInterval(() => { if (page === "inicio") loadHome(); }, 6000);
+
+/* ---------------------------------------------------------------- cerebro */
+const BRAINS = [["auto", "⚡", "Automático grátis", "Usa a IA grátis da nuvem e, se o limite do dia acabar, troca sozinho para a reserva ou para o seu PC. É o jeito mais fácil.", true],
+  ["local", "🔒", "Só no meu PC", "Privado e funciona sem internet, mas é mais lento e precisa de um computador forte.", false],
+  ["groq", "☁️", "Só na nuvem", "Respostas rápidas e espertas pela internet. Se a nuvem falhar, o Donnie avisa em vez de usar o PC.", false]];
+async function loadBrain() {
+  const s = await api("status") || {}, set = s.settings || {}, cur = set.brain || "auto";
+  $("cbCards").innerHTML = BRAINS.map(b => `<button class="bcard ${b[0] === cur ? "on" : ""}" data-b="${b[0]}"><span class="tick"><svg><use href="#i-ok"/></svg></span><span class="em">${b[1]}</span>
+    <b>${b[2]}${b[4] ? '<span class="rec">Recomendado</span>' : ""}</b><span class="d">${b[3]}</span></button>`).join("");
+  $("cbCards").querySelectorAll("[data-b]").forEach(c => c.onclick = async () => { await api("set_setting", "brain", c.dataset.b); toast("Cérebro: " + c.querySelector("b").firstChild.textContent); loadBrain(); });
+  const g = s.groq || {}, m = s.gemini || {}, nuvem = g.key || m.key;
+  const now = cur === "local" || (!nuvem && cur !== "groq") ? ["var(--amber)", "Agora estou pensando no seu PC. Conecte uma IA grátis abaixo para respostas rápidas."]
+    : (g.paused_s > 0 && !(m.key && !m.paused_s)) ? ["var(--amber)", `A IA grátis está descansando (volta em ~${Math.ceil(g.paused_s / 60)} min). Uso o seu PC enquanto isso.`]
+    : ["var(--green)", "Tudo certo: estou pensando na nuvem, e o PC fica de reserva."];
+  $("cbNow").style.setProperty("--c", now[0]); $("cbNow").innerHTML = `<i></i><span>${now[1]}</span>`;
+  const P = [["groq", "Groq", "Principal, muito rápida. Crie a chave grátis em console.groq.com/keys.", g], ["gemini", "Gemini (reserva)", "Entra quando a Groq descansa. Chave grátis em aistudio.google.com/apikey.", m]];
+  $("cbProvs").innerHTML = P.map(([id, nome, dica, st]) => {
+    const c = !st.key ? "var(--faint)" : st.paused_s ? "var(--amber)" : "var(--green)";
+    const t = !st.key ? "Não conectada. " + dica : st.paused_s ? `Descansando: ${st.why || "limite do dia"} (volta em ${Math.ceil(st.paused_s / 60)} min)` : "Conectada e funcionando" + (st.model ? " · " + st.model : "") + ".";
+    return `<div class="prov2" style="--c:${c}" data-p="${id}"><i class="dt"></i><div class="tx"><b>${nome}</b><br><span class="muted">${esc(t)}</span></div>
+      <button class="btn ${st.key ? "" : "pri"}" data-open="${id}">${st.key ? "Trocar chave" : "Conectar"}</button>
+      <div class="keyrow"><input class="txt" type="password" autocomplete="off" placeholder="Cole a chave aqui (fica protegida pela sua conta do Windows)"><button class="btn pri" data-save="${id}">Salvar e testar</button></div></div>`;
+  }).join("");
+  $("cbProvs").querySelectorAll("[data-open]").forEach(b => b.onclick = () => b.closest(".prov2").classList.toggle("open"));
+  $("cbProvs").querySelectorAll("[data-save]").forEach(b => b.onclick = async () => {
+    const row = b.closest(".prov2"), inp = row.querySelector("input"); b.textContent = "Testando…";
+    const r = await api(b.dataset.save === "groq" ? "set_groq_key" : "set_cloud_key", ...(b.dataset.save === "groq" ? [inp.value] : ["gemini", inp.value])) || {};
+    inp.value = ""; toast(r.ok ? "Conectada!" : (r.msg || "Não respondeu")); loadBrain();
+  });
+  $("cbPriv").checked = !!set.cloud_private;
+  $("cbPriv").onchange = e => { api("set_setting", "cloud_private", e.target.checked); toast(e.target.checked ? "Liberado na nuvem" : "Fica só no PC"); };
+  const models = await api("models") || [], mc = set.model || "";
+  $("cbModel").innerHTML = '<option value="">Padrão (rápido)</option>' + models.map(x => `<option ${x === mc ? "selected" : ""}>${esc(x)}</option>`).join("");
+  $("cbModel").onchange = () => { api("set_setting", "model", $("cbModel").value); toast("Modelo trocado"); };
+}
+
+/* ---------------------------------------------------------------- funcoes */
+const FUNCS = [
+  ["⏰", "Alarmes e lembretes", "Acordar, lembrar de algo, avisar na hora certa.", ["Me acorda amanhã às 6 e meia", "Me lembra de beber água em 30 minutos", "Quais são meus lembretes?"]],
+  ["🍅", "Foco e timers", "Pomodoro, contagem regressiva e hábitos saudáveis (também aparece na ilha).", ["Começa um pomodoro", "Timer de 10 minutos", "Quanto falta no timer?"]],
+  ["🖥", "Meu computador", "Saber como está a máquina e abrir o que você precisa.", ["Como está meu PC?", "Abre a calculadora", "Quanto de bateria eu tenho?"]],
+  ["📅", "Contas e datas", "Feriados, quantos dias faltam e continhas rápidas.", ["Quanto falta para o carnaval?", "Quando é a Páscoa?", "Quanto é 15 por cento de 80?"]],
+  ["🌦", "Clima", "Previsão do tempo da sua cidade.", ["Vai chover hoje?", "Qual a previsão para amanhã?"]],
+  ["💬", "WhatsApp e e-mail", "Ler o que chegou e responder (sempre pergunto antes de enviar).", ["Ler o WhatsApp", "Tem e-mail importante?"]],
+  ["🌐", "Tradução e dúvidas", "Traduz, explica e responde com a IA.", ["Como se diz obrigado em inglês?", "Explica o que é inflação"]],
+  ["🎲", "Diversão", "Pequenos extras para o dia a dia.", ["Cara ou coroa?", "Me conta uma curiosidade"]],
+];
+function loadFuncs() {
+  const q = ($("fnSearch").value || "").toLowerCase();
+  const list = FUNCS.filter(f => !q || (f[1] + " " + f[2] + " " + f[3].join(" ")).toLowerCase().includes(q));
+  $("fnGrid").innerHTML = list.length ? list.map(f => `<div class="card fcard"><div style="font-size:24px">${f[0]}</div><h3>${f[1]}</h3><div class="d">${f[2]}</div>
+    <div class="chips">${f[3].map(t => `<button class="chip">${esc(t)}</button>`).join("")}</div></div>`).join("") : '<div class="muted">Nada com esse nome ainda. Tente outra palavra.</div>';
+  $("fnGrid").querySelectorAll(".chip").forEach(c => c.onclick = async () => { await api("send_text", c.textContent, false); go("conversa"); });
+}
+$("fnSearch").oninput = loadFuncs;
 
 /* ---------------------------------------------------------------- estado (barra de titulo) */
 const STATES = { aguardando: ["Esperando você", "#6C63FF"], ouvindo: ["Ouvindo", "#7FFFD4"], entendendo: ["Entendendo", "#5AA9FF"],
