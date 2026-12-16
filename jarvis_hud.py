@@ -476,6 +476,7 @@ class App:
         threading.Thread(target=self.luz.run, daemon=True).start()
         threading.Thread(target=pc.contar_tela, args=(self._bd_stop,), name="tempo-de-tela", daemon=True).start()
         self.tarefas = painel_tarefas.Tarefas()
+        threading.Thread(target=lambda: (time.sleep(20), painel_busca.varrer_discos()), name="busca-discos", daemon=True).start()
         self.clip = painel_clip.Historico(lambda: bool(self.assistant.settings.get("clip_on", True)))
         threading.Thread(target=self.clip.vigiar, args=(self._bd_stop,), name="copiados", daemon=True).start()
         threading.Thread(target=self._avisos_volume, name="avisos-volume", daemon=True).start()
@@ -977,8 +978,11 @@ class Api:
     def busca(self, q: str = "") -> list:
         return painel_busca.buscar(q)
 
-    def busca_abrir(self, caminho: str) -> bool:
-        return painel_busca.abrir(caminho)
+    def busca_abrir(self, caminho: str, pasta: bool = False) -> bool:
+        return painel_busca.abrir(caminho, bool(pasta))
+
+    def busca_icone(self, caminho: str) -> str | None:
+        return painel_busca.icone(caminho)
 
     # --- aba Tarefas: lista com prazo em linguagem normal + bloco de notas ---
     def tarefas_lista(self) -> list:
