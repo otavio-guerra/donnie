@@ -504,9 +504,11 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 #p-ajustes .cols > .list, #p-ajustes .cols > .seg, #p-ajustes .cols > .slider { break-inside: avoid; }
 #p-ajustes .cols > .sec { break-after: avoid; margin-top: 8px; }
 /* ---------- tarefas */
-#p-tarefas { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-content: start; }
+#p-tarefas { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; align-content: start; }
 #p-tarefas .tcol { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 #p-tarefas input[type=text] { flex: 1; min-width: 0; height: 34px; border-radius: 17px; border: 1px solid #ffffff1f; background: #ffffff0d; color: inherit; padding: 0 14px; font: inherit; font-size: 13px; }
+#p-tarefas .sec { display: flex; align-items: center; }
+#tAdd { flex: none; background: #F2F2EE; color: #0B0B0B; font-weight: 600; }
 #tList { display: flex; flex-direction: column; gap: 5px; }
 .task { display: flex; align-items: center; gap: 8px; background: #ffffff0d; border-radius: 14px; padding: 7px 8px 7px 10px; }
 .task .ck { flex: none; width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid #ffffff59; background: none; color: #0B0B0B; font-size: 12px; line-height: 1; cursor: pointer; padding: 0; }
@@ -674,8 +676,9 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
         <!-- =========================== TAREFAS =========================== -->
         <section class="page" id="p-tarefas">
           <div class="tcol">
-            <div class="clipbar"><input id="tIn" type="text" maxlength="300" placeholder="Nova tarefa (ex.: pagar aluguel sexta às 18h)" autocomplete="off">
-              <button class="chip" id="tClear">Limpar feitas</button></div>
+            <div class="clipbar"><input id="tIn" type="text" maxlength="300" placeholder="Ex.: pagar aluguel sexta às 18h" autocomplete="off">
+              <button class="chip" id="tAdd">Adicionar</button></div>
+            <div class="sec">Tarefas <button class="chip" id="tClear" style="margin-left:auto">Limpar feitas</button></div>
             <div id="tList"></div>
           </div>
           <div class="tcol">
@@ -1519,7 +1522,9 @@ async function tarefasLoad(withNote) {
     $("tList").innerHTML = ts.length ? ts.map(t => `<div class="task${t.feita ? " done" : ""}" data-id="${t.id}"><button class="ck" aria-label="${t.feita ? "Desmarcar" : "Concluir"}">${t.feita ? "✓" : ""}</button><div class="tt">${esc(t.texto)}${t.dia ? `<span class="td${t.atrasada ? " late" : ""}">${fmtDia(t.dia, t.hora)}</span>` : ""}</div><button class="tx" aria-label="Apagar">×</button></div>`).join("") : '<div class="empty">Nenhuma tarefa. Escreva uma acima.</div>'; }
   if (withNote && !notaLoaded) { $("nota").value = (await api("nota_get")) || ""; notaLoaded = true; }
 }
-$("tIn").onkeydown = async e => { if (e.key !== "Enter" || !$("tIn").value.trim()) return; const v = $("tIn").value; $("tIn").value = ""; await api("tarefas_add", v); tarefasLoad(); };
+async function tarefaAdd() { const v = $("tIn").value.trim(); if (!v) return; $("tIn").value = ""; await api("tarefas_add", v); tarefasLoad(); }
+$("tIn").onkeydown = e => { if (e.key === "Enter") tarefaAdd(); };
+$("tAdd").onclick = tarefaAdd;
 $("tList").addEventListener("click", async e => { const row = e.target.closest(".task"); if (!row) return; const id = +row.dataset.id;
   if (e.target.closest(".ck")) await api("tarefas_alternar", id); else if (e.target.closest(".tx")) await api("tarefas_apagar", id); else return; tarefasLoad(); });
 $("tClear").onclick = async () => { await api("tarefas_limpar"); tarefasLoad(); };
