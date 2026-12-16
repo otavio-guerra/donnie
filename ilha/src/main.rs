@@ -29,7 +29,7 @@ const TIMER_W: f32 = 170.0;
 const MEDIA_W: f32 = 272.0;
 const SIDE: f32 = 14.0; // respiro entre a borda da pilula e o que vai dentro
 const ORB_K: f32 = 0.38; // raio da luz = meia altura x isto
-const BODY_A: f32 = 0.72; // corpo um pouco translucido: o vidro desfocado aparece por tras
+const BODY_A: f32 = 1.0; // corpo opaco: preto absoluto, igual ao painel aberto e a moldura do monitor
 const GLUE_R: f32 = 13.0; // raio dos cantos de baixo quando colada no topo
 const PAD: f32 = 22.0;
 const EDGE: i32 = 10;
@@ -417,7 +417,7 @@ impl Ilha {
             for px in x0..x1 {
                 let (xf, yf) = (px as f32, py as f32);
                 // capsula (raio = metade da altura)
-                let (d, ny, ds) = if glued {
+                let (d, _ny, ds) = if glued {
                     // retangulo que passa da borda de cima: topo reto, so os cantos de baixo redondos
                     let ext = GLUE_R + 6.0;
                     let (bcy, bhh) = (cy - ext / 2.0, hh + ext / 2.0);
@@ -448,12 +448,10 @@ impl Ilha {
                     grgb = [col[0] * ga, col[1] * ga, col[2] * ga];
                 }
                 let inside = clamp01(0.5 - d);
-                let top_l = clamp01(1.0 - (yf - (cy - hh)) / h.max(1.0));
                 let rim = (-((d + 0.8) * (d + 0.8)) / (2.0 * 0.49)).exp();
-                let light = clamp01(-ny);
                 let mut rgb = [0.0f32; 3];
                 for c in 0..3 {
-                    let mut b = BODY[c] + top_l.powi(3) * 0.05 + rim * (0.05 + 0.20 * light.powf(1.6));
+                    let mut b = BODY[c]; // sem brilho de topo nem fio de luz na borda: preto chapado
                     if g_amt > 0.01 {
                         b += rim * g_amt * 0.35 * (grgb[c] / ga.max(1e-3));
                     }
