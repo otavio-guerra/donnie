@@ -503,6 +503,20 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 #p-ajustes .cols { column-count: 2; column-gap: 12px; }
 #p-ajustes .cols > .list, #p-ajustes .cols > .seg, #p-ajustes .cols > .slider { break-inside: avoid; }
 #p-ajustes .cols > .sec { break-after: avoid; margin-top: 8px; }
+/* ---------- copiados */
+#p-clip { display: flex; flex-direction: column; gap: 8px; }
+.clipbar { display: flex; align-items: center; gap: 8px; }
+.clipbar input[type=search] { flex: 1; min-width: 0; height: 34px; border-radius: 17px; border: 1px solid var(--line, #ffffff1f); background: #ffffff0d; color: inherit; padding: 0 14px; font: inherit; font-size: 13px; }
+#clipList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-content: start; }
+.clip { background: #ffffff0d; border-radius: 14px; padding: 8px 10px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.clip.pin { box-shadow: inset 0 0 0 1px #ffffff40; }
+.clip .ct { font-size: 12.5px; line-height: 1.35; max-height: 3.9em; overflow: hidden; cursor: pointer; word-break: break-word; transition: color .2s; }
+.clip .ct.done { color: #8CF0C4; }
+.clip .cm { display: flex; align-items: center; gap: 4px; font-size: 11px; opacity: .65; }
+.clip .cm span { margin-right: auto; }
+.clip .cm button { background: none; border: 0; color: inherit; font: inherit; padding: 2px 6px; border-radius: 8px; cursor: pointer; }
+.clip .cm button:hover { background: #ffffff1a; }
+#p-clip .hint, #p-clip .empty { grid-column: 1 / -1; font-size: 11.5px; opacity: .55; text-align: center; padding: 6px; }
 </style>
 </head>
 <body>
@@ -641,6 +655,15 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
         </section>
 
         <!-- =========================== Memoria =========================== -->
+        <!-- =========================== COPIADOS =========================== -->
+        <section class="page" id="p-clip">
+          <div class="clipbar"><input id="clipQ" type="search" placeholder="Buscar nos copiados" autocomplete="off">
+            <label class="sw" title="Guardar o que você copia"><input type="checkbox" id="clipOn" checked><span></span></label>
+            <button class="chip" id="clipClear">Limpar</button></div>
+          <div id="clipList"></div>
+          <div class="hint" id="clipHint">Só texto, guardado na memória deste PC. Copiados de gerenciadores de senha não entram. Só o que você fixa fica salvo no disco.</div>
+        </section>
+
         <section class="page" id="p-mem">
           <div class="list">
             <div class="item"><div><div class="k">Aprender meu jeito de falar</div><div class="hint" id="viSub">Desligado. Nada é analisado.</div></div>
@@ -856,6 +879,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
       <button data-p="p-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Feed<span class="badge" id="badge">0</span></button>
       <button data-p="p-modos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="3.5"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Modos</button>
       <button data-p="p-pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>PC</button>
+      <button data-p="p-clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>Copiados</button>
       <button data-p="p-mem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3v.3A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0V4zM15 4a3 3 0 0 1 3 3v.3A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0V4z"/></svg>Memória</button>
       <button data-p="p-ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
     </nav>
@@ -994,6 +1018,7 @@ function refreshPage() {
   if (page === "p-ajustes") { loadSources(); loadActions(); }
   if (page === "p-agora") { loadBriefCard(); npTick(); }
   if (page === "p-pc") pcTick();
+  if (page === "p-clip") clipTick();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
 window.openSettings = () => go("p-ajustes");  // compatibilidade com o modo de teste
@@ -1071,7 +1096,7 @@ $("micSel").onchange = e => api("set_setting", "mic_device", e.target.value);
 $("model").onchange = e => api("set_setting", "model", e.target.value);
 function toggleLearn() { const on = !(settings && settings.learning); api("set_setting", "learning", on); if (settings) settings.learning = on; render(); }
 
-const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-mem": "Memória" };
+const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-clip": "Copiados", "p-mem": "Memória" };
 function applyTabs(off) {
   off = Array.isArray(off) ? off : [];
   document.querySelectorAll("nav button").forEach(b => { b.hidden = off.includes(b.dataset.p); });
@@ -1084,7 +1109,7 @@ function applyTabs(off) {
   });
 }
 function applySettings(s) {
-  settings = s; applyTabs(s.tabs_off);
+  settings = s; applyTabs(s.tabs_off); $("clipOn").checked = s.clip_on !== false;
   showSpeed(+s.voice_speed);
   segTo("lenSeg", s.length); segTo("thinkSeg", s.think || "auto"); segTo("brainSeg", s.brain || "auto"); $("cloudPriv").checked = !!s.cloud_private; segTo("sttSeg", s.whisper_model || "base"); segTo("packSeg", s.sound_pack || "vidro");
   const set = (id, v, txt) => { $(id).value = v; paint($(id)); };
@@ -1452,6 +1477,29 @@ $("pcApps").addEventListener("click", async e => {
   pcSure = null; await api("pc_close", pid, false); setTimeout(pcTick, 700);  // fecha com educacao: o app pode perguntar se salva
 });
 setInterval(pcTick, 2000);
+
+/* ---------- copiados */
+let clipKey = "", clipBusy = false;
+async function clipTick() {
+  if (clipBusy || page !== "p-clip") return;
+  clipBusy = true;
+  try {
+    const q = $("clipQ").value, its = (await api("clip_lista", q)) || [];
+    const key = JSON.stringify(its); if (key === clipKey) return; clipKey = key;
+    $("clipList").innerHTML = its.length ? its.map(i => `<div class="clip${i.fixo ? " pin" : ""}" data-id="${i.id}"><div class="ct" title="Clique para copiar de novo">${esc(i.texto)}</div><div class="cm"><span>${i.hora}</span><button data-a="fixar" aria-label="${i.fixo ? "Desafixar" : "Fixar"}">${i.fixo ? "Fixado" : "Fixar"}</button><button data-a="apagar" aria-label="Apagar">Apagar</button></div></div>`).join("")
+      : `<div class="empty">${q ? "Nada encontrado." : "Copie um texto e ele aparece aqui."}</div>`;
+  } finally { clipBusy = false; }
+}
+$("clipList").addEventListener("click", async e => {
+  const row = e.target.closest(".clip"); if (!row) return; const id = +row.dataset.id, a = e.target.closest("button")?.dataset.a;
+  if (a) { await api(a === "fixar" ? "clip_fixar" : "clip_apagar", id); }
+  else { const ok = await api("clip_usar", id); const ct = row.querySelector(".ct"); ct.classList.add("done"); setTimeout(() => ct.classList.remove("done"), 700); if (!ok) return; }
+  clipKey = ""; clipTick();
+});
+$("clipQ").oninput = () => { clipKey = ""; clipTick(); };
+$("clipClear").onclick = async () => { await api("clip_limpar"); clipKey = ""; clipTick(); };
+$("clipOn").onchange = e => { api("set_setting", "clip_on", e.target.checked); if (settings) settings.clip_on = e.target.checked; };
+setInterval(clipTick, 1500);
 let npM = null, npGot = 0, npVolSlide = false;
 const npFmt = x => { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
 const ICO_PAUSE = '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>', ICO_PLAY = '<path d="M7 5v14l11-7z"/>';
