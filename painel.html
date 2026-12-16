@@ -503,6 +503,17 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 #p-ajustes .cols { column-count: 2; column-gap: 12px; }
 #p-ajustes .cols > .list, #p-ajustes .cols > .seg, #p-ajustes .cols > .slider { break-inside: avoid; }
 #p-ajustes .cols > .sec { break-after: avoid; margin-top: 8px; }
+/* ---------- hoje */
+#p-hoje { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+#p-hoje .tcol { min-width: 0; display: flex; flex-direction: column; gap: 8px; } #p-hoje .sec { display: flex; align-items: center; } #calTitulo::first-letter { text-transform: uppercase; }
+#cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+#cal b { font-weight: 500; font-size: 10.5px; opacity: .5; }
+#cal span { padding: 4px 0; border-radius: 10px; position: relative; }
+#cal span.hoje { background: #F2F2EE; color: #0B0B0B; font-weight: 700; }
+#cal span.tem::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: #8CF0C4; }
+#cal span.hoje.tem::after { background: #0B0B0B; }
+.disco { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; } .disco small { opacity: .6; min-width: 74px; text-align: right; }
+.disco .barra { flex: 1; height: 6px; border-radius: 3px; background: #ffffff1a; overflow: hidden; } .disco .barra i { display: block; height: 100%; background: #F2F2EE; } .disco .barra i.cheio { background: #FF8A8A; }
 /* ---------- tarefas */
 #p-tarefas { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; align-content: start; }
 #p-tarefas .tcol { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -673,6 +684,20 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
         </section>
 
         <!-- =========================== Memoria =========================== -->
+        <!-- =========================== HOJE =========================== -->
+        <section class="page" id="p-hoje">
+          <div class="tcol">
+            <div class="sec"><span id="calTitulo"></span><span style="margin-left:auto;display:flex;gap:4px"><button class="chip" id="calPrev" aria-label="Mês anterior">‹</button><button class="chip" id="calHoje">Hoje</button><button class="chip" id="calNext" aria-label="Próximo mês">›</button></span></div>
+            <div id="cal"></div>
+          </div>
+          <div class="tcol">
+            <div class="sec">Clima</div>
+            <div class="list"><div class="item" id="clima"><span class="k">Carregando…</span></div></div>
+            <div class="sec">Espaço livre nos discos</div>
+            <div id="discos"></div>
+          </div>
+        </section>
+
         <!-- =========================== TAREFAS =========================== -->
         <section class="page" id="p-tarefas">
           <div class="tcol">
@@ -911,6 +936,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
       <button data-p="p-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Feed<span class="badge" id="badge">0</span></button>
       <button data-p="p-modos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="3.5"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Modos</button>
       <button data-p="p-pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>PC</button>
+      <button data-p="p-hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Hoje</button>
       <button data-p="p-tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg>Tarefas</button>
       <button data-p="p-clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>Copiados</button>
       <button data-p="p-mem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3v.3A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0V4zM15 4a3 3 0 0 1 3 3v.3A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0V4z"/></svg>Memória</button>
@@ -1053,6 +1079,7 @@ function refreshPage() {
   if (page === "p-pc") pcTick();
   if (page === "p-clip") clipTick();
   if (page === "p-tarefas") tarefasLoad(true);
+  if (page === "p-hoje") hojeLoad();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
 window.openSettings = () => go("p-ajustes");  // compatibilidade com o modo de teste
@@ -1130,7 +1157,7 @@ $("micSel").onchange = e => api("set_setting", "mic_device", e.target.value);
 $("model").onchange = e => api("set_setting", "model", e.target.value);
 function toggleLearn() { const on = !(settings && settings.learning); api("set_setting", "learning", on); if (settings) settings.learning = on; render(); }
 
-const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-tarefas": "Tarefas", "p-clip": "Copiados", "p-mem": "Memória" };
+const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-hoje": "Hoje", "p-tarefas": "Tarefas", "p-clip": "Copiados", "p-mem": "Memória" };
 function applyTabs(off) {
   off = Array.isArray(off) ? off : [];
   document.querySelectorAll("nav button").forEach(b => { b.hidden = off.includes(b.dataset.p); });
@@ -1511,6 +1538,28 @@ $("pcApps").addEventListener("click", async e => {
   pcSure = null; await api("pc_close", pid, false); setTimeout(pcTick, 700);  // fecha com educacao: o app pode perguntar se salva
 });
 setInterval(pcTick, 2000);
+
+/* ---------- hoje: calendario, clima, discos */
+let calMes = new Date(); calMes.setDate(1); let calDias = {};
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function calDraw() {
+  const ini = new Date(calMes), hojeS = ymd(new Date()), vazios = ini.getDay(), n = new Date(ini.getFullYear(), ini.getMonth() + 1, 0).getDate();
+  $("calTitulo").textContent = ini.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  let h = "dom seg ter qua qui sex sáb".split(" ").map(d => `<b>${d}</b>`).join("") + "<i></i>".repeat(vazios);
+  for (let d = 1; d <= n; d++) { const k = ymd(new Date(ini.getFullYear(), ini.getMonth(), d)), c = calDias[k];
+    h += `<span class="${k === hojeS ? "hoje" : ""}${c ? " tem" : ""}"${c ? ` title="${c} tarefa(s)"` : ""}>${d}</span>`; }
+  $("cal").innerHTML = h;
+}
+async function hojeLoad() {
+  api("tarefas_lista").then(ts => { calDias = {}; (ts || []).forEach(t => { if (t.dia && !t.feita) calDias[t.dia] = (calDias[t.dia] || 0) + 1; }); calDraw(); });
+  calDraw();
+  const r = await api("hoje_info"); if (!r) return; const c = r.clima;
+  $("clima").innerHTML = c ? `<span class="k">${esc(c.city)} <small style="opacity:.6">${esc(c.sky)}</small></span><span><b style="font-size:20px">${c.now}°</b> <small style="opacity:.65">${c.min}° / ${c.max}° · chuva ${c.rain}%</small></span>` : '<span class="k" style="opacity:.6">Sem clima. Escolha a cidade em Ajustes.</span>';
+  $("discos").innerHTML = r.discos.map(d => { const usado = Math.round(100 - d.livre_gb / d.total_gb * 100); return `<div class="disco"><span>${d.nome}</span><div class="barra"><i style="width:${usado}%" class="${usado > 90 ? "cheio" : ""}"></i></div><small>${d.livre_gb} GB livres</small></div>`; }).join("");
+}
+$("calPrev").onclick = () => { calMes.setMonth(calMes.getMonth() - 1); calDraw(); };
+$("calNext").onclick = () => { calMes.setMonth(calMes.getMonth() + 1); calDraw(); };
+$("calHoje").onclick = () => { calMes = new Date(); calMes.setDate(1); calDraw(); };
 
 /* ---------- tarefas e notas */
 const fmtDia = (d, h) => { if (!d) return ""; const hoje = new Date(), t = new Date(d + "T00:00"), dif = Math.round((t - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 864e5);

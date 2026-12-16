@@ -950,6 +950,24 @@ class Api:
             why = "chave recusada" if code in (401, 403) else f"{type(e).__name__}"
             return {"ok": False, "msg": f"Chave salva, mas o teste falhou ({why})."}
 
+    # --- aba Hoje: clima (Open-Meteo, cidade dos Ajustes, cache de 10 min) e espaco dos discos ---
+    def hoje_info(self) -> dict:
+        import bomdia
+        import shutil
+
+        c = getattr(self, "_clima_cache", None)
+        if not c or time.time() - c[0] > 600:
+            w = bomdia.weather(self._app.assistant.settings)
+            c = self._clima_cache = (time.time() if w else time.time() - 540, w)  # falha: tenta de novo em 1 min
+        discos = []
+        for letra in "CDEFGH":
+            try:
+                u = shutil.disk_usage(f"{letra}:\\")
+                discos.append({"nome": letra + ":", "livre_gb": round(u.free / 2**30), "total_gb": round(u.total / 2**30)})
+            except OSError:
+                pass
+        return {"clima": c[1], "discos": discos}
+
     # --- aba Tarefas: lista com prazo em linguagem normal + bloco de notas ---
     def tarefas_lista(self) -> list:
         return self._app.tarefas.lista()
