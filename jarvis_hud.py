@@ -36,6 +36,7 @@ import hud_ilha_rust  # noqa: E402
 import hud_luz  # noqa: E402
 import painel_pc as pc  # noqa: E402
 import painel_clip  # noqa: E402
+import painel_tarefas  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -473,6 +474,7 @@ class App:
         self.panel.events.loaded += self._on_shown  # o "mostrar sozinho" do pywebview acontece no carregamento
         threading.Thread(target=self.luz.run, daemon=True).start()
         threading.Thread(target=pc.contar_tela, args=(self._bd_stop,), name="tempo-de-tela", daemon=True).start()
+        self.tarefas = painel_tarefas.Tarefas()
         self.clip = painel_clip.Historico(lambda: bool(self.assistant.settings.get("clip_on", True)))
         threading.Thread(target=self.clip.vigiar, args=(self._bd_stop,), name="copiados", daemon=True).start()
         threading.Thread(target=self._avisos_volume, name="avisos-volume", daemon=True).start()
@@ -947,6 +949,28 @@ class Api:
             code = getattr(e, "code", None)
             why = "chave recusada" if code in (401, 403) else f"{type(e).__name__}"
             return {"ok": False, "msg": f"Chave salva, mas o teste falhou ({why})."}
+
+    # --- aba Tarefas: lista com prazo em linguagem normal + bloco de notas ---
+    def tarefas_lista(self) -> list:
+        return self._app.tarefas.lista()
+
+    def tarefas_add(self, texto: str) -> dict | None:
+        return self._app.tarefas.add(texto)
+
+    def tarefas_alternar(self, id_: int) -> None:
+        self._app.tarefas.alternar(id_)
+
+    def tarefas_apagar(self, id_: int) -> None:
+        self._app.tarefas.apagar(id_)
+
+    def tarefas_limpar(self) -> None:
+        self._app.tarefas.limpar_feitas()
+
+    def nota_get(self) -> str:
+        return self._app.tarefas.nota()
+
+    def nota_set(self, texto: str) -> None:
+        self._app.tarefas.nota(texto)
 
     # --- aba Copiados: historico da area de transferencia (so texto) ---
     def clip_lista(self, q: str = "") -> list:

@@ -503,6 +503,22 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 #p-ajustes .cols { column-count: 2; column-gap: 12px; }
 #p-ajustes .cols > .list, #p-ajustes .cols > .seg, #p-ajustes .cols > .slider { break-inside: avoid; }
 #p-ajustes .cols > .sec { break-after: avoid; margin-top: 8px; }
+/* ---------- tarefas */
+#p-tarefas { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-content: start; }
+#p-tarefas .tcol { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#p-tarefas input[type=text] { flex: 1; min-width: 0; height: 34px; border-radius: 17px; border: 1px solid #ffffff1f; background: #ffffff0d; color: inherit; padding: 0 14px; font: inherit; font-size: 13px; }
+#tList { display: flex; flex-direction: column; gap: 5px; }
+.task { display: flex; align-items: center; gap: 8px; background: #ffffff0d; border-radius: 14px; padding: 7px 8px 7px 10px; }
+.task .ck { flex: none; width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid #ffffff59; background: none; color: #0B0B0B; font-size: 12px; line-height: 1; cursor: pointer; padding: 0; }
+.task.done .ck { background: #8CF0C4; border-color: #8CF0C4; }
+.task .tt { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.3; word-break: break-word; }
+.task.done .tt { opacity: .45; text-decoration: line-through; }
+.task .td { display: block; font-size: 11px; opacity: .6; }
+.task .td.late { color: #FF8A8A; opacity: 1; }
+.task .tx { flex: none; background: none; border: 0; color: inherit; opacity: .4; font-size: 16px; cursor: pointer; padding: 0 4px; }
+.task .tx:hover { opacity: 1; }
+#nota { width: 100%; min-height: 150px; resize: none; border-radius: 14px; border: 1px solid #ffffff1f; background: #ffffff0d; color: inherit; padding: 10px 12px; font: inherit; font-size: 13px; line-height: 1.45; box-sizing: border-box; }
+#p-tarefas .empty { font-size: 11.5px; opacity: .55; text-align: center; padding: 8px; }
 /* ---------- copiados */
 #p-clip { display: flex; flex-direction: column; gap: 8px; }
 .clipbar { display: flex; align-items: center; gap: 8px; }
@@ -655,6 +671,19 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
         </section>
 
         <!-- =========================== Memoria =========================== -->
+        <!-- =========================== TAREFAS =========================== -->
+        <section class="page" id="p-tarefas">
+          <div class="tcol">
+            <div class="clipbar"><input id="tIn" type="text" maxlength="300" placeholder="Nova tarefa (ex.: pagar aluguel sexta às 18h)" autocomplete="off">
+              <button class="chip" id="tClear">Limpar feitas</button></div>
+            <div id="tList"></div>
+          </div>
+          <div class="tcol">
+            <div class="sec">Bloco de notas <span class="hint" id="nSaved"></span></div>
+            <textarea id="nota" placeholder="Escreva à vontade. Salva sozinho." spellcheck="false"></textarea>
+          </div>
+        </section>
+
         <!-- =========================== COPIADOS =========================== -->
         <section class="page" id="p-clip">
           <div class="clipbar"><input id="clipQ" type="search" placeholder="Buscar nos copiados" autocomplete="off">
@@ -879,6 +908,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
       <button data-p="p-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Feed<span class="badge" id="badge">0</span></button>
       <button data-p="p-modos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="3.5"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Modos</button>
       <button data-p="p-pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>PC</button>
+      <button data-p="p-tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg>Tarefas</button>
       <button data-p="p-clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>Copiados</button>
       <button data-p="p-mem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3v.3A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0V4zM15 4a3 3 0 0 1 3 3v.3A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0V4z"/></svg>Memória</button>
       <button data-p="p-ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
@@ -1019,6 +1049,7 @@ function refreshPage() {
   if (page === "p-agora") { loadBriefCard(); npTick(); }
   if (page === "p-pc") pcTick();
   if (page === "p-clip") clipTick();
+  if (page === "p-tarefas") tarefasLoad(true);
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
 window.openSettings = () => go("p-ajustes");  // compatibilidade com o modo de teste
@@ -1096,7 +1127,7 @@ $("micSel").onchange = e => api("set_setting", "mic_device", e.target.value);
 $("model").onchange = e => api("set_setting", "model", e.target.value);
 function toggleLearn() { const on = !(settings && settings.learning); api("set_setting", "learning", on); if (settings) settings.learning = on; render(); }
 
-const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-clip": "Copiados", "p-mem": "Memória" };
+const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-tarefas": "Tarefas", "p-clip": "Copiados", "p-mem": "Memória" };
 function applyTabs(off) {
   off = Array.isArray(off) ? off : [];
   document.querySelectorAll("nav button").forEach(b => { b.hidden = off.includes(b.dataset.p); });
@@ -1477,6 +1508,22 @@ $("pcApps").addEventListener("click", async e => {
   pcSure = null; await api("pc_close", pid, false); setTimeout(pcTick, 700);  // fecha com educacao: o app pode perguntar se salva
 });
 setInterval(pcTick, 2000);
+
+/* ---------- tarefas e notas */
+const fmtDia = (d, h) => { if (!d) return ""; const hoje = new Date(), t = new Date(d + "T00:00"), dif = Math.round((t - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 864e5);
+  const nome = dif === 0 ? "Hoje" : dif === 1 ? "Amanhã" : dif === -1 ? "Ontem" : t.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(".", ""); return h ? nome + " " + h : nome; };
+let tKey = "", notaT = 0, notaLoaded = false;
+async function tarefasLoad(withNote) {
+  const ts = (await api("tarefas_lista")) || [], key = JSON.stringify(ts);
+  if (key !== tKey) { tKey = key;
+    $("tList").innerHTML = ts.length ? ts.map(t => `<div class="task${t.feita ? " done" : ""}" data-id="${t.id}"><button class="ck" aria-label="${t.feita ? "Desmarcar" : "Concluir"}">${t.feita ? "✓" : ""}</button><div class="tt">${esc(t.texto)}${t.dia ? `<span class="td${t.atrasada ? " late" : ""}">${fmtDia(t.dia, t.hora)}</span>` : ""}</div><button class="tx" aria-label="Apagar">×</button></div>`).join("") : '<div class="empty">Nenhuma tarefa. Escreva uma acima.</div>'; }
+  if (withNote && !notaLoaded) { $("nota").value = (await api("nota_get")) || ""; notaLoaded = true; }
+}
+$("tIn").onkeydown = async e => { if (e.key !== "Enter" || !$("tIn").value.trim()) return; const v = $("tIn").value; $("tIn").value = ""; await api("tarefas_add", v); tarefasLoad(); };
+$("tList").addEventListener("click", async e => { const row = e.target.closest(".task"); if (!row) return; const id = +row.dataset.id;
+  if (e.target.closest(".ck")) await api("tarefas_alternar", id); else if (e.target.closest(".tx")) await api("tarefas_apagar", id); else return; tarefasLoad(); });
+$("tClear").onclick = async () => { await api("tarefas_limpar"); tarefasLoad(); };
+$("nota").oninput = () => { $("nSaved").textContent = ""; clearTimeout(notaT); notaT = setTimeout(async () => { await api("nota_set", $("nota").value); $("nSaved").textContent = "Salvo"; }, 600); };
 
 /* ---------- copiados */
 let clipKey = "", clipBusy = false;
