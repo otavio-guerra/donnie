@@ -166,6 +166,14 @@ class Tarefas:
                 self._salvar()
         return out
 
+    def buscar(self, texto: str) -> list[dict]:
+        """Tarefas ABERTAS que tem todas as palavras ditas (sem acento nem maiuscula)."""
+        ps = [p for p in _fold(texto).split() if p not in ("a", "o", "de", "da", "do", "pra", "para")]
+        if not ps:
+            return []
+        with self._lock:
+            return [dict(t) for t in self.d["tarefas"] if not t["feita"] and all(p in _fold(t["texto"]) for p in ps)]
+
     def alternar(self, id_: int) -> None:
         with self._lock:
             t = self._achar(id_)

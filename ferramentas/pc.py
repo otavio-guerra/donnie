@@ -88,6 +88,28 @@ class PcMixin:
             quando += f" às {t['hora']}" if t.get("hora") else ""
         return f"Anotei a tarefa: {t['texto']}{quando}."
 
+    def _do_gerir_tarefa(self, acao: str, texto: str = "") -> str:
+        import painel_tarefas
+
+        tr = painel_tarefas.compartilhada()
+        if acao == "limpar":
+            n = sum(1 for t in tr.lista() if t["feita"])
+            tr.limpar_feitas()
+            return f"Apaguei {n} tarefa{'s' if n != 1 else ''} feita{'s' if n != 1 else ''}. As abertas ficaram." if n else "Não tem tarefa feita para limpar."
+        achadas = tr.buscar(texto)
+        if not achadas:
+            return f"Não achei uma tarefa aberta com “{texto}”."
+        if len(achadas) > 1:
+            return "Achei " + str(len(achadas)) + " tarefas parecidas: " + "; ".join(t["texto"] for t in achadas[:3]) + ". Diga mais da tarefa."
+        t = achadas[0]
+        if acao == "concluir":
+            tr.alternar(t["id"])
+            self.a.events.add("acao", f"Tarefa feita: {t['texto']}", source="tarefa")
+            return f"Marquei como feita: {t['texto']}."
+        tr.apagar(t["id"])
+        self.a.events.add("acao", f"Tarefa apagada: {t['texto']}", source="tarefa")
+        return f"Apaguei a tarefa: {t['texto']}."
+
     def _do_gerar_senha(self, tamanho: float | None = None) -> str:
         import secrets
         import string

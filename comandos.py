@@ -50,6 +50,11 @@ PC = re.compile(r"(como ((ta|esta|anda) )?(o |meu |o meu )?(pc|computador)|(o |m
 TAREFA = re.compile(r"(anota|anote|adiciona|adicione|cria|crie|nova|novo|registra|registre|marca|marque) (uma |a |um |o )?tarefa( de| pra| para)? (.{3,})")
 
 
+LIMPAR_TAREFAS = re.compile(r"(limpa|limpe|limpar|apaga|apague|remove|remova|tira|tire) (as |todas as |essas |estas )?tarefas( feitas| concluidas| prontas| finalizadas)?")
+CONCLUIR_TAREFA = re.compile(r"(conclui|conclua|finaliza|finalize|termina|termine|risca|risque|terminei|concluí|conclui a|fiz) (a |o )?tarefa (de |pra |para )?(.{2,})")
+APAGAR_TAREFA = re.compile(r"(apaga|apague|remove|remova|exclui|exclua|deleta|delete|tira|tire|cancela|cancele) (a |o )?tarefa (de |pra |para )?(.{2,})")
+
+
 def _tarefa(text: str, t: str) -> str:
     """Texto da tarefa na grafia original (acentos e maiusculas), achando as mesmas palavras no fim da frase falada."""
     k = len(t.split())
@@ -69,6 +74,12 @@ def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = N
     t = clean(text.replace("%", " por cento "), wake)  # o normalize apagaria o %
     if m := TAREFA.fullmatch(t):  # frase longa e livre: so vale se comecar assim ("anota tarefa pagar aluguel sexta as 18h")
         return "criar_tarefa", {"texto": _tarefa(text, m.group(4))}
+    if LIMPAR_TAREFAS.fullmatch(t):
+        return "gerir_tarefa", {"acao": "limpar"}
+    if m := CONCLUIR_TAREFA.fullmatch(t):
+        return "gerir_tarefa", {"acao": "concluir", "texto": m.group(4)}
+    if m := APAGAR_TAREFA.fullmatch(t):
+        return "gerir_tarefa", {"acao": "apagar", "texto": m.group(4)}
     if not t or len(t.split()) > 7:
         return None
     now = now or dt.datetime.now()
