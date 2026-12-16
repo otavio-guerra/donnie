@@ -186,7 +186,7 @@ impl Morph {
         if open { self.fade = (self.fade + dt / 0.09).min(1.0); }
         else {
             if self.sx.x < 0.06 && self.sy.x < 0.06 { self.leaving = true; }
-            if self.leaving { self.fade = (self.fade - dt / 0.09).max(0.0); }
+            if self.leaving { self.fade = (self.fade - dt / 0.16).max(0.0); }
         }
         self.hide_island = if open { self.fade >= 1.0 } else { !self.leaving };
         if open {
@@ -207,7 +207,7 @@ impl Morph {
         std::ptr::write_bytes(self.bits, 0, (mw * mh * 4) as usize);
         let px_buf = std::slice::from_raw_parts_mut(self.bits, (mw * mh * 4) as usize);
         raster(px_buf, mw, mh, (l + r) / 2.0 - wl, (r - l) / 2.0, t - wt, b - wt, rb);
-        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (self.fade * 255.0) as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
+        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (self.fade * self.fade * (3.0 - 2.0 * self.fade) * 255.0) as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
         let dst = POINT { x: wl.round() as i32, y: wt.round() as i32 };
         let size = SIZE { cx: mw, cy: mh };
         let src = POINT { x: 0, y: 0 };
@@ -892,6 +892,7 @@ fn main() {
         ShowWindow(il.hwnd, SW_SHOWNOACTIVATE);
         let mut morph = Morph::new(mhwnd, screen);
         let mut mlast = 0.0f32;
+        let mut last_hidden_frame = 0.0f32;
 
         let mut msg: MSG = std::mem::zeroed();
         let start = Instant::now();
@@ -914,7 +915,11 @@ fn main() {
                 let mut st = status.lock().unwrap();
                 let (cmd, up, go) = (st.mcmd.take(), std::mem::take(&mut st.mup), std::mem::take(&mut st.mgo));
                 drop(st);
-                if let Some((open, rects)) = cmd { morph.command(open, rects); }
+                if let Some((open, rects)) = cmd {
+                    morph.command(open, rects);
+                    let h = il.hit; // o tamanho que a ilha tem agora (musica/timer a deixam mais larga)
+                    if h.2 > h.0 && h.3 > h.1 { morph.isl = [h.0 as f32, h.1 as f32, h.2 as f32, h.3 as f32]; }
+                }
                 if up { morph.panel_up = true; }
                 if go { morph.hold = false; morph.t = 0.0; }
             }
@@ -928,7 +933,16 @@ fn main() {
                 continue;
             }
             mlast = start.elapsed().as_secs_f32();
-            if hid { std::thread::sleep(std::time::Duration::from_millis(16)); continue; }
+            if hid {
+                let hn = start.elapsed().as_secs_f32();
+                if hn - last_hidden_frame > 0.05 { // so o estado (molas, tamanho): nada e mostrado
+                    last_hidden_frame = hn;
+                    let st = status.lock().unwrap().clone();
+                    il.frame(&st);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(16));
+                continue;
+            }
             let now = start.elapsed().as_secs_f32();
             let dragging = il.drag.map(|d| d.4).unwrap_or(false);
             // brilho e sombra tambem tem alfa: fora da pilula o clique passa para a janela de baixo
