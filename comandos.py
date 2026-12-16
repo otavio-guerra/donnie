@@ -56,7 +56,7 @@ APAGAR_TAREFA = re.compile(r"(apaga|apague|remove|remova|exclui|exclua|deleta|de
 
 
 FEITA = r"(feita|feito|concluida|concluido|pronta|pronto|finalizada|resolvida)"
-MARCAR_FEITA = re.compile(rf"(marca|marque|da|de|coloca|coloque) (a |o )?tarefa (de |pra |para )?(.{{2,}}?) como {FEITA}")
+MARCAR_FEITA = re.compile(rf"(marca|marque|da|de|coloca|coloque) (a |o )?tarefa (de |pra |para )?(.{{2,}}?) (?:como )?{FEITA}")
 MARCAR_FEITA2 = re.compile(rf"(marca|marque|coloca|coloque) como {FEITA} (a |o )?tarefa (de |pra |para )?(.{{2,}})")
 
 
@@ -68,7 +68,7 @@ def _gerir_tarefa(t: str):
         if m := MARCAR_FEITA.fullmatch(s):
             return "gerir_tarefa", {"acao": "concluir", "texto": m.group(4)}
         if m := MARCAR_FEITA2.fullmatch(s):
-            return "gerir_tarefa", {"acao": "concluir", "texto": m.group(4)}
+            return "gerir_tarefa", {"acao": "concluir", "texto": m.group(5)}
         if m := CONCLUIR_TAREFA.fullmatch(s):
             return "gerir_tarefa", {"acao": "concluir", "texto": m.group(4)}
         if m := APAGAR_TAREFA.fullmatch(s):
