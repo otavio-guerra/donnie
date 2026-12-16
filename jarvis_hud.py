@@ -42,7 +42,8 @@ import painel_prateleira  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-PANEL_W, PANEL_H = 640, 330  # janela pedida (ilha larga 560x250 + margem para sombra); o Windows
+PANEL_W, PANEL_H = 640, 410  # (410: sobra altura para o cartao crescer ate 330 px por aba)
+# antes: 640x330 # janela pedida (ilha larga 560x250 + margem para sombra); o Windows
 # desconta a borda, entao a posicao do cartao e perguntada a pagina (setDock) em vez de calculada
 DOCK_GAP = 8  # px entre o cartao e a ilha
 VISIBLE = os.environ.get("JARVIS_HUD_VISIBLE") == "1"
@@ -232,6 +233,12 @@ class App:
             jv.log.exception("encaixe do painel")
         sc = self._scale  # reserva: valores do CSS
         return int(40 * sc), int((0 if top else 66) * sc), int(560 * sc), int(250 * sc)
+
+    def set_card_altura(self, h: float) -> None:
+        """A aba pediu um cartao mais alto ou mais baixo (o CSS ja mudou): so atualiza onde ele esta, para o clique fora e o fechar."""
+        l, t, r, b = self._card_rect
+        ch = int(round(h * self._scale))
+        self._card_rect = (l, t, r, t + ch) if self.luz.top else (l, b - ch, r, b)
 
     def _place_panel(self) -> None:
         """Cartao colado na ilha. No topo ele encosta na borda da tela e a ilha fica por cima da beirada
@@ -1153,6 +1160,9 @@ class Api:
 
     def set_pagina(self, p: str) -> None:
         self._app.pagina = str(p)
+
+    def card_altura(self, h: float = 250) -> None:
+        self._app.set_card_altura(max(250.0, min(330.0, float(h))))
 
     def hide_panel(self) -> None:
         threading.Thread(target=self._app.hide_panel, daemon=True).start()
