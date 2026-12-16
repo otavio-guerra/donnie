@@ -89,12 +89,14 @@ impl Spring {
 // Desenhada aqui (sincronizada com o vsync) porque o WebView do painel roda sem GPU e nao anima liso.
 // O painel so aparece depois, com o conteudo; a silhueta some quando ele ja esta por cima.
 const OV: i32 = 28; // folga para a mola passar do tamanho (esquerda e direita)
+const CLOSE_X: (f32, f32) = (20.0, 0.75); // (omega, zeta) da largura ao fechar
+const CLOSE_Y: (f32, f32) = (18.0, 0.92); // e da altura
 const OVB: i32 = 64; // idem embaixo (a altura passa mais, ~10% de 600 px)
 
 struct Morph {
     hwnd: HWND, mem: HDC, dib: HBITMAP, bits: *mut u8, mw: i32, mh: i32,
     card: [f32; 4], isl: [f32; 4], sx: Spring, sy: Spring, tgt: f32, t: f32,
-    active: bool, panel_up: bool, shown: bool, fade: f32, leaving: bool, hide_island: bool,
+    active: bool, panel_up: bool, shown: bool, fade: f32, leaving: bool, hide_island: bool, hold: bool, hold_t: f32,
 }
 
 /// Silhueta preta com o topo reto (colado na borda) e so os cantos de baixo redondos, alfa em `buf` (BGRA pre-multiplicado).
@@ -124,7 +126,7 @@ impl Morph {
     unsafe fn new(hwnd: HWND, screen: HDC) -> Morph {
         Morph { hwnd, mem: CreateCompatibleDC(screen), dib: std::ptr::null_mut(), bits: std::ptr::null_mut(), mw: 0, mh: 0,
                 card: [0.0; 4], isl: [0.0; 4], sx: Spring { x: 0.0, v: 0.0, omega: 21.4, zeta: 0.61 },
-                sy: Spring { x: 0.0, v: 0.0, omega: 17.3, zeta: 0.60 }, tgt: 0.0, t: 0.0, active: false, panel_up: false, shown: false, fade: 0.0, leaving: false, hide_island: false }
+                sy: Spring { x: 0.0, v: 0.0, omega: 17.3, zeta: 0.60 }, tgt: 0.0, t: 0.0, active: false, panel_up: false, shown: false, fade: 0.0, leaving: false, hide_island: false, hold: false, hold_t: 0.0 }
     }
 
     unsafe fn command(&mut self, open: bool, rects: Option<[f32; 8]>) {
@@ -159,10 +161,15 @@ impl Morph {
             self.tgt = 1.0;
             self.panel_up = false;
             self.leaving = false;
+            self.hold = false;
         } else {
             if !self.active { self.sx.x = 1.0; self.sy.x = 1.0; self.sx.v = 0.0; self.sy.v = 0.0; self.fade = 1.0; }
             self.leaving = false;
-            self.sx.omega = 33.0; self.sx.zeta = 1.0; self.sy.omega = 33.0; self.sy.zeta = 1.0;
+            // saida = entrada ao contrario: a altura recolhe primeiro e a largura vem logo atras (quase sem passar do ponto)
+            self.sx.omega = CLOSE_X.0; self.sx.zeta = CLOSE_X.1; self.sy.omega = CLOSE_Y.0; self.sy.zeta = CLOSE_Y.1;
+            self.hold = true; // segura no tamanho cheio ate o painel sair da frente (x 3)
+            self.hold_t = 0.0;
+            self.t = 0.0;
             self.tgt = 0.0;
         }
         self.active = true;
@@ -170,6 +177,8 @@ impl Morph {
 
     /// Um quadro. Devolve 0 (rodando), 1 (abriu e o painel ja esta por cima) ou 2 (voltou a ser a ilha).
     unsafe fn frame(&mut self, dt: f32, screen: HDC) -> u8 {
+        if self.hold { self.hold_t += dt; if self.hold_t > 0.3 { self.hold = false; self.t = 0.0; } } // seguranca se o x 3 se perder
+        let dt = if self.hold { 0.0 } else { dt };
         self.t += dt;
         let open = self.tgt > 0.5;
         // a silhueta aparece/some em ~90 ms por cima da ilha: o orbe nao some de estalo
@@ -179,8 +188,13 @@ impl Morph {
             if self.leaving { self.fade = (self.fade - dt / 0.09).max(0.0); }
         }
         self.hide_island = if open { self.fade >= 1.0 } else { !self.leaving };
-        self.sx.step(self.tgt, dt);
-        if !open || self.t >= 0.05 { self.sy.step(self.tgt, dt); } // a altura sai um pouco depois: da o esticar
+        if open {
+            self.sx.step(self.tgt, dt);
+            if self.t >= 0.05 { self.sy.step(self.tgt, dt); } // a altura sai um pouco depois: da o esticar
+        } else {
+            self.sy.step(self.tgt, dt);
+            if self.t >= 0.04 { self.sx.step(self.tgt, dt); } // na volta e a largura que vem depois
+        }
         let (px, py) = (self.sx.x, self.sy.x);
         let lerp = |a: f32, b: f32, k: f32| a + (b - a) * k;
         let (l, r) = (lerp(self.isl[0], self.card[0], px), lerp(self.isl[2], self.card[2], px));
@@ -225,7 +239,7 @@ fn norm(c: [f32; 3]) -> [f32; 3] { [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0] }
 #[derive(Clone)]
 struct Status { state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)>,
                 media: Option<(String, bool)>, hidden: bool, mode: String,
-    mcmd: Option<(bool, Option<[f32; 8]>)>, mup: bool } // ("Artista - Titulo", e Spotify?)
+    mcmd: Option<(bool, Option<[f32; 8]>)>, mup: bool, mgo: bool } // ("Artista - Titulo", e Spotify?)
 
 struct Ilha {
     hwnd: HWND,
@@ -766,7 +780,7 @@ unsafe fn acrylic(hwnd: HWND) {
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
 
 fn main() {
-    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None, hidden: false, mode: String::new(), mcmd: None, mup: false }));
+    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None, hidden: false, mode: String::new(), mcmd: None, mup: false, mgo: false }));
     let quit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let (status, quit) = (status.clone(), quit.clone());
@@ -780,6 +794,7 @@ fn main() {
                     ["m", mode] => status.lock().unwrap().mode = mode.to_string(),
                     ["x", "0"] => status.lock().unwrap().mcmd = Some((false, None)),
                     ["x", "2"] => status.lock().unwrap().mup = true,
+                    ["x", "3"] => status.lock().unwrap().mgo = true,
                     ["x", "1", r @ ..] if r.len() == 8 => {
                         let v: Vec<f32> = r.iter().map(|n| n.parse().unwrap_or(0.0)).collect();
                         let mut a = [0.0f32; 8];
@@ -896,10 +911,11 @@ fn main() {
             }
             {
                 let mut st = status.lock().unwrap();
-                let (cmd, up) = (st.mcmd.take(), std::mem::take(&mut st.mup));
+                let (cmd, up, go) = (st.mcmd.take(), std::mem::take(&mut st.mup), std::mem::take(&mut st.mgo));
                 drop(st);
                 if let Some((open, rects)) = cmd { morph.command(open, rects); }
                 if up { morph.panel_up = true; }
+                if go { morph.hold = false; morph.t = 0.0; }
             }
             if morph.active {
                 let nt = start.elapsed().as_secs_f32();
@@ -999,6 +1015,24 @@ mod testes {
         assert_eq!(a(&b, mw, 228, 20), 255);
         assert_eq!(a(&b, mw, 228, 40), 0);
         assert_eq!(a(&b, mw, 100, 10), 0);
+    }
+
+    #[test]
+    fn saida_recolhe_sem_virar_fiapo_e_assenta() {
+        let mut sx = Spring { x: 1.0, v: 0.0, omega: CLOSE_X.0, zeta: CLOSE_X.1 };
+        let mut sy = Spring { x: 1.0, v: 0.0, omega: CLOSE_Y.0, zeta: CLOSE_Y.1 };
+        let (mut mnx, mut mny, mut t, mut t_leave) = (1.0f32, 1.0f32, 0.0f32, None);
+        for _ in 0..120 {
+            sy.step(0.0, 1.0 / 60.0);
+            t += 1.0 / 60.0;
+            if t >= 0.04 { sx.step(0.0, 1.0 / 60.0); }
+            mnx = mnx.min(sx.x); mny = mny.min(sy.x);
+            if t_leave.is_none() && sx.x < 0.06 && sy.x < 0.06 { t_leave = Some(t); }
+        }
+        println!("saida: minimo x {mnx:.3} y {mny:.3}; chega na ilha em {:.0} ms", t_leave.unwrap_or(9.0) * 1000.0);
+        assert!(mnx > -0.06 && mny > -0.02, "nao pode virar fiapo");
+        assert!(t_leave.unwrap_or(9.0) < 0.5, "rapida");
+        assert!(sx.x.abs() < 0.003 && sy.x.abs() < 0.003, "assenta na ilha");
     }
 
     #[test]

@@ -81,6 +81,10 @@ class IlhaRust:
         else:
             self._send("x 0")
 
+    def morph_go(self) -> None:
+        """O painel ja saiu da frente: a silhueta cheia pode recolher ate a ilha."""
+        self._send("x 3")
+
     def morph_up(self) -> None:
         """O painel ja esta por cima: a silhueta pode sumir quando assentar."""
         self._send("x 2")

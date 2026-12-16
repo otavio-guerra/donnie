@@ -332,13 +332,19 @@ class App:
         self._want_visible = False
         self.panel_visible = False
         if self.luz.top and getattr(self.luz, "morph_ok", False):
-            self.luz.morph(False)  # a silhueta aparece no tamanho do cartao e encolhe ate a ilha
-            time.sleep(0.07)
+            # saida = entrada ao contrario: o conteudo some, o painel sai e a silhueta cheia recolhe ate a ilha
+            self.luz.morph(False)  # a silhueta nasce no tamanho do cartao, por baixo, e fica segurada
+            try:
+                self.panel.evaluate_js("fadeOutContent()")
+            except Exception:
+                pass
+            time.sleep(0.11)
             self.panel.hide()
             try:
                 self.panel.evaluate_js("prepOpen()")  # proxima abertura nao mostra o cartao velho antes do fade
             except Exception:
                 pass
+            self.luz.morph_go()
             return
         try:
             self.panel.evaluate_js("closeAnim()")
