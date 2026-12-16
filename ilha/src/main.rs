@@ -959,7 +959,7 @@ fn main() {
                     let (p, d) = media_timeline().unwrap_or((0.0, 0.0));
                     say(&format!("media {:.0} {:.0} {}", p, d, txt));
                     if *txt != last_txt { last_txt = txt.clone(); cover_tries = 0; cover_ok = false; }
-                    if !cover_ok && cover_tries < 6 { // a capa as vezes chega 1-2 s depois do titulo: tenta de novo
+                    if !cover_ok && (cover_tries < 6 || cover_tries % 3 == 0) { // a capa as vezes chega 1-2 s depois do titulo (ou bem depois, no navegador): tenta de novo, a cada 3 s apos as 6 primeiras
                         cover_tries += 1;
                         if let Some(b) = cover_bytes() {
                             say(&format!("cover {}", b64(&b))); cover_ok = true; // vai pelo pipe, nada e gravado em disco
