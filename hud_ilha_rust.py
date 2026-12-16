@@ -68,6 +68,8 @@ class IlhaRust:
         """Aviso rapido na ilha parada (~1,7 s): texto e, se valor >= 0, uma barra de 0 a 1."""
         self._send(f"a {valor:.3f} {texto.replace(chr(10), ' ')}")
 
+    media: str | None = None  # o que toca agora (a ilha le do Windows e avisa quando muda)
+
     def _send(self, line: str) -> None:
         p = self._proc
         if self._fallback or not p or p.poll() is not None:
@@ -114,6 +116,9 @@ class IlhaRust:
             if parts[0] == "rect" and len(parts) == 5:
                 self._rect = tuple(int(v) for v in parts[1:])
                 self._got_rect.set()
+            elif parts[0] == "media":
+                t = line.strip()[6:].strip()
+                self.media = None if t in ("", "-") else t
             elif parts[0] == "click":
                 threading.Thread(target=self.on_click, daemon=True).start()
             elif parts[0] == "rclick":

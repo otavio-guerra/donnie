@@ -934,7 +934,7 @@ class Api:
 
     # --- aba PC: volume, musica, apps abertos e tempo de tela ---
     def pc_overview(self) -> dict:
-        return {"vol": pc.volume_get(), "apps": pc.apps_abertos(), "stats": pc.pc_stats(), "tela": pc.tempo_de_tela()}
+        return {"musica": getattr(self._app.luz, "media", None), "wifi": pc.wifi(), "vol": pc.volume_get(), "apps": pc.apps_abertos(), "stats": pc.pc_stats(), "tela": pc.tempo_de_tela()}
 
     def pc_volume(self, level: float) -> dict | None:
         return pc.volume_set(float(level))

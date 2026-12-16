@@ -880,6 +880,9 @@ fn main() {
             windows_sys::Win32::System::Com::CoInitializeEx(std::ptr::null(), windows_sys::Win32::System::Com::COINIT_MULTITHREADED as u32);
             while !quit.load(std::sync::atomic::Ordering::SeqCst) {
                 let m = now_playing();
+                if m.as_ref().map(|x| &x.0) != status.lock().unwrap().media.as_ref().map(|x| &x.0) { // avisa o Donnie so quando muda
+                    say(&format!("media {}", m.as_ref().map(|x| x.0.as_str()).unwrap_or("-")));
+                }
                 status.lock().unwrap().media = m;
                 std::thread::sleep(std::time::Duration::from_millis(1000));
             }

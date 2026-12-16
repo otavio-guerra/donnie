@@ -88,6 +88,31 @@ def volume_mute(on: bool) -> dict | None:
     return volume_get()
 
 
+# ------------------------------------------------------------------ Wi-Fi (so leitura)
+_wifi_cache: tuple[float, dict | None] = (0.0, None)
+
+
+def wifi() -> dict | None:
+    """{"nome", "sinal"} da rede Wi-Fi conectada (netsh, cache de 10 s) ou None (cabo ou sem Wi-Fi)."""
+    global _wifi_cache
+    if time.time() - _wifi_cache[0] < 10:
+        return _wifi_cache[1]
+    import re
+    import subprocess
+    out = None
+    try:
+        t = subprocess.run(["netsh", "wlan", "show", "interfaces"], capture_output=True, text=True, timeout=4,
+                           creationflags=0x08000000).stdout
+        ssid = re.search(r"^\s*SSID\s*:\s*(.+)$", t, re.M)
+        sig = re.search(r"^\s*(?:Sinal|Signal)\s*:\s*(\d+)%", t, re.M)
+        if ssid:
+            out = {"nome": ssid.group(1).strip(), "sinal": int(sig.group(1)) if sig else None}
+    except Exception:
+        pass
+    _wifi_cache = (time.time(), out)
+    return out
+
+
 # ------------------------------------------------------------------ apps abertos
 # Nao sao "apps" para o usuario (ou o Donnie nao pode fechar): ficam fora da lista.
 _OCULTOS = {"explorer.exe", "dwm.exe", "textinputhost.exe", "applicationframehost.exe", "searchhost.exe",
