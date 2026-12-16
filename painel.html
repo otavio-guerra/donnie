@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -430,7 +430,8 @@ body.dock-top.closing .stage { animation-name: gUnmorphDown; animation-duration:
   0% { clip-path: inset(0 0 0 0 round 0 0 var(--r) var(--r)); animation-timing-function: cubic-bezier(.5,0,.8,.4); }
   55% { clip-path: inset(0 0 calc(100% - 96px) 0 round 0 0 30px 30px); animation-timing-function: cubic-bezier(.5,0,.8,.4); }
   100% { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round 0 0 13px 13px); opacity: 0; } }
-body.opening .shell, body.opening nav { animation: fadeIn .28s .3s ease-out backwards; }
+body.dock-top.opening .stage, body.dock-top.closing .stage { animation: none; }  /* a mola em JS comanda */
+body.opening .shell, body.opening nav { animation: fadeIn .26s .14s ease-out backwards; }
 </style>
 </head>
 <body>
@@ -809,8 +810,46 @@ window.setDock = (top, align, pw, ph) => {
   root.setProperty("--il", side[0]); root.setProperty("--ir", side[1]); root.setProperty("--ph", Math.max(20, (ph || 34) / k) + "px");
   return [s.offsetLeft * k, s.offsetTop * k, s.offsetWidth * k, s.offsetHeight * k];
 };
-window.openAnim = () => { document.body.classList.remove("closing", "opening"); void document.body.offsetWidth; document.body.classList.add("opening"); refreshPage(); };
-window.closeAnim = () => { document.body.classList.remove("opening"); document.body.classList.add("closing"); };
+window.openAnim = () => { document.body.classList.remove("closing", "opening"); void document.body.offsetWidth; document.body.classList.add("opening"); refreshPage(); springIsland(true); };
+window.closeAnim = () => { document.body.classList.remove("opening"); document.body.classList.add("closing"); springIsland(false); };
+
+/* Mola: a pilula da ilha estica (overshoot), comprime ao pousar e encolhe de volta. Comanda recorte + escala a cada quadro. */
+let _spr = 0;
+function springIsland(open) {
+  cancelAnimationFrame(_spr);
+  const el = document.getElementById("stage");
+  if (!document.body.classList.contains("dock-top") || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.style.cssText = ""; return; }
+  const cs = getComputedStyle(document.documentElement), W = el.offsetWidth, H = el.offsetHeight;
+  const il = parseFloat(cs.getPropertyValue("--il")) / 100 * W || 0, ir = parseFloat(cs.getPropertyValue("--ir")) / 100 * W || 0;
+  const ph = parseFloat(cs.getPropertyValue("--ph")) || 32, R = 38, T = open ? 1 : 0;
+  const k = open ? [460, 26, 300, 21] : [1100, 66, 1100, 66]; // rigidez e amortecimento de largura e altura
+  let x = 1 - T, y = 1 - T, vx = 0, vy = 0, t0 = performance.now(), last = t0;
+  el.style.opacity = "";
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const draw = () => {
+    const xc = clamp(x), yc = clamp(y), bottom = H - (ph + (H - ph) * yc), r = 13 + (R - 13) * yc;
+    el.style.clipPath = `inset(0px ${ir * (1 - xc)}px ${bottom}px ${il * (1 - xc)}px round 0 0 ${r}px ${r}px)`;
+    const sx = 1 + Math.max(x - 1, 0) * 1.0 - (open ? Math.max(0, Math.min(vy, 4)) * .01 : 0), sy = 1 + Math.max(y - 1, 0) * .7;
+    el.style.transformOrigin = "50% 0"; el.style.transform = `scale(${sx},${sy})`;
+  };
+  draw();
+  const tick = now => {
+    let dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    const delayY = open && now - t0 < 60;
+    for (let n = 0; n < Math.round(dt * 240); n++) {
+      const h = 1 / 240;
+      vx += (-k[0] * (x - T) - k[1] * vx) * h; x += vx * h;
+      if (!delayY) { vy += (-k[2] * (y - T) - k[3] * vy) * h; y += vy * h; }
+    }
+    draw();
+    if (Math.abs(x - T) < .002 && Math.abs(y - T) < .002 && Math.abs(vx) < .02 && Math.abs(vy) < .02) {
+      if (open) el.style.cssText = ""; else el.style.opacity = "0";
+      return;
+    }
+    _spr = requestAnimationFrame(tick);
+  };
+  _spr = requestAnimationFrame(tick);
+}
 function closePanel() { api("hide_panel"); }
 
 /* ---------- abas */
