@@ -42,7 +42,7 @@ import painel_prateleira  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-PANEL_W, PANEL_H = 640, 410  # (410: sobra altura para o cartao crescer ate 330 px por aba)
+PANEL_W, PANEL_H = 640, 460  # (460: sobra altura para o cartao crescer ate 380 px por aba)
 # antes: 640x330 # janela pedida (ilha larga 560x250 + margem para sombra); o Windows
 # desconta a borda, entao a posicao do cartao e perguntada a pagina (setDock) em vez de calculada
 DOCK_GAP = 8  # px entre o cartao e a ilha
@@ -1162,7 +1162,7 @@ class Api:
         self._app.pagina = str(p)
 
     def card_altura(self, h: float = 250) -> None:
-        self._app.set_card_altura(max(250.0, min(330.0, float(h))))
+        self._app.set_card_altura(max(250.0, min(380.0, float(h))))
 
     def hide_panel(self) -> None:
         threading.Thread(target=self._app.hide_panel, daemon=True).start()

@@ -1130,11 +1130,12 @@ function closePanel() { api("hide_panel"); }
 /* ---------- abas */
 /* Altura do cartao por aba: cresce ate o conteudo caber (ate 330 px) e some o corte; alem disso a aba rola.
    Na mesma aba so cresce (a lista de busca nao fica pulando); ao trocar de aba mede de novo. */
-const CH_MIN = 250, CH_MAX = 330, CH_CHROME = 50; let chAtual = CH_MIN;
+const CH_MIN = 250, CH_MAX = 380, CH_CHROME = 50; let chAtual = CH_MIN;
 function fitAltura(reset) {
   const pg = document.querySelector(".page.on"); let alvo = CH_MIN;
-  if (pg && pg.id !== "p-agora") { pg.style.bottom = "auto"; const h = pg.offsetHeight; pg.style.bottom = ""; alvo = Math.min(CH_MAX, Math.max(CH_MIN, h + CH_CHROME)); }
-  if (!reset) alvo = Math.max(alvo, chAtual);
+  if (pg && !reset && pg.scrollTop > 0) return;  // esta rolando: nao mexe (medir muda o layout e jogaria a rolagem para o topo)
+  if (pg) { const st = pg.scrollTop; pg.style.bottom = "auto"; const h = pg.offsetHeight; pg.style.bottom = ""; pg.scrollTop = st; alvo = Math.min(CH_MAX, Math.max(CH_MIN, h + CH_CHROME)); }
+  if (!reset && pg?.id !== "p-agora") alvo = Math.max(alvo, chAtual);
   if (alvo === chAtual) return; chAtual = alvo;
   document.documentElement.style.setProperty("--ch", alvo + "px"); api("card_altura", alvo);
 }
