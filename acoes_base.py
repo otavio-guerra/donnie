@@ -320,20 +320,9 @@ NOT_CHANNELS = {"directory", "videos", "settings", "search", "downloads", "p", "
 
 
 def toast(title: str, text: str) -> None:
-    """Notificacao nativa do Windows (sem dependencias)."""
-    def esc(s: str) -> str:
-        return (s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "&apos;")
-
-    xml = f"<toast><visual><binding template='ToastGeneric'><text>{esc(title)}</text><text>{esc(text)}</text></binding></visual><audio silent='true'/></toast>"
-    ps = ("[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
-          "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null;"
-          f"$x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml('{xml}');"
-          "$app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';"
-          "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($x))")
-    try:
-        subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], creationflags=0x08000000)
-    except Exception:
-        log.exception("toast")
+    """Desligado de proposito: o dump da queda (BSOD 0x3B) de 16/12/2026 02:00 mostrou o PowerShell do toast rodando.
+    Os avisos seguem pela ilha, Feed, som e voz. shortcut: religar so depois de achar o driver culpado."""
+    log.info("aviso (sem toast): %s - %s", title, (text or "")[:80])
 
 
 
