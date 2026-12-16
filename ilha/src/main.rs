@@ -96,7 +96,7 @@ fn norm(c: [f32; 3]) -> [f32; 3] { [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0] }
 // ------------------------------------------------ estado vindo do Donnie
 #[derive(Clone)]
 struct Status { state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)>,
-                media: Option<(String, bool)>, hidden: bool } // ("Artista - Titulo", e Spotify?)
+                media: Option<(String, bool)>, hidden: bool, mode: String } // ("Artista - Titulo", e Spotify?)
 
 struct Ilha {
     hwnd: HWND,
@@ -118,6 +118,7 @@ struct Ilha {
     glow_x: f32,
     learn_x: f32,
     mic_x: f32,
+    dot: [f32; 3],
     bars: [f32; 7],
     last_active: f32,
     animating: bool,
@@ -262,6 +263,11 @@ impl Ilha {
         let mint = norm([127.0, 255.0, 212.0]);
         let orange = norm([255.0, 159.0, 10.0]);
         let (mx, my) = (cx + hw - SIDE - 3.0, cy);
+        // cor do ponto: laranja normal, perola em foco, cinza no jogo (a voz fica quieta)
+        let dot_t = match st.mode.as_str() { "jogo" => [0.42, 0.42, 0.42], "foco" => [0.93, 0.93, 0.91], _ => orange };
+        for c in 0..3 { self.dot[c] = ease_to(self.dot[c], dot_t[c], dt, 6.0); }
+        let dot_c = self.dot;
+        if (0..3).any(|c| (self.dot[c] - dot_t[c]).abs() > 0.004) { self.animating = true; }
 
         for py in y0..y1 {
             for px in x0..x1 {
@@ -345,8 +351,8 @@ impl Ilha {
                     let dot = clamp01(2.9 - dd) * self.mic_x;
                     let halo = (-dd * dd / (2.0 * 3.2 * 3.2)).exp() * 0.35 * self.mic_x;
                     for c in 0..3 {
-                        rgb[c] += orange[c] * halo * (1.0 - rgb[c]);
-                        rgb[c] = orange[c] * dot + rgb[c] * (1.0 - dot);
+                        rgb[c] += dot_c[c] * halo * (1.0 - rgb[c]);
+                        rgb[c] = dot_c[c] * dot + rgb[c] * (1.0 - dot);
                     }
                 }
                 let i = ((py * W + px) * 4) as usize;
@@ -631,7 +637,7 @@ unsafe fn acrylic(hwnd: HWND) {
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
 
 fn main() {
-    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None, hidden: false }));
+    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None, hidden: false, mode: String::new() }));
     let quit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let (status, quit) = (status.clone(), quit.clone());
@@ -642,6 +648,7 @@ fn main() {
                 match p.as_slice() {
                     ["q"] => break,
                     ["v", h] => status.lock().unwrap().hidden = *h == "1",
+                    ["m", mode] => status.lock().unwrap().mode = mode.to_string(),
                     ["t", "-"] => status.lock().unwrap().timer = None,
                     ["t", kind, due] => status.lock().unwrap().timer = due.parse().ok().map(|d| (kind.to_string(), d)),
                     ["s", st, lvl, learn, anchor] => {
@@ -694,7 +701,7 @@ fn main() {
             hwnd: std::ptr::null_mut(), glass: std::ptr::null_mut(), glass_rect: (0, 0, 0, 0), hit: (0, 0, 0, 0), clickthru: false, x: 0, y: 0, anchor: String::new(),
             sw: Spring { x: IDLE_W, v: 0.0, omega: 11.0, zeta: 0.80 },
             sh: Spring { x: IDLE, v: 0.0, omega: 13.0, zeta: 0.90 },
-            level: 0.0, text_a: 0.0, timer_a: 0.0, tcache: (String::new(), Vec::new(), 0, 0), media_a: 0.0, mcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, bars: [0.0; 7],
+            level: 0.0, text_a: 0.0, timer_a: 0.0, tcache: (String::new(), Vec::new(), 0, 0), media_a: 0.0, mcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, dot: [1.0, 0.62, 0.04], bars: [0.0; 7],
             last_active: 0.0, animating: false, t0: Instant::now(), last_t: 0.0, drag: None,
             canvas: vec![0.0; (W * H * 4) as usize],
         });

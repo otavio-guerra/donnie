@@ -113,7 +113,8 @@ class App:
         return {"state": state, "level": level, "line": line, "info": self.info,
                 "anchor": a.settings.get("island_anchor", "baixo-direita"),
                 "learning": bool(a.settings.get("learning")) and not a.settings.get("muted"),
-                "learning_busy": a.learner.state == "consolidando", "timer": self._island_timer()}
+                "learning_busy": a.learner.state == "consolidando", "timer": self._island_timer(),
+                "mode": a.mode}
 
     def _island_timer(self) -> tuple[str, float] | None:
         """Timer ou fase do pomodoro mais proximo (ate 3 h) para a contagem na ilha; le o banco a cada 2 s."""

@@ -96,7 +96,7 @@ class IlhaRust:
             log.exception("ilha em Rust nao abriu; usando a ilha em Python")
             return self._use_python()
         threading.Thread(target=self._read, args=(p,), name="ilha-cliques", daemon=True).start()
-        last, last_t = None, None
+        last, last_t, last_m = None, None, None
         while not self._quit.is_set() and p.poll() is None:
             try:
                 st = self.get_status()
@@ -109,6 +109,11 @@ class IlhaRust:
                     p.stdin.write(line)
                     p.stdin.flush()
                     last = line
+                mline = f"m {st.get('mode') or 'normal'}\n"
+                if mline != last_m:
+                    p.stdin.write(mline)
+                    p.stdin.flush()
+                    last_m = mline
                 tm = st.get("timer")
                 tline = f"t {tm[0]} {tm[1]:.1f}\n" if tm else "t -\n"
                 if tline != last_t:
