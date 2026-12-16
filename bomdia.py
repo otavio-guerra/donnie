@@ -823,7 +823,10 @@ def weather(settings: dict, day_index: int = 0) -> dict | None:
                 "sky": WEATHER.get(int(cur.get("weather_code", -1)), ""),
                 "day_sky": WEATHER.get(int(pick("weather_code") or -1), ""), "date": ((day.get("time") or [""] * 7) + [""] * 7)[i],
                 "max": round(pick("temperature_2m_max")), "min": round(pick("temperature_2m_min")),
-                "rain": pick("precipitation_probability_max")}
+                "rain": pick("precipitation_probability_max"),
+                "dias": [{"data": ((day.get("time") or [""] * 7) + [""] * 7)[k], "max": round(((day.get("temperature_2m_max") or []) + [0] * 7)[k]),
+                         "min": round(((day.get("temperature_2m_min") or []) + [0] * 7)[k]),
+                         "rain": ((day.get("precipitation_probability_max") or []) + [0] * 7)[k]} for k in range(1, 5)]}
     except Exception as e:
         log.info("tempo indisponivel: %s", e)
         return None

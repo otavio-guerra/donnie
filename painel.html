@@ -563,6 +563,13 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 .clip .cm span { margin-right: auto; }
 .clip .cm button { background: none; border: 0; color: inherit; font: inherit; padding: 2px 6px; border-radius: 8px; cursor: pointer; }
 .clip .cm button:hover { background: #ffffff1a; }
+#prox { display: flex; gap: 6px; }
+#prox .pd { flex: 1; background: #ffffff0d; border-radius: 12px; padding: 3px 4px; display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 12.5px; line-height: 1.25; }
+#prox .pd small { opacity: .6; font-size: 11px; text-transform: capitalize; }
+.ph { display: flex; align-items: center; gap: 8px; background: #ffffff0d; border-radius: 10px; padding: 5px 10px; font-size: 12.5px; margin-bottom: 4px; }
+.ph span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph small { opacity: .6; font-size: 11px; }
+.ph.late small { color: #ff8f8f; opacity: 1; }
 #p-prat { display: flex; flex-direction: column; gap: 8px; }
 #pratList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-content: start; }
 .prat { background: #ffffff0d; border-radius: 14px; padding: 6px 8px; min-width: 0; display: flex; align-items: center; gap: 8px; }
@@ -720,8 +727,9 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
             <div id="cal"></div>
           </div>
           <div class="tcol">
-            <div class="sec">Clima</div>
             <div class="list"><div class="item" id="clima"><span class="k">Carregando…</span></div></div>
+            <div id="prox"></div>
+            <div id="paraHoje"></div>
           </div>
         </section>
 
@@ -1611,7 +1619,10 @@ function calDraw() {
 async function hojeLoad() {
   api("tarefas_lista").then(ts => { calDias = {}; (ts || []).forEach(t => { if (t.dia && !t.feita) calDias[t.dia] = (calDias[t.dia] || 0) + 1; }); calDraw(); });
   calDraw();
+  api("tarefas_lista").then(ts => { const hoje = new Date().toISOString().slice(0, 10), l = (ts || []).filter(t => !t.feita && t.dia && t.dia <= hoje).slice(0, 2);
+    $("paraHoje").innerHTML = l.map(t => `<div class="ph${t.atrasada ? " late" : ""}"><span>${esc(t.texto)}</span><small>${t.atrasada ? "Atrasada" : "Hoje " + esc(t.hora || "")}</small></div>`).join(""); });
   const r = await api("hoje_info"); if (!r) return; const c = r.clima;
+  $("prox").innerHTML = c && c.dias ? c.dias.map(d => `<div class="pd"><small>${esc(new Date(d.data + "T12:00").toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", ""))}</small><b>${d.max}°</b><small>${d.min}°</small></div>`).join("") : "";
   $("clima").innerHTML = c ? `<span class="k">${esc(c.city)} <small style="opacity:.6">${esc(c.sky)}</small></span><span><b style="font-size:20px">${c.now}°</b> <small style="opacity:.65">${c.min}° / ${c.max}° · chuva ${c.rain}%</small></span>` : '<span class="k" style="opacity:.6">Sem clima. Escolha a cidade em Ajustes.</span>';
 }
 async function discosLoad() {
