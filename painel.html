@@ -785,6 +785,8 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 <div class="cols">
           <div class="sec">Abas do painel</div>
           <div class="list" id="tabsList"></div>
+          <div class="sec">Atalho</div>
+          <div class="list"><div class="item"><div><div class="k">Abrir a Busca com Alt + Espaço</div><div class="hint">Funciona de qualquer programa, menos no modo jogo.</div></div><label class="sw"><input type="checkbox" id="hkOn" checked><span></span></label></div></div>
           <div class="sec">Voz</div>
           <div class="slider" id="speedSl" role="slider" aria-label="Velocidade da voz" tabindex="0">
             <div class="fill"></div>
@@ -1209,7 +1211,7 @@ function applyTabs(off) {
   });
 }
 function applySettings(s) {
-  settings = s; applyTabs(s.tabs_off); $("clipOn").checked = s.clip_on !== false;
+  settings = s; applyTabs(s.tabs_off); $("clipOn").checked = s.clip_on !== false; $("hkOn").checked = s.atalho_busca !== false;
   showSpeed(+s.voice_speed);
   segTo("lenSeg", s.length); segTo("thinkSeg", s.think || "auto"); segTo("brainSeg", s.brain || "auto"); $("cloudPriv").checked = !!s.cloud_private; segTo("sttSeg", s.whisper_model || "base"); segTo("packSeg", s.sound_pack || "vidro");
   const set = (id, v, txt) => { $(id).value = v; paint($(id)); };
@@ -1682,6 +1684,7 @@ $("clipList").addEventListener("click", async e => {
 });
 $("clipQ").oninput = () => { clipKey = ""; clipTick(); };
 $("clipClear").onclick = async () => { await api("clip_limpar"); clipKey = ""; clipTick(); };
+$("hkOn").onchange = e => { api("set_setting", "atalho_busca", e.target.checked); if (settings) settings.atalho_busca = e.target.checked; };
 $("clipOn").onchange = e => { api("set_setting", "clip_on", e.target.checked); if (settings) settings.clip_on = e.target.checked; };
 setInterval(clipTick, 1500);
 let npM = null, npGot = 0, npVolSlide = false;

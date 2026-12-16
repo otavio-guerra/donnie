@@ -264,6 +264,31 @@ class App:
             u.SetWindowLongPtrW(h, -20, new)
             u.SetWindowPos(h, 0, 0, 0, 0, 0, 0x27)
 
+    def _atalho_busca(self) -> None:
+        """Tecla global Alt+Espaco: abre o painel na aba Buscar (ou so troca para ela se ja estiver aberto)."""
+        u = ctypes.windll.user32
+        if not u.RegisterHotKey(None, 1, 0x1 | 0x4000, 0x20):  # Alt | NOREPEAT, Espaco (Ctrl+Alt+Espaco ja e do app Claude)
+            jv.log.warning("atalho da busca: Alt+Espaco ja esta em uso por outro programa")
+            return
+        msg = ctypes.wintypes.MSG()
+        while not self._bd_stop.is_set():
+            if u.PeekMessageW(ctypes.byref(msg), None, 0x312, 0x312, 1):  # WM_HOTKEY
+                try:
+                    st = self.assistant.settings
+                    if st.get("atalho_busca", True) and st.get("mode") != "jogo" and self.assistant.mode != "jogo":
+                        if not self.panel_visible:
+                            self.toggle_panel()
+                        for _ in range(40):  # espera o painel abrir
+                            if self.panel_visible:
+                                break
+                            time.sleep(0.05)
+                        self.panel.evaluate_js("go('p-busca')")
+                        u.SetForegroundWindow(self._hwnd_of_panel())
+                except Exception:
+                    jv.log.exception("atalho da busca")
+            time.sleep(0.05)
+        u.UnregisterHotKey(None, 1)
+
     def _watch_outside_click(self) -> None:
         """Clique fora do cartao (e fora da ilha, que ja alterna o painel) fecha o painel."""
         u = ctypes.windll.user32
@@ -518,6 +543,7 @@ class App:
         threading.Thread(target=self.clip.vigiar, args=(self._bd_stop,), name="copiados", daemon=True).start()
         threading.Thread(target=self._avisos_volume, name="avisos-volume", daemon=True).start()
         threading.Thread(target=self._vigia_tarefas, name="vigia-tarefas", daemon=True).start()
+        threading.Thread(target=self._atalho_busca, name="atalho-busca", daemon=True).start()
         threading.Thread(target=self.assistant.run, daemon=True).start()
 
         def watch_open() -> None:  # atalho "Abrir app do Donnie" cria este arquivo

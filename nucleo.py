@@ -415,6 +415,7 @@ LENGTHS = {
 
 DEFAULTS = {
     "tarefas_voz": True,  # tarefa vencida toca som e fala (testado em 16/12 sem crash; o toast do Windows e que ficou desligado)
+    "atalho_busca": True,  # Alt+Espaco abre o painel direto na aba Buscar
     "clip_on": True,  # guardar o historico de copiados (so texto, so na memoria)
     "tabs_off": [],  # abas do painel que o usuario escondeu (Agora e Ajustes nunca saem)
     "voice_speed": 1.0,  # ElevenLabs aceita 0.7 a 1.2
