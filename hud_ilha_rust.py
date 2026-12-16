@@ -6,11 +6,8 @@ Se o exe faltar ou cair, volta sozinho para a ilha em Python.
 """
 from __future__ import annotations
 
-import base64
 import logging
-import os
 import subprocess
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -114,16 +111,12 @@ class IlhaRust:
                 pass
 
     # ------------------------------------------------ processo
-    def _set_capa(self, ler: bool | None) -> None:
-        """Capa da faixa: a ilha grava os bytes num arquivo temporario e avisa; aqui vira data URI. None/False = sem capa."""
+    def _set_capa(self, b64: str | None) -> None:
+        """Capa da faixa: a ilha manda a imagem em base64 pelo pipe (so memoria, nada em disco). None = sem capa."""
         uri = None
-        if ler:
-            try:
-                b = Path(tempfile.gettempdir(), "donnie_capa.bin").read_bytes()
-                mime = "image/png" if b[:4] == b"\x89PNG" else "image/bmp" if b[:2] == b"BM" else "image/webp" if b[8:12] == b"WEBP" else "image/jpeg"
-                uri = f"data:{mime};base64," + base64.b64encode(b).decode()
-            except OSError:
-                uri = None
+        if b64:
+            mime = "image/png" if b64.startswith("iVBOR") else "image/webp" if b64.startswith("UklG") else "image/bmp" if b64.startswith("Qk") else "image/jpeg"
+            uri = f"data:{mime};base64,{b64}"
         if uri != self.capa:
             self.capa, self.capa_id = uri, self.capa_id + 1
 
@@ -145,7 +138,8 @@ class IlhaRust:
                     self.media_pos = None
                     self._set_capa(None)
             elif parts[0] == "cover":
-                self._set_capa(line.strip() == "cover ok")
+                arg = line.strip()[6:].strip()
+                self._set_capa(None if arg in ("", "-") else arg)
             elif parts[0] == "notif":
                 log.info("ilha: notificacao nova (%s)", line.strip()[6:].strip() or "?")
             elif parts[0] == "click":

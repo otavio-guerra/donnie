@@ -462,7 +462,9 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 #p-agora.flex { display: flex; flex-direction: column; overflow: hidden; padding-top: 8px; }
 #p-agora > .modebar { margin-bottom: 8px; } #p-agora > .brief { margin: 0 0 8px; }
 .np2 { display: flex; gap: 14px; align-items: stretch; height: 136px; }
-.np2 .art.capa { background-size: cover; background-position: center; } .np2 .art.capa svg { display: none; }
+.np2 .art.capa { background-size: contain; background-position: center; background-repeat: no-repeat; background-color: #141413; position: relative; overflow: hidden; }
+.np2 .art.capa::before { content: ""; position: absolute; inset: -20px; background: inherit; background-size: cover; filter: blur(18px) brightness(.55); z-index: 0; }
+.np2 .art.capa::after { content: ""; position: absolute; inset: 0; background: inherit; background-size: contain; background-repeat: no-repeat; background-position: center; background-color: transparent; z-index: 1; } .np2 .art.capa svg { display: none; }
 .np2 .art { width: 136px; flex: none; border-radius: 20px; background: linear-gradient(145deg, #3a3a38, #141413); display: grid; place-items: center; color: rgba(255,255,255,.4); }
 .npinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 2px 0; }
 .npt b { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

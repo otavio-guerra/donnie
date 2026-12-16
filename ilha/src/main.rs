@@ -823,6 +823,19 @@ fn cover_bytes() -> Option<Vec<u8>> {
     Some(buf)
 }
 
+fn b64(d: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(d.len() / 3 * 4 + 4);
+    for c in d.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        o.push(T[(n >> 18) as usize & 63] as char);
+        o.push(T[(n >> 12) as usize & 63] as char);
+        o.push(if c.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        o.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    o
+}
+
 /// (posicao agora, duracao) da faixa em segundos; a posicao do Windows e a da ultima atualizacao, entao soma o tempo desde ela.
 fn media_timeline() -> Option<(f64, f64)> {
     use windows::Media::Control::*;
@@ -949,7 +962,7 @@ fn main() {
                     if !cover_ok && cover_tries < 6 { // a capa as vezes chega 1-2 s depois do titulo: tenta de novo
                         cover_tries += 1;
                         if let Some(b) = cover_bytes() {
-                            if std::fs::write(std::env::temp_dir().join("donnie_capa.bin"), b).is_ok() { say("cover ok"); cover_ok = true; }
+                            say(&format!("cover {}", b64(&b))); cover_ok = true; // vai pelo pipe, nada e gravado em disco
                         } else if cover_tries == 6 { say("cover -"); }
                     }
                 } else if status.lock().unwrap().media.is_some() {
