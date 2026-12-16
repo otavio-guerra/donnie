@@ -1728,7 +1728,24 @@ function npDraw() {
 }
 setInterval(npTick, 1500); setInterval(() => { if (page === "p-agora") npDraw(); }, 1000);
 $("npPrev").onclick = () => api("pc_media", "prev"); $("npNext").onclick = () => api("pc_media", "next"); $("npPlay").onclick = () => { api("pc_media", "playpause"); setTimeout(npTick, 400); };
-$("npMute").onclick = async () => { await api("pc_mute", !npMuted); npTick(); };
+let npTw = 0;
+function npTween(de, para) {  // o slider desliza ate o valor (e o volume do PC acompanha), em ~0,25 s
+  clearTimeout(npTw); npVolSlide = true; const t0 = performance.now(); let ult = 0;
+  const passo = now => {
+    const k = Math.min(1, (now - t0) / 250), v = Math.round(de + (para - de) * (1 - (1 - k) * (1 - k)));
+    $("npVol").value = v; $("npVol").style.setProperty("--p", v + "%"); npVisual(v);
+    if (k === 1 || now - ult > 50) { ult = now; api("pc_volume", v / 100); }
+    if (k < 1) npTw = setTimeout(() => passo(performance.now()), 16); else setTimeout(() => { npVolSlide = false; npTick(); }, 400);
+  };
+  passo(performance.now());
+}
+$("npMute").onclick = async () => {
+  const cur = +$("npVol").value;
+  if (!npMuted && cur > 0) { localStorage.npGuardado = cur; npTween(cur, 0); return; }  // silencia: guarda onde estava e desliza ate 0
+  if (npMuted) { await api("pc_mute", false); npMuted = false; }  // mudo do Windows ligado por fora: desliga
+  const volta = cur > 0 ? cur : (+localStorage.npGuardado || 50);
+  cur > 0 ? (npVisual(cur), npTick()) : npTween(0, volta);  // volta para onde estava
+};
 $("npVol").addEventListener("input", e => { npVolSlide = true; const v = +e.target.value; e.target.style.setProperty("--p", v + "%"); npVisual(v); api("pc_volume", v / 100); });
 $("npVol").addEventListener("change", () => setTimeout(() => { npVolSlide = false; }, 400));
 
