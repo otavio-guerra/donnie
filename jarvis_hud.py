@@ -121,16 +121,13 @@ class App:
                 "mode": a.mode}
 
     def _vigia_tarefas(self) -> None:
-        """Na hora do prazo de uma tarefa: aviso na ilha, notificacao, Feed e fala (menos nos modos silenciosos)."""
-        from acoes_base import toast
-
+        """Na hora do prazo de uma tarefa: aviso na ilha e Feed. Sem toast do Windows (o dump da queda de 16/12 mostra o PowerShell do toast em execucao) e, por padrao, sem som/voz."""
         a = self.assistant
         while not self._bd_stop.wait(20):
             try:
                 for t in self.tarefas.vencidas():
                     quiet = a.mode in ("reuniao", "aula", "jogo", "foco") or a.settings.get("muted")
                     a.events.add("acao", f"Tarefa: {t['texto']}", "Prazo da tarefa.", pending=True, source="lembrete")
-                    toast("Tarefa do Donnie", t["texto"])
                     self.luz.aviso("Tarefa: " + t["texto"][:16] + ("…" if len(t["texto"]) > 16 else ""))
                     if a.settings.get("tarefas_voz", False):  # som e voz so se ligados: ate achar a causa da queda de 16/12 02:00
                         a.sound("lembrete")
