@@ -488,6 +488,21 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 .capbar .foot { margin: 0; gap: 6px; } .capbar .pill { height: 30px; padding: 0 10px; font-size: 11.5px; } .capbar .round { width: 30px; height: 30px; }
 #p-pc { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-content: start; }
 #p-pc .pcol { min-width: 0; }
+/* ---------- demais abas no formato largo */
+#p-feed { display: flex; flex-wrap: wrap; gap: 8px 10px; align-content: flex-start; }
+#p-feed > .seg { flex: 0 0 200px; margin: 0; } #p-feed > .chips { flex: 1 1 0; min-width: 0; margin: 0; overflow-x: auto; flex-wrap: nowrap; }
+#p-feed > #feedList { flex: 0 0 100%; }
+#p-modos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-content: start; }
+#p-modos > #recCard, #p-modos > .sec { grid-column: 1 / -1; } #p-modos > #modeList { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+#p-modos > .sec:last-child { grid-column: 1 / -1; }
+#p-mem { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-content: start; grid-auto-flow: row; }
+#p-mem > .list:first-child { grid-column: 1; grid-row: 1 / span 3; }
+#p-mem > .sec, #p-mem > #memList, #p-mem > .links { grid-column: 2; }
+#p-mem > .sec { margin-top: 0; }
+#p-mem > .list { min-height: min-content; }
+#p-ajustes .cols { column-count: 2; column-gap: 12px; }
+#p-ajustes .cols > .list, #p-ajustes .cols > .seg, #p-ajustes .cols > .slider { break-inside: avoid; }
+#p-ajustes .cols > .sec { break-after: avoid; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -654,6 +669,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 
         <!-- =========================== Ajustes =========================== -->
         <section class="page" id="p-ajustes">
+<div class="cols">
           <div class="sec">Voz</div>
           <div class="slider" id="speedSl" role="slider" aria-label="Velocidade da voz" tabindex="0">
             <div class="fill"></div>
@@ -776,6 +792,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
           <div class="list">
             <div class="item"><span class="k">Apagar o histórico do feed</span><button class="mini" onclick="clearFeed()">Apagar</button></div>
           </div>
+        </div>
         </section>
       </div>
     </div>
