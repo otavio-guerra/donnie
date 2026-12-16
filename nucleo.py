@@ -414,6 +414,7 @@ LENGTHS = {
 }
 
 DEFAULTS = {
+    "tabs_off": [],  # abas do painel que o usuario escondeu (Agora e Ajustes nunca saem)
     "voice_speed": 1.0,  # ElevenLabs aceita 0.7 a 1.2
     "length": "curta",
     "model": "",  # vazio = default_model do OpenJarvis

@@ -670,6 +670,8 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
         <!-- =========================== Ajustes =========================== -->
         <section class="page" id="p-ajustes">
 <div class="cols">
+          <div class="sec">Abas do painel</div>
+          <div class="list" id="tabsList"></div>
           <div class="sec">Voz</div>
           <div class="slider" id="speedSl" role="slider" aria-label="Velocidade da voz" tabindex="0">
             <div class="fill"></div>
@@ -1069,8 +1071,20 @@ $("micSel").onchange = e => api("set_setting", "mic_device", e.target.value);
 $("model").onchange = e => api("set_setting", "model", e.target.value);
 function toggleLearn() { const on = !(settings && settings.learning); api("set_setting", "learning", on); if (settings) settings.learning = on; render(); }
 
+const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-mem": "Memória" };
+function applyTabs(off) {
+  off = Array.isArray(off) ? off : [];
+  document.querySelectorAll("nav button").forEach(b => { b.hidden = off.includes(b.dataset.p); });
+  if (off.includes(page)) go("p-agora");
+  const box = $("tabsList"); if (box.dataset.off === JSON.stringify(off)) return; box.dataset.off = JSON.stringify(off);
+  box.innerHTML = Object.entries(TAB_NAMES).map(([id, nome]) => `<div class="item"><span class="k">${nome}</span><label class="sw"><input type="checkbox" data-tab="${id}" ${off.includes(id) ? "" : "checked"}><span></span></label></div>`).join("");
+  box.querySelectorAll("input").forEach(i => i.onchange = () => {
+    const cur = new Set((settings && settings.tabs_off) || []); i.checked ? cur.delete(i.dataset.tab) : cur.add(i.dataset.tab);
+    api("set_setting", "tabs_off", [...cur]); if (settings) settings.tabs_off = [...cur]; applyTabs([...cur]);
+  });
+}
 function applySettings(s) {
-  settings = s;
+  settings = s; applyTabs(s.tabs_off);
   showSpeed(+s.voice_speed);
   segTo("lenSeg", s.length); segTo("thinkSeg", s.think || "auto"); segTo("brainSeg", s.brain || "auto"); $("cloudPriv").checked = !!s.cloud_private; segTo("sttSeg", s.whisper_model || "base"); segTo("packSeg", s.sound_pack || "vidro");
   const set = (id, v, txt) => { $(id).value = v; paint($(id)); };
