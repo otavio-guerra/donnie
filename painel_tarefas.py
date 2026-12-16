@@ -84,6 +84,17 @@ def _ult(ano: int, mes: int) -> int:
     return ((dt.date(ano + (mes == 12), mes % 12 + 1, 1)) - dt.timedelta(days=1)).day
 
 
+_unica: "Tarefas | None" = None
+
+
+def compartilhada() -> "Tarefas":
+    """Uma unica instancia por processo (painel e comandos de voz): duas gravariam uma por cima da outra."""
+    global _unica
+    if _unica is None:
+        _unica = Tarefas()
+    return _unica
+
+
 class Tarefas:
     def __init__(self, arq: Path = ARQ) -> None:
         self.arq, self._lock = arq, threading.Lock()

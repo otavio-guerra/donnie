@@ -536,7 +536,7 @@ class App:
         self.panel.events.loaded += self._on_shown  # o "mostrar sozinho" do pywebview acontece no carregamento
         threading.Thread(target=self.luz.run, daemon=True).start()
         threading.Thread(target=pc.contar_tela, args=(self._bd_stop,), name="tempo-de-tela", daemon=True).start()
-        self.tarefas = painel_tarefas.Tarefas()
+        self.tarefas = painel_tarefas.compartilhada()
         self.prateleira = painel_prateleira.Prateleira()
         threading.Thread(target=lambda: (time.sleep(20), painel_busca.varrer_discos()), name="busca-discos", daemon=True).start()
         self.clip = painel_clip.Historico(lambda: bool(self.assistant.settings.get("clip_on", True)))

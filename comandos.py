@@ -47,6 +47,18 @@ PC = re.compile(r"(como ((ta|esta|anda) )?(o |meu |o meu )?(pc|computador)|(o |m
                 r"|quanto de (ram|memoria) (tem livre|livre|esta livre|sobrou)|como ta a memoria)")
 
 
+TAREFA = re.compile(r"(anota|anote|adiciona|adicione|cria|crie|nova|novo|registra|registre|marca|marque) (uma |a |um |o )?tarefa( de| pra| para)? (.{3,})")
+
+
+def _tarefa(text: str, t: str) -> str:
+    """Texto da tarefa na grafia original (acentos e maiusculas), achando as mesmas palavras no fim da frase falada."""
+    k = len(t.split())
+    raw = text.split()
+    if len(raw) >= k and normalize(" ".join(raw[-k:])) == t:
+        t = " ".join(raw[-k:])
+    return t[:1].upper() + t[1:]
+
+
 def clean(text: str, wake: re.Pattern | None = None) -> str:
     t = FILLER.sub(" ", strip_wake(text, wake) if wake else normalize(text))
     return re.sub(r"\s+", " ", t).strip()
@@ -55,6 +67,8 @@ def clean(text: str, wake: re.Pattern | None = None) -> str:
 def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = None):
     """wake: o regex do nome (Assistant.wake_re), para tirar o 'Donnie' da frase."""
     t = clean(text.replace("%", " por cento "), wake)  # o normalize apagaria o %
+    if m := TAREFA.fullmatch(t):  # frase longa e livre: so vale se comecar assim ("anota tarefa pagar aluguel sexta as 18h")
+        return "criar_tarefa", {"texto": _tarefa(text, m.group(4))}
     if not t or len(t.split()) > 7:
         return None
     now = now or dt.datetime.now()

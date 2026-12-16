@@ -213,7 +213,7 @@ TOOLS = [
 ]
 
 CATEGORY = {"criar_lembrete": "lembrete", "criar_alarme": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
-            "pomodoro": "lembrete", "copiar_texto": "nota", "habito": "lembrete", "gerar_senha": "nota", "anotar": "nota", "lista": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
+            "pomodoro": "lembrete", "copiar_texto": "nota", "habito": "lembrete", "gerar_senha": "nota", "criar_tarefa": "nota", "anotar": "nota", "lista": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
             "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_email": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
 CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas, tarefas e listas", "abrir": "Abrir apps, sites, projetos e arquivos",

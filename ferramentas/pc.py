@@ -75,6 +75,19 @@ class PcMixin:
         self.a.events.add("acao", f"Copiado: {achou}")
         return f"Copiei: {nome_dito}. É só colar."
 
+    def _do_criar_tarefa(self, texto: str) -> str:
+        import painel_tarefas
+
+        t = painel_tarefas.compartilhada().add(texto)
+        if not t:
+            return "Não entendi qual é a tarefa."
+        self.a.events.add("acao", f"Tarefa: {t['texto']}", source="tarefa")
+        quando = ""
+        if t.get("dia"):
+            quando = " para " + ("hoje" if t["dia"] == dt.date.today().isoformat() else dt.date.fromisoformat(t["dia"]).strftime("%d/%m"))
+            quando += f" às {t['hora']}" if t.get("hora") else ""
+        return f"Anotei a tarefa: {t['texto']}{quando}."
+
     def _do_gerar_senha(self, tamanho: float | None = None) -> str:
         import secrets
         import string
