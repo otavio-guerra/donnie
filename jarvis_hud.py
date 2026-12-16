@@ -487,15 +487,13 @@ class App:
         def soltou(e) -> None:
             try:
                 fs = (e.get("dataTransfer") or {}).get("files") or []
-                n = self.prateleira.add([f.get("pywebviewFullPath") for f in fs if f.get("pywebviewFullPath")])
-                if n:
-                    self.panel.evaluate_js("go('p-prat')")
+                self.prateleira.add([f.get("pywebviewFullPath") for f in fs if f.get("pywebviewFullPath")])  # sem evaluate_js aqui: a lista se atualiza sozinha
             except Exception:
                 jv.log.exception("soltar na prateleira")
 
         try:
+            # so o drop vai ao Python; dragover/dragenter ficam so no JS (um handler Python por dragover travou o painel)
             self.panel.dom.document.events.drop += DOMEventHandler(soltou, True, True)
-            self.panel.dom.document.events.dragover += DOMEventHandler(lambda e: None, True, True)
         except Exception:
             jv.log.exception("ligar soltar")
 
