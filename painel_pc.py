@@ -108,7 +108,7 @@ def volume_get() -> dict | None:
 
 def volume_set(level: float) -> dict | None:
     level = max(0.0, min(1.0, float(level)))
-    _with_volume(lambda epv: _vt(epv, 7, ctypes.c_float, ctypes.c_void_p)(level, None))
+    _em_todas_as_saidas(lambda epv: _vt(epv, 7, ctypes.c_float, ctypes.c_void_p)(level, None))  # todas as saidas ativas, como o mudo
     return volume_get()
 
 
