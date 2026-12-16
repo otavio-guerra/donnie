@@ -263,6 +263,30 @@ class _FI(ctypes.Structure):
                 ("nome", wintypes.WCHAR * 260), ("tipo", wintypes.WCHAR * 80)]
 
 
+def _hicon_48(caminho: str):
+    """Icone do Windows em 48 px (lista de imagens 'extra grande'); se falhar, o de 32 px."""
+    sh = ctypes.windll.shell32
+    sh.SHGetFileInfoW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(_FI), wintypes.UINT, wintypes.UINT]
+    sh.SHGetFileInfoW.restype = ctypes.c_void_p
+    fi = _FI()
+    try:
+        if sh.SHGetFileInfoW(caminho, 0, ctypes.byref(fi), ctypes.sizeof(fi), 0x4000):  # SHGFI_SYSICONINDEX
+            import uuid
+            iid = (ctypes.c_ubyte * 16).from_buffer_copy(uuid.UUID("46EB5926-582E-4017-9FDF-E8998DAA0950").bytes_le)
+            lista = ctypes.c_void_p()
+            sh.SHGetImageList.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+            if sh.SHGetImageList(2, ctypes.byref(iid), ctypes.byref(lista)) == 0 and lista.value:  # SHIL_EXTRALARGE
+                gi = ctypes.windll.comctl32.ImageList_GetIcon
+                gi.argtypes, gi.restype = [ctypes.c_void_p, ctypes.c_int, wintypes.UINT], wintypes.HANDLE
+                h = gi(lista, fi.iIcon, 0)
+                if h:
+                    return h
+    except Exception:
+        pass
+    fi = _FI()
+    return fi.hIcon if sh.SHGetFileInfoW(caminho, 0, ctypes.byref(fi), ctypes.sizeof(fi), 0x100) else None  # SHGFI_ICON
+
+
 def icone(caminho: str, tam: int = 36) -> str | None:
     """Data URI PNG: miniatura se for foto, senao o icone do Windows (programa, pasta, tipo de arquivo)."""
     p = os.path.normcase(os.path.abspath(caminho))
@@ -291,16 +315,13 @@ def icone(caminho: str, tam: int = 36) -> str | None:
             finally:
                 img.Dispose()
         if bmp is None:
-            fi = _FI()
-            ctypes.windll.shell32.SHGetFileInfoW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(_FI), wintypes.UINT, wintypes.UINT]
-            ctypes.windll.shell32.SHGetFileInfoW.restype = ctypes.c_void_p
-            ok = ctypes.windll.shell32.SHGetFileInfoW(caminho, 0, ctypes.byref(fi), ctypes.sizeof(fi), 0x100)  # SHGFI_ICON (grande)
-            if not ok or not fi.hIcon:
+            hicon = _hicon_48(caminho)
+            if not hicon:
                 raise OSError("sem icone")
             try:
-                bmp = Icon.FromHandle(IntPtr(int(fi.hIcon))).ToBitmap()
+                bmp = Icon.FromHandle(IntPtr(int(hicon))).ToBitmap()
             finally:
-                ctypes.windll.user32.DestroyIcon(wintypes.HANDLE(fi.hIcon))
+                ctypes.windll.user32.DestroyIcon(wintypes.HANDLE(hicon))
         ms = MemoryStream()
         bmp.Save(ms, ImageFormat.Png)
         bmp.Dispose()

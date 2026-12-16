@@ -807,6 +807,22 @@ fn now_playing() -> Option<(String, bool)> {
     Some((txt.split_whitespace().collect::<Vec<_>>().join(" "), app.contains("spotify")))
 }
 
+/// Capa da faixa (miniatura que o app de musica/video entrega ao Windows), em bytes de imagem; None se nao houver.
+fn cover_bytes() -> Option<Vec<u8>> {
+    use windows::Media::Control::*;
+    use windows::Storage::Streams::DataReader;
+    let mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?.join().ok()?;
+    let p = mgr.GetCurrentSession().ok()?.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
+    let st = p.Thumbnail().ok()?.OpenReadAsync().ok()?.join().ok()?;
+    let size = st.Size().ok()? as u32;
+    if size == 0 || size > 8_000_000 { return None; }
+    let rd = DataReader::CreateDataReader(&st.GetInputStreamAt(0).ok()?).ok()?;
+    rd.LoadAsync(size).ok()?.join().ok()?;
+    let mut buf = vec![0u8; size as usize];
+    rd.ReadBytes(&mut buf).ok()?;
+    Some(buf)
+}
+
 /// (posicao agora, duracao) da faixa em segundos; a posicao do Windows e a da ultima atualizacao, entao soma o tempo desde ela.
 fn media_timeline() -> Option<(f64, f64)> {
     use windows::Media::Control::*;
@@ -915,6 +931,7 @@ fn main() {
         std::thread::spawn(move || unsafe { // le o "tocando agora" a cada segundo
             windows_sys::Win32::System::Com::CoInitializeEx(std::ptr::null(), windows_sys::Win32::System::Com::COINIT_MULTITHREADED as u32);
             let (mut seen, mut first) = (std::collections::HashSet::new(), true);
+            let (mut last_txt, mut cover_tries, mut cover_ok) = (String::new(), 0u32, false);
             while !quit.load(std::sync::atomic::Ordering::SeqCst) {
                 for (app, title) in new_toasts(&mut seen, &mut first) { // notificacao nova: aviso de 3 s na ilha
                     let mut t = if app.is_empty() { title } else if title.is_empty() { app.clone() } else { format!("{app}: {title}") };
@@ -928,6 +945,13 @@ fn main() {
                 if let Some((txt, _)) = &m { // avisa o Donnie a cada segundo enquanto toca (posicao e duracao) e uma vez ao parar
                     let (p, d) = media_timeline().unwrap_or((0.0, 0.0));
                     say(&format!("media {:.0} {:.0} {}", p, d, txt));
+                    if *txt != last_txt { last_txt = txt.clone(); cover_tries = 0; cover_ok = false; }
+                    if !cover_ok && cover_tries < 6 { // a capa as vezes chega 1-2 s depois do titulo: tenta de novo
+                        cover_tries += 1;
+                        if let Some(b) = cover_bytes() {
+                            if std::fs::write(std::env::temp_dir().join("donnie_capa.bin"), b).is_ok() { say("cover ok"); cover_ok = true; }
+                        } else if cover_tries == 6 { say("cover -"); }
+                    }
                 } else if status.lock().unwrap().media.is_some() {
                     say("media -");
                 }

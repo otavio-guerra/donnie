@@ -462,6 +462,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 #p-agora.flex { display: flex; flex-direction: column; overflow: hidden; padding-top: 8px; }
 #p-agora > .modebar { margin-bottom: 8px; } #p-agora > .brief { margin: 0 0 8px; }
 .np2 { display: flex; gap: 14px; align-items: stretch; height: 136px; }
+.np2 .art.capa { background-size: cover; background-position: center; } .np2 .art.capa svg { display: none; }
 .np2 .art { width: 136px; flex: none; border-radius: 20px; background: linear-gradient(145deg, #3a3a38, #141413); display: grid; place-items: center; color: rgba(255,255,255,.4); }
 .npinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 2px 0; }
 .npt b { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -507,8 +508,9 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 #p-busca { display: flex; flex-direction: column; gap: 8px; }
 #p-busca input { height: 38px; border-radius: 19px; border: 1px solid #ffffff1f; background: #ffffff0d; color: inherit; padding: 0 16px; font: inherit; font-size: 14px; }
 #bList { display: flex; flex-direction: column; gap: 4px; }
-.res { display: flex; align-items: center; gap: 10px; background: #ffffff0d; border: 0; border-radius: 12px; padding: 5px 12px 5px 8px; color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-align: left; min-width: 0; flex: none; }
-.res img { flex: none; width: 30px; height: 30px; object-fit: contain; border-radius: 5px; }
+.res { display: flex; align-items: center; gap: 10px; background: #ffffff0d; border: 0; border-radius: 12px; padding: 4px 12px 4px 6px; color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-align: left; min-width: 0; flex: none; }
+.res img { flex: none; width: 36px; height: 36px; padding: 3px; box-sizing: border-box; object-fit: contain; border-radius: 10px; background: #ffffff17; }
+.res.sel img { background: #0000001a; }
 .res .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .res span, .res em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .res em { font-style: normal; font-size: 10.5px; opacity: .5; } .res small { flex: none; opacity: .5; font-size: 11px; }
 .res.sel { background: #F2F2EE; color: #0B0B0B; } .res.sel small, .res.sel em { opacity: .6; }
@@ -1635,10 +1637,12 @@ setInterval(clipTick, 1500);
 let npM = null, npGot = 0, npVolSlide = false;
 const npFmt = x => { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
 const ICO_PAUSE = '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>', ICO_PLAY = '<path d="M7 5v14l11-7z"/>';
+let npCapaId = 0;
 async function npTick() {
   if (page !== "p-agora") return;
   const d = await api("pc_musica"); if (!d) return;
   npM = d.m; npGot = Date.now();
+  const cid = d.m ? d.m.capa : 0; if (cid !== npCapaId) { npCapaId = cid; const u = cid ? await api("pc_capa") : null; $("npArt").style.backgroundImage = u ? `url("${u}")` : ""; $("npArt").classList.toggle("capa", !!u); }
   if (d.vol && !npVolSlide) { const v = Math.round(d.vol.level * 100); $("npVol").value = v; $("npVol").style.setProperty("--p", v + "%"); $("npVolV").textContent = d.vol.muted ? "Mudo" : v + "%"; }
   npDraw();
 }

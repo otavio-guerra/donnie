@@ -588,8 +588,11 @@ class Api:
         m = None
         if txt:
             pos, dur = (mp[0] + max(0.0, time.time() - mp[2]), mp[1]) if mp else (0.0, 0.0)
-            m = {"texto": txt, "pos": min(pos, dur) if dur else 0.0, "dur": dur}
+            m = {"texto": txt, "pos": min(pos, dur) if dur else 0.0, "dur": dur, "capa": getattr(luz, "capa_id", 0) if getattr(luz, "capa", None) else 0}
         return {"m": m, "vol": pc.volume_get()}
+
+    def pc_capa(self) -> str | None:
+        return getattr(self._app.luz, "capa", None)
 
     def status(self) -> dict:
         a = self._app.assistant

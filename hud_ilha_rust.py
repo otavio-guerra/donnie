@@ -6,8 +6,11 @@ Se o exe faltar ou cair, volta sozinho para a ilha em Python.
 """
 from __future__ import annotations
 
+import base64
 import logging
+import os
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -68,6 +71,8 @@ class IlhaRust:
         """Aviso rapido na ilha parada (~1,7 s): texto e, se valor >= 0, uma barra de 0 a 1."""
         self._send(f"a {valor:.3f} {texto.replace(chr(10), ' ')}")
 
+    capa: str | None = None  # data URI da capa da faixa que esta tocando
+    capa_id: int = 0
     media_pos: tuple | None = None  # (posicao, duracao, quando chegou)
     media: str | None = None  # o que toca agora (a ilha le do Windows e avisa quando muda)
 
@@ -109,6 +114,19 @@ class IlhaRust:
                 pass
 
     # ------------------------------------------------ processo
+    def _set_capa(self, ler: bool | None) -> None:
+        """Capa da faixa: a ilha grava os bytes num arquivo temporario e avisa; aqui vira data URI. None/False = sem capa."""
+        uri = None
+        if ler:
+            try:
+                b = Path(tempfile.gettempdir(), "donnie_capa.bin").read_bytes()
+                mime = "image/png" if b[:4] == b"\x89PNG" else "image/bmp" if b[:2] == b"BM" else "image/webp" if b[8:12] == b"WEBP" else "image/jpeg"
+                uri = f"data:{mime};base64," + base64.b64encode(b).decode()
+            except OSError:
+                uri = None
+        if uri != self.capa:
+            self.capa, self.capa_id = uri, self.capa_id + 1
+
     def _read(self, p: subprocess.Popen) -> None:
         for line in p.stdout:
             parts = line.split()
@@ -125,6 +143,9 @@ class IlhaRust:
                 else:
                     self.media = None
                     self.media_pos = None
+                    self._set_capa(None)
+            elif parts[0] == "cover":
+                self._set_capa(line.strip() == "cover ok")
             elif parts[0] == "notif":
                 log.info("ilha: notificacao nova (%s)", line.strip()[6:].strip() or "?")
             elif parts[0] == "click":
