@@ -67,6 +67,35 @@ def _with_volume(fn):
             _release(p)
 
 
+def _em_todas_as_saidas(fn) -> list:
+    """Roda `fn(epv)` em TODAS as saidas de audio ativas (o som pode sair por outra que nao a padrao do Windows)."""
+    ole32.CoInitializeEx(None, 0)
+    enum, col = ctypes.c_void_p(), ctypes.c_void_p()
+    out = []
+    try:
+        if ole32.CoCreateInstance(ctypes.byref(_CLSID_ENUM), None, 1, ctypes.byref(_IID_ENUM), ctypes.byref(enum)) != 0:
+            return out
+        if _vt(enum, 3, ctypes.c_int, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p))(0, 1, ctypes.byref(col)) != 0:
+            return out
+        n = ctypes.c_uint32()
+        _vt(col, 3, ctypes.POINTER(ctypes.c_uint32))(ctypes.byref(n))
+        for i in range(n.value):
+            dev, epv = ctypes.c_void_p(), ctypes.c_void_p()
+            try:
+                if _vt(col, 4, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p))(i, ctypes.byref(dev)) != 0:
+                    continue
+                if _vt(dev, 3, ctypes.POINTER(_GUID), ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))(
+                        ctypes.byref(_IID_EPV), 23, None, ctypes.byref(epv)) == 0:
+                    out.append(fn(epv))
+            finally:
+                _release(epv)
+                _release(dev)
+    finally:
+        _release(col)
+        _release(enum)
+    return out
+
+
 def volume_get() -> dict | None:
     """{"level": 0..1, "muted": bool} ou None se nao ha saida de audio."""
     def run(epv):
@@ -84,7 +113,8 @@ def volume_set(level: float) -> dict | None:
 
 
 def volume_mute(on: bool) -> dict | None:
-    _with_volume(lambda epv: _vt(epv, 14, ctypes.c_int, ctypes.c_void_p)(1 if on else 0, None))
+    """Silencia/liga TODAS as saidas ativas (Realtek, HDMI, virtuais...), nao so a padrao."""
+    _em_todas_as_saidas(lambda epv: _vt(epv, 14, ctypes.c_int, ctypes.c_void_p)(1 if on else 0, None))
     return volume_get()
 
 
