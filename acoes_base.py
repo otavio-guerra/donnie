@@ -174,7 +174,7 @@ TOOLS = [
         "name": "tempo", "description": "Previsao do tempo (temperatura e chance de chuva) de hoje, amanha ou depois.",
         "parameters": {"type": "object", "properties": {
             "cidade": {"type": "string", "description": "Cidade que o usuario falou, com o estado se ele disse"
-                       " (ex.: 'Itabira, Minas Gerais'). Vazio = a cidade salva do usuario."},
+                       " (ex.: 'Belo Horizonte, Minas Gerais'). Vazio = a cidade salva do usuario."},
             "quando": {"type": "string", "enum": ["hoje", "amanha", "depois_de_amanha"]}}}}},
     {"type": "function", "function": {
         "name": "agenda", "description": ("Le os compromissos da agenda do usuario (Google Agenda/Outlook): reunioes,"

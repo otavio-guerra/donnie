@@ -833,7 +833,7 @@ def weather(settings: dict, day_index: int = 0) -> dict | None:
 
 
 def geocode(city: str) -> dict | None:
-    """'Itabira, Minas Gerais' -> busca 'Itabira' e prefere o resultado do estado/pais citado."""
+    """'Belo Horizonte, Minas Gerais' -> busca 'Belo Horizonte' e prefere o resultado do estado/pais citado."""
     import unicodedata
 
     parts = [p.strip() for p in re.split(r"[,\-–]| em | no | na ", city.strip()) if p.strip()]
