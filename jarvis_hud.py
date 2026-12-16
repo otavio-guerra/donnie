@@ -38,7 +38,7 @@ import painel_pc as pc  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-PANEL_W, PANEL_H = 480, 700  # janela pedida (cartao 400x600 + margem para sombra); o Windows
+PANEL_W, PANEL_H = 640, 330  # janela pedida (ilha larga 560x250 + margem para sombra); o Windows
 # desconta a borda, entao a posicao do cartao e perguntada a pagina (setDock) em vez de calculada
 DOCK_GAP = 8  # px entre o cartao e a ilha
 VISIBLE = os.environ.get("JARVIS_HUD_VISIBLE") == "1"
@@ -211,7 +211,7 @@ class App:
         except Exception:
             jv.log.exception("encaixe do painel")
         sc = self._scale  # reserva: valores do CSS
-        return int(40 * sc), int((0 if top else 66) * sc), int(400 * sc), int(600 * sc)
+        return int(40 * sc), int((0 if top else 66) * sc), int(560 * sc), int(250 * sc)
 
     def _place_panel(self) -> None:
         """Cartao colado na ilha. No topo ele encosta na borda da tela e a ilha fica por cima da beirada
@@ -574,6 +574,9 @@ class Api:
 
     def __init__(self, app: App) -> None:
         self._app = app
+
+    def pc_musica(self) -> str | None:
+        return getattr(self._app.luz, "media", None)
 
     def status(self) -> dict:
         a = self._app.assistant

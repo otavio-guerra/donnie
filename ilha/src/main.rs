@@ -202,7 +202,7 @@ impl Morph {
         let lerp = |a: f32, b: f32, k: f32| a + (b - a) * k;
         let (l, r) = (lerp(self.isl[0], self.card[0], px), lerp(self.isl[2], self.card[2], px));
         let (t, b) = (lerp(self.isl[1], self.card[1], py), lerp(self.isl[3], self.card[3], py));
-        let rf = 38.0 * (self.card[2] - self.card[0]) / 400.0;
+        let rf = 30.0 * (self.card[2] - self.card[0]) / 560.0; // = --r do CSS (30 px) na largura do cartao
         let rb = 13.0 + (rf - 13.0) * clamp01(py);
         let (wl, wt) = (self.card[0] - OV as f32, self.card[1]);
         let (mw, mh) = (self.mw, self.mh);

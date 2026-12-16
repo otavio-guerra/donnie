@@ -441,6 +441,43 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
 .pcapp .x:hover, .pcapp .x:focus-visible { background: rgba(255,100,112,.35); }
 .pcapp .x.sure { background: #FF6470; color: #000; width: 74px; }
 [hidden] { display: none !important; }
+
+/* ================= Fase A: ilha larga e baixa (560x250), abas no alto ================= */
+:root { --r: 30px; --pearl: #EDEDE8; }
+.stage { width: 560px; height: 250px; margin-left: -280px; } body.dock-top .stage { top: 0; }
+.head { padding: 12px 14px 6px 16px; gap: 10px; }
+.orb { width: 32px; height: 32px; }
+.headtxt { flex: 0 1 112px; } .head .round:first-of-type { margin-left: auto; }
+.state { font-size: 16px; } .live { font-size: 11.5px; min-height: 0; margin-top: 1px; }
+.round { width: 30px; height: 30px; }
+nav { top: 11px; bottom: auto; left: auto; right: 90px; transform: none; display: flex; gap: 2px; padding: 3px; grid-template-columns: none;
+  background: #0E0E0E; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+nav .lens { display: none; }
+nav button { height: 30px; min-width: 32px; padding: 0 8px; flex-direction: row; gap: 6px; border-radius: 99px; font-size: 0; }
+nav button svg { width: 16px; height: 16px; }
+nav button.on { background: var(--pearl); color: #000; font-size: 11.5px; }
+nav button.on svg { color: #000; filter: none; }
+nav .badge { font-size: 10px; top: 0; right: 0; }
+.page { padding: 2px 14px 12px; -webkit-mask-image: none; }
+#p-agora.flex { display: grid; grid-template-columns: 176px 1fr; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 0 10px; overflow: hidden; }
+#p-agora > .modebar { grid-column: 1 / -1; grid-row: 1; margin-bottom: 8px; }
+#p-agora > .brief { grid-column: 1 / -1; grid-row: 2; margin: 0 0 8px; }
+#p-agora > .np { grid-column: 2; grid-row: 3; margin-bottom: 6px; }
+#p-agora > .grid { grid-column: 1; grid-row: 3 / 5; grid-template-columns: 1fr; gap: 6px; align-content: start; }
+#p-agora > .grid .tile { height: 40px; padding: 5px 10px; border-radius: 20px; flex-direction: row; align-items: center; gap: 9px; }
+#p-agora > .grid .tile .ic { width: 28px; height: 28px; }
+#p-agora > .grid .tile { justify-content: flex-start; text-align: left; }
+#p-agora > .slider .lbl { font-size: 11.5px; gap: 7px; padding: 0 12px; white-space: nowrap; }
+#p-agora > .grid .tile small { font-size: 10.5px; }
+#p-agora > .slider { grid-column: 1; grid-row: 5; height: 34px; margin-top: 8px; border-radius: 17px; }
+#p-agora > .convo { grid-column: 2; grid-row: 4; margin-top: 0; min-height: 0; overflow-y: auto; }
+#p-agora > .foot { grid-column: 2; grid-row: 5; margin-top: 8px; }
+.np { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 14px; border-radius: 18px; background: #0E0E0E; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.np span { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; display: grid; place-items: center; }
+.np button:hover { background: rgba(255,255,255,.12); } .np button.pp { background: var(--pearl); color: #000; }
+#p-pc { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-content: start; }
+#p-pc .pcol { min-width: 0; }
 </style>
 </head>
 <body>
@@ -497,19 +534,12 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
               <span><b>Falar</b><small>Sem chamar</small></span>
             </button>
           </div>
+          <div class="np" id="npStrip" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg><span id="npT"></span>
+            <button id="npPrev" aria-label="Faixa anterior"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="pp" id="npPlay" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 5v14l6-7zM14 5h3v14h-3z"/></svg></button><button id="npNext" aria-label="Próxima faixa"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
           <div class="slider" id="speedSl" role="slider" aria-label="Velocidade da voz" tabindex="0">
             <div class="fill"></div>
             <div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>Velocidade da voz<span class="v" id="speedV">1,00×</span></div>
           </div>
-          <div class="seg" id="lenSeg" aria-label="Tamanho da resposta"><div class="thumb"></div>
-            <button data-v="curta">Curtas</button><button data-v="media">Médias</button><button data-v="longa">Longas</button></div>
-          <div class="brief" id="briefCard" style="display:none">
-            <div class="bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span id="briefTitle">Seu resumo</span>
-              <button class="mini" id="briefHear">Ouvir</button><button class="mini" id="briefAll">Ver tudo</button>
-              <button class="x" id="briefX" title="Esconder até o próximo resumo" aria-label="Esconder o resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-            <div class="bx" id="briefText"></div>
-          </div>
-          <div class="convo" id="chat"><div class="empty">Sua conversa aparece aqui.</div></div>
           <div class="foot">
             <button class="pill" onclick="api('stop_speech')" title="Parar a fala">
               <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>Parar fala</button>
@@ -546,6 +576,7 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
 
         <!-- =========================== PC =========================== -->
         <section class="page" id="p-pc">
+          <div class="pcol">
           <div class="sec">Som e música</div>
           <div class="list">
             <div class="item" id="pcNow" hidden><span class="k" id="pcNowT" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
@@ -560,11 +591,14 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
               <button class="mini" id="pcMute" aria-pressed="false">Mudo</button>
             </div>
           </div>
+          <div class="sec" hidden></div>
+          </div><div class="pcol">
           <div class="sec">Programas abertos <span class="hint" id="pcStats" style="float:right;font-weight:400"></span></div>
           <div class="list" id="pcApps"></div>
           <div class="sec">Tempo de tela hoje <span class="hint" id="pcTotal" style="float:right;font-weight:400"></span></div>
           <div class="list" id="pcTela"></div>
           <div class="sec" style="color: var(--faint); font-weight: 400; line-height: 1.45">O tempo de tela guarda só o nome do programa em foco, nunca o título da janela, e fica neste PC.</div>
+          </div>
         </section>
 
         <!-- =========================== Memoria =========================== -->
@@ -596,6 +630,16 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
 
         <!-- =========================== Ajustes =========================== -->
         <section class="page" id="p-ajustes">
+          <div class="sec">Tamanho das respostas</div>
+          <div class="seg" style="margin-bottom:6px" id="lenSeg" aria-label="Tamanho da resposta"><div class="thumb"></div>
+            <button data-v="curta">Curtas</button><button data-v="media">Médias</button><button data-v="longa">Longas</button></div>
+          <div class="brief" id="briefCard" style="display:none">
+            <div class="bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span id="briefTitle">Seu resumo</span>
+              <button class="mini" id="briefHear">Ouvir</button><button class="mini" id="briefAll">Ver tudo</button>
+              <button class="x" id="briefX" title="Esconder até o próximo resumo" aria-label="Esconder o resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="bx" id="briefText"></div>
+          </div>
+          <div class="convo" id="chat"><div class="empty">Sua conversa aparece aqui.</div></div>
           <div class="sec">Assistente</div>
           <div class="list">
             <div class="item"><span class="k">Nome (como me chamar)</span>
@@ -907,7 +951,7 @@ function refreshPage() {
   if (page === "p-mem") { viTick(); loadInsights(); api("reviewed_memory"); }
   if (page === "p-modos") { renderModes(); recTick(); }
   if (page === "p-ajustes") { loadSources(); loadActions(); }
-  if (page === "p-agora") loadBriefCard();
+  if (page === "p-agora") { loadBriefCard(); npTick(); }
   if (page === "p-pc") pcTick();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
@@ -1355,6 +1399,12 @@ $("pcApps").addEventListener("click", async e => {
   pcSure = null; await api("pc_close", pid, false); setTimeout(pcTick, 700);  // fecha com educacao: o app pode perguntar se salva
 });
 setInterval(pcTick, 2000);
+async function npTick() {
+  if (page !== "p-agora") return;
+  const t = await api("pc_musica"); $("npStrip").hidden = !t; if (t) $("npT").textContent = t;
+}
+setInterval(npTick, 2000);
+$("npPrev").onclick = () => api("pc_media", "prev"); $("npNext").onclick = () => api("pc_media", "next"); $("npPlay").onclick = () => api("pc_media", "playpause");
 
 
 $("wakeName").onchange = e => { const v = e.target.value.trim(); if (v) api("set_setting", "wake_word", v); };
