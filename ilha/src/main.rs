@@ -792,7 +792,12 @@ fn main() {
                     else if il.media_a > 0.02 { 1.0 / 15.0 } else { 1.0 / 4.0 }; // equalizador da musica
             }
             let spent = tick.elapsed().as_secs_f32();
-            if spent < 1.0 / 60.0 {
+            if (il.animating || dragging) && !hid {
+                // animando: acompanha o vsync do monitor (o sleep de 1/60 s deriva e gera trancos)
+                let t = Instant::now();
+                windows_sys::Win32::Graphics::Dwm::DwmFlush();
+                if t.elapsed().as_secs_f32() < 0.003 { std::thread::sleep(std::time::Duration::from_millis(8)); } // DWM desligado: DwmFlush volta na hora
+            } else if spent < 1.0 / 60.0 {
                 std::thread::sleep(std::time::Duration::from_secs_f32(1.0 / 60.0 - spent));
             }
         }

@@ -869,6 +869,9 @@ class Api:
             why = "chave recusada" if code in (401, 403) else f"{type(e).__name__}"
             return {"ok": False, "msg": f"Chave salva, mas o teste falhou ({why})."}
 
+    def anim_stats(self, info: str) -> None:
+        jv.log.info("painel anim: %s", info)
+
     def listen_now(self) -> None:
         self._app.assistant.listen_now()
 

@@ -431,7 +431,7 @@ body.dock-top.closing .stage { animation-name: gUnmorphDown; animation-duration:
   55% { clip-path: inset(0 0 calc(100% - 96px) 0 round 0 0 30px 30px); animation-timing-function: cubic-bezier(.5,0,.8,.4); }
   100% { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round 0 0 13px 13px); opacity: 0; } }
 body.dock-top.opening .stage, body.dock-top.closing .stage { animation: none; }  /* a mola em JS comanda */
-body.opening .shell, body.opening nav { animation: fadeIn .26s .14s ease-out backwards; }
+body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out backwards; }
 </style>
 </head>
 <body>
@@ -824,7 +824,7 @@ function springIsland(open) {
   const ph = parseFloat(cs.getPropertyValue("--ph")) || 32, R = 38, T = open ? 1 : 0;
   const k = open ? [460, 26, 300, 21] : [1100, 66, 1100, 66]; // rigidez e amortecimento de largura e altura
   let x = 1 - T, y = 1 - T, vx = 0, vy = 0, t0 = performance.now(), last = t0;
-  el.style.opacity = "";
+  el.style.opacity = ""; el.style.willChange = "transform, clip-path";  // camada propria: nao re-rasteriza o cartao a cada quadro
   const clamp = v => Math.max(0, Math.min(1, v));
   const draw = () => {
     const xc = clamp(x), yc = clamp(y), bottom = H - (ph + (H - ph) * yc), r = 13 + (R - 13) * yc;
@@ -833,7 +833,11 @@ function springIsland(open) {
     el.style.transformOrigin = "50% 0"; el.style.transform = `scale(${sx},${sy})`;
   };
   draw();
+  const gaps = [];
+  if (!window.__gpuLogged) { window.__gpuLogged = 1; try { const c = document.createElement("canvas"), g = c.getContext("webgl"), e = g.getExtension("WEBGL_debug_renderer_info");
+    api("anim_stats", "gpu " + (e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?") + " | dpr " + devicePixelRatio + " | ua " + navigator.userAgent.slice(-40)); } catch (er) { api("anim_stats", "gpu erro " + er); } }
   const tick = now => {
+    const pn = performance.now(); gaps.push(Math.round(pn - (gaps.__p || pn))); gaps.__p = pn;
     let dt = Math.min((now - last) / 1000, 1 / 30); last = now;
     const delayY = open && now - t0 < 60;
     for (let n = 0; n < Math.round(dt * 240); n++) {
@@ -844,6 +848,7 @@ function springIsland(open) {
     draw();
     if (Math.abs(x - T) < .002 && Math.abs(y - T) < .002 && Math.abs(vx) < .02 && Math.abs(vy) < .02) {
       if (open) el.style.cssText = ""; else el.style.opacity = "0";
+      try { api("anim_stats", (open ? "abrir " : "fechar ") + JSON.stringify({ n: gaps.length, pior_ms: Math.max(...gaps) })); } catch (e) {}
       return;
     }
     _spr = requestAnimationFrame(tick);
