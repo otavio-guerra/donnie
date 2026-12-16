@@ -6,7 +6,24 @@ O nome vem de *Donnie Darko*: o projeto nasceu de uma conversa sobre o filme, so
 
 Adaptação open source do [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) (Stanford Hazy Research / Scaling Intelligence), com interface no estilo Liquid Glass.
 
+<p align="center">
+  <img src="docs/img/donnie-tour.gif" alt="Passeio pelo painel do Donnie" width="720">
+</p>
+
 > English summary at the end.
+
+## Um passeio pelo painel
+
+A "ilha" no canto da tela vira um cartão de vidro preto, com abas, e o cartão ajusta a altura a cada aba. As imagens abaixo usam dados de exemplo.
+
+| | |
+|---|---|
+| ![Agora](docs/img/agora.png) **Agora:** música ou vídeo (capa, barra de progresso, volume e mudo), estado do Donnie e conversa | ![Modos](docs/img/modos.png) **Modos:** Normal, Foco, Reunião, Aula e vídeo e Jogo |
+| ![PC](docs/img/pc.png) **PC:** CPU, RAM, discos, programas abertos (com botão de fechar) e tempo de tela | ![Buscar](docs/img/busca.png) **Buscar** (Alt+Espaço): programas, jogos, pastas e arquivos pelo nome ou pelo conteúdo |
+| ![Hoje](docs/img/hoje.png) **Hoje:** calendário, clima, previsão de 4 dias e o que vence hoje | ![Tarefas](docs/img/tarefas.png) **Tarefas:** prazos em linguagem normal, bloco de notas e aviso na hora |
+| ![Copiados](docs/img/copiados.png) **Copiados:** histórico do que você copiou (fixe o que importa) | ![Arquivos](docs/img/arquivos.png) **Arquivos:** solte arquivos no painel para deixar à mão (guarda só o caminho) |
+
+Também por voz: "Donnie, anota tarefa ligar pro dentista amanhã às 10", "conclui a tarefa ligar pro dentista", "limpa as tarefas feitas".
 
 ## O que ele faz
 
@@ -41,7 +58,7 @@ O instalador confere Python e Ollama (instala pelo winget se faltar), baixa o mo
 ## Privacidade
 
 - O áudio do microfone vira texto na hora e **nunca é salvo**.
-- As respostas vêm do modelo local. A internet só é usada se você ligar a voz da ElevenLabs, a agenda (link iCal) ou o e-mail.
+- As respostas vêm do modelo local. A internet só é usada se você ligar a voz da ElevenLabs, a agenda (link iCal), o e-mail ou um "cérebro" na nuvem (chave gratuita do Groq ou do Gemini, tentada primeiro, com o modelo local como reserva e para uso offline).
 - O modo Reunião pede confirmação antes de gravar e mostra um aviso vermelho o tempo todo. Avise as pessoas da reunião.
 - Senhas de e-mail ficam criptografadas com a sua conta do Windows (DPAPI).
 - Bancos de outros apps (OpenBot, notificações) são **copiados** antes de ler; os originais nunca são tocados.
@@ -64,7 +81,7 @@ O HUD foi feito para pesar pouco (cerca de 1% de CPU em repouso). Se a sua placa
 | `agente/` | Cérebro: `conversa.py` (prompt e modelo), `travas.py` (correções do modelo pequeno), `loop.py` (loop do agente) |
 | `partes/` | `modos.py`, `bomdia.py` e `voz.py` (fala, transcrição e conversa por voz) |
 | `hud_ilha.py`, `hud_luz.py` | A ilha (janela com alpha por pixel) |
-| `painel.html` | O painel (Agora, Feed, Modos, Memória, Ajustes) |
+| `painel.html` | O painel (Agora, Feed, Modos, PC, Buscar, Hoje, Tarefas, Copiados, Arquivos, Memória, Ajustes) |
 | `mente.py` | Memória longa, reflexão, curiosidade e iniciativa |
 | `evolucao.py` | Propostas de mudança: cópia separada, conferência, aplicar e desfazer |
 | `mente_modelo/constituicao.md` | Princípios e limites (copiada para a pasta de dados na 1ª vez) |
