@@ -132,9 +132,10 @@ class App:
                     a.events.add("acao", f"Tarefa: {t['texto']}", "Prazo da tarefa.", pending=True, source="lembrete")
                     toast("Tarefa do Donnie", t["texto"])
                     self.luz.aviso("Tarefa: " + t["texto"][:16] + ("…" if len(t["texto"]) > 16 else ""))
-                    a.sound("lembrete")
-                    if not quiet:
-                        a.say_async(f"Tarefa: {t['texto']}.")
+                    if a.settings.get("tarefas_voz", False):  # som e voz so se ligados: ate achar a causa da queda de 16/12 02:00
+                        a.sound("lembrete")
+                        if not quiet:
+                            a.say_async(f"Tarefa: {t['texto']}.")
             except Exception:
                 jv.log.exception("vigia de tarefas")
 

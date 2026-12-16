@@ -414,6 +414,7 @@ LENGTHS = {
 }
 
 DEFAULTS = {
+    "tarefas_voz": False,  # tarefa vencida fala e toca som? (desligado: so ilha, notificacao e Feed)
     "clip_on": True,  # guardar o historico de copiados (so texto, so na memoria)
     "tabs_off": [],  # abas do painel que o usuario escondeu (Agora e Ajustes nunca saem)
     "voice_speed": 1.0,  # ElevenLabs aceita 0.7 a 1.2

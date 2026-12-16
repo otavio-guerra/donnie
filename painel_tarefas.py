@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
 import threading
 import unicodedata
@@ -87,16 +88,26 @@ class Tarefas:
     def __init__(self, arq: Path = ARQ) -> None:
         self.arq, self._lock = arq, threading.Lock()
         self.d = {"tarefas": [], "nota": "", "n": 0}
-        try:
-            self.d.update(json.loads(arq.read_text(encoding="utf-8")))
-        except Exception:
-            pass
+        for f in (arq, arq.with_suffix(".bak")):  # arquivo zerado por queda de energia/BSOD: cai para a copia anterior
+            try:
+                self.d.update(json.loads(f.read_text(encoding="utf-8")))
+                break
+            except Exception:
+                continue
 
     def _salvar(self) -> None:
         try:
             self.arq.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.arq.with_suffix(".tmp")
-            tmp.write_text(json.dumps(self.d, ensure_ascii=False, indent=1), encoding="utf-8")
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(json.dumps(self.d, ensure_ascii=False, indent=1))
+                f.flush()
+                os.fsync(f.fileno())  # forca ir ao disco: sem isso uma queda logo depois deixa o arquivo cheio de zeros
+            if self.arq.exists() and self.arq.stat().st_size > 2:
+                try:
+                    self.arq.replace(self.arq.with_suffix(".bak"))
+                except OSError:
+                    pass
             tmp.replace(self.arq)
         except Exception:
             pass
