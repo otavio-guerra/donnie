@@ -181,6 +181,13 @@ details { position: relative; }
 .item .k { font-weight: 500; font-size: 13px; }
 .item .hint { color: var(--faint); font-size: 11.5px; }
 .item .v { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mutebtn { background: none; border: 0; color: inherit; font: inherit; font-size: 11.5px; opacity: .7; padding: 0 6px 0 0; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-radius: 8px; }
+.mutebtn:hover { opacity: 1; }
+.mutebtn .off { display: none; }
+#npTile.mudo .mutebtn .off { display: inline; }
+#npTile.mudo .mutebtn .on { display: none; }
+#npTile.mudo .mutebtn { color: #ff8f8f; opacity: 1; }
+#npTile.mudo #npVol { opacity: .35; }
 .row2 { display: flex; justify-content: space-between; align-items: baseline; }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; }
 input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: linear-gradient(90deg, #fff var(--p, 50%), rgba(255,255,255,.18) var(--p, 50%)); }
@@ -642,7 +649,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
               </div>
             </div>
             <div class="npside">
-              <div class="tile2"><div class="row2"><small>Volume</small><small id="npVolV">--</small></div><input type="range" id="npVol" min="0" max="100" step="1" value="50" aria-label="Volume do PC"></div>
+              <div class="tile2" id="npTile"><div class="row2"><button id="npMute" class="mutebtn" aria-label="Silenciar o som do PC"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9l5 6M21 9l-5 6"/></svg>Volume</button><small id="npVolV">--</small></div><input type="range" id="npVol" min="0" max="100" step="1" value="50" aria-label="Volume do PC"></div>
               <div class="tile2 st"><span class="dot2"></span><div class="stx"><div class="state" id="stateTitle">Pronto</div><div class="live" id="live">Diga “Donnie” para começar</div></div></div>
               <div class="quick grid">
                 <button class="tile" id="tMic" onclick="api('toggle_mute')" aria-label="Microfone">
@@ -1701,13 +1708,13 @@ setInterval(clipTick, 1500);
 let npM = null, npGot = 0, npVolSlide = false;
 const npFmt = x => { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
 const ICO_PAUSE = '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>', ICO_PLAY = '<path d="M7 5v14l11-7z"/>';
-let npCapaId = 0;
+let npCapaId = 0, npMuted = false;
 async function npTick() {
   if (page !== "p-agora") return;
   const d = await api("pc_musica"); if (!d) return;
   npM = d.m; npGot = Date.now();
   const cid = d.m ? d.m.capa : 0; if (cid !== npCapaId) { npCapaId = cid; const u = cid ? await api("pc_capa") : null; $("npArt").style.backgroundImage = u ? `url("${u}")` : ""; $("npArt").classList.toggle("capa", !!u); }
-  if (d.vol && !npVolSlide) { const v = Math.round(d.vol.level * 100); $("npVol").value = v; $("npVol").style.setProperty("--p", v + "%"); $("npVolV").textContent = d.vol.muted ? "Mudo" : v + "%"; }
+  if (d.vol && !npVolSlide) { const v = Math.round(d.vol.level * 100); $("npVol").value = v; $("npVol").style.setProperty("--p", v + "%"); $("npVolV").textContent = d.vol.muted ? "Mudo" : v + "%"; npMuted = !!d.vol.muted; $("npTile").classList.toggle("mudo", npMuted); }
   npDraw();
 }
 function npDraw() {
@@ -1720,6 +1727,7 @@ function npDraw() {
 }
 setInterval(npTick, 1500); setInterval(() => { if (page === "p-agora") npDraw(); }, 1000);
 $("npPrev").onclick = () => api("pc_media", "prev"); $("npNext").onclick = () => api("pc_media", "next"); $("npPlay").onclick = () => { api("pc_media", "playpause"); setTimeout(npTick, 400); };
+$("npMute").onclick = async () => { await api("pc_mute", !npMuted); npTick(); };
 $("npVol").addEventListener("input", e => { npVolSlide = true; const v = +e.target.value; e.target.style.setProperty("--p", v + "%"); $("npVolV").textContent = v + "%"; api("pc_volume", v / 100); });
 $("npVol").addEventListener("change", () => setTimeout(() => { npVolSlide = false; }, 400));
 
