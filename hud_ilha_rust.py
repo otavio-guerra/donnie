@@ -68,6 +68,7 @@ class IlhaRust:
         """Aviso rapido na ilha parada (~1,7 s): texto e, se valor >= 0, uma barra de 0 a 1."""
         self._send(f"a {valor:.3f} {texto.replace(chr(10), ' ')}")
 
+    media_pos: tuple | None = None  # (posicao, duracao, quando chegou)
     media: str | None = None  # o que toca agora (a ilha le do Windows e avisa quando muda)
 
     def _send(self, line: str) -> None:
@@ -117,8 +118,13 @@ class IlhaRust:
                 self._rect = tuple(int(v) for v in parts[1:])
                 self._got_rect.set()
             elif parts[0] == "media":
-                t = line.strip()[6:].strip()
-                self.media = None if t in ("", "-") else t
+                f = line.strip().split(None, 3)  # media <pos> <dur> <texto>  |  media -
+                if len(f) == 4 and f[1].isdigit() and f[2].isdigit():
+                    self.media = f[3]
+                    self.media_pos = (float(f[1]), float(f[2]), time.time())
+                else:
+                    self.media = None
+                    self.media_pos = None
             elif parts[0] == "notif":
                 log.info("ilha: notificacao nova (%s)", line.strip()[6:].strip() or "?")
             elif parts[0] == "click":

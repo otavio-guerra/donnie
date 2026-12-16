@@ -575,8 +575,14 @@ class Api:
     def __init__(self, app: App) -> None:
         self._app = app
 
-    def pc_musica(self) -> str | None:
-        return getattr(self._app.luz, "media", None)
+    def pc_musica(self) -> dict:
+        luz = self._app.luz
+        txt, mp = getattr(luz, "media", None), getattr(luz, "media_pos", None)
+        m = None
+        if txt:
+            pos, dur = (mp[0] + max(0.0, time.time() - mp[2]), mp[1]) if mp else (0.0, 0.0)
+            m = {"texto": txt, "pos": min(pos, dur) if dur else 0.0, "dur": dur}
+        return {"m": m, "vol": pc.volume_get()}
 
     def status(self) -> dict:
         a = self._app.assistant

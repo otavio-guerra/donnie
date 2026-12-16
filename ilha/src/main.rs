@@ -807,6 +807,19 @@ fn now_playing() -> Option<(String, bool)> {
     Some((txt.split_whitespace().collect::<Vec<_>>().join(" "), app.contains("spotify")))
 }
 
+/// (posicao agora, duracao) da faixa em segundos; a posicao do Windows e a da ultima atualizacao, entao soma o tempo desde ela.
+fn media_timeline() -> Option<(f64, f64)> {
+    use windows::Media::Control::*;
+    let mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?.join().ok()?;
+    let t = mgr.GetCurrentSession().ok()?.GetTimelineProperties().ok()?;
+    let dur = t.EndTime().ok()?.Duration as f64 / 1e7 - t.StartTime().ok()?.Duration as f64 / 1e7;
+    let mut pos = t.Position().ok()?.Duration as f64 / 1e7 - t.StartTime().ok()?.Duration as f64 / 1e7;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs_f64() + 11_644_473_600.0; // segundos desde 1601
+    let upd = t.LastUpdatedTime().ok()?.UniversalTime as f64 / 1e7;
+    if upd > 1.0 { pos += (now - upd).clamp(0.0, 3600.0); }
+    Some((pos.clamp(0.0, dur.max(0.0)), dur.max(0.0)))
+}
+
 /// Notificacoes novas do Windows (as mesmas da central): (app, titulo). `seen` guarda as ja vistas; a 1a leitura so as registra.
 fn new_toasts(seen: &mut std::collections::HashSet<u32>, first: &mut bool) -> Vec<(String, String)> {
     use windows::UI::Notifications::{Management::*, *};
@@ -912,8 +925,11 @@ fn main() {
                     say(&format!("notif {}", app));
                 }
                 let m = now_playing();
-                if m.as_ref().map(|x| &x.0) != status.lock().unwrap().media.as_ref().map(|x| &x.0) { // avisa o Donnie so quando muda
-                    say(&format!("media {}", m.as_ref().map(|x| x.0.as_str()).unwrap_or("-")));
+                if let Some((txt, _)) = &m { // avisa o Donnie a cada segundo enquanto toca (posicao e duracao) e uma vez ao parar
+                    let (p, d) = media_timeline().unwrap_or((0.0, 0.0));
+                    say(&format!("media {:.0} {:.0} {}", p, d, txt));
+                } else if status.lock().unwrap().media.is_some() {
+                    say("media -");
                 }
                 status.lock().unwrap().media = m;
                 std::thread::sleep(std::time::Duration::from_millis(1000));
