@@ -1045,6 +1045,9 @@ class Api:
     def busca(self, q: str = "") -> list:
         return painel_busca.buscar(q)
 
+    def busca_conteudo(self, q: str = "") -> list:
+        return painel_busca.buscar_conteudo(q)
+
     def busca_abrir(self, caminho: str, pasta: bool = False) -> bool:
         return painel_busca.abrir(caminho, bool(pasta))
 

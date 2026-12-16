@@ -243,6 +243,83 @@ def buscar(q: str, limite: int = 12) -> list[dict]:
     return r
 
 
+# ------------------------------------------------------------------ busca por CONTEUDO
+_RAIZES_CONTEUDO = [r"E:\Segundo Cerebro"]  # fora do indice do Windows (que so cobre as pastas do usuario no C:); varridas na hora
+_EXT_TEXTO = {".md", ".txt", ".py", ".json", ".csv", ".html", ".js", ".ts", ".rs", ".toml", ".yml", ".yaml", ".log", ".ini"}
+
+
+def _trecho(texto: str, pos: int, n: int = 90) -> str:
+    a = max(0, pos - n // 3)
+    return ("…" if a else "") + re.sub(r"\s+", " ", texto[a:a + n]).strip()
+
+
+def _conteudo_indice(palavras: list[str], limite: int = 30) -> list[dict]:
+    try:
+        import clr  # type: ignore  # noqa: F401
+        clr.AddReference("System.Data")
+        from System.Data.OleDb import OleDbCommand, OleDbConnection  # type: ignore
+    except Exception:
+        return []
+    cont = " AND ".join(f'"{p}"' for p in palavras)
+    lixo = " AND ".join(f"System.ItemUrl NOT LIKE '%/{x}/%'" for x in _LIXO_SQL)
+    sql = (f"SELECT TOP {limite} System.ItemUrl, System.ItemType, System.Search.AutoSummary FROM SystemIndex "
+           f"WHERE CONTAINS(System.Search.Contents, '{cont}') AND {lixo} ORDER BY System.DateModified DESC")
+    out: list[dict] = []
+    try:
+        con = OleDbConnection("Provider=Search.CollatorDSO;Extended Properties='Application=Windows'")
+        con.Open()
+        try:
+            r = OleDbCommand(sql, con).ExecuteReader()
+            while r.Read():
+                url = str(r[0] or "")
+                if not url.lower().startswith("file:"):
+                    continue
+                caminho = url[5:].replace("/", "\\")
+                out.append({"nome": os.path.basename(caminho.rstrip("\\")), "caminho": caminho, "tipo": _tipo(caminho),
+                            "trecho": re.sub(r"\s+", " ", str(r[2] or "")).strip()[:90]})
+        finally:
+            con.Close()
+    except Exception:
+        pass
+    return out
+
+
+def buscar_conteudo(q: str, limite: int = 30, segundos: float = 4.0) -> list[dict]:
+    """Palavras DENTRO dos arquivos: indice do Windows (pastas do usuario) + varredura na hora das pastas fora dele."""
+    import time
+
+    palavras = [p for p in re.sub(r"[%_\[\]'\"*()]", " ", _fold((q or "").strip())).split() if len(p) >= 2]
+    if not palavras:
+        return []
+    r = _conteudo_indice(palavras)
+    vistos = {os.path.normcase(i["caminho"]) for i in r}
+    fim = time.time() + segundos
+    for raiz in _RAIZES_CONTEUDO:
+        for d, dirs, arqs in os.walk(raiz):
+            dirs[:] = [x for x in dirs if x.lower() not in {s.lower() for s in _LIXO_SQL} and not x.startswith(".")]
+            for a in arqs:
+                if len(r) >= limite or time.time() > fim:
+                    break
+                if os.path.splitext(a)[1].lower() not in _EXT_TEXTO:
+                    continue
+                c = os.path.join(d, a)
+                try:
+                    if os.path.getsize(c) > 1_000_000 or os.path.normcase(c) in vistos:
+                        continue
+                    with open(c, encoding="utf-8", errors="ignore") as f:
+                        txt = f.read()
+                except OSError:
+                    continue
+                f_ = _fold(txt)
+                if all(p in f_ for p in palavras):
+                    r.append({"nome": a, "caminho": c, "tipo": _tipo(c), "trecho": _trecho(txt, max(0, f_.find(palavras[0])))})
+    with _lock:
+        _ultimos[:] = r
+        for i in r:
+            _vistos.add(os.path.normcase(os.path.abspath(i["caminho"])))
+    return r
+
+
 def abrir(caminho: str, pasta: bool = False) -> bool:
     p = os.path.normcase(os.path.abspath(caminho))
     with _lock:
