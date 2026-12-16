@@ -7,8 +7,8 @@ Icone do programa / miniatura da foto: sob demanda, via .NET (System.Drawing, ja
 """
 from __future__ import annotations
 
-import base64
 import ctypes
+import json
 import os
 import re
 import subprocess
@@ -36,8 +36,12 @@ _LIXO_SQL = ("node_modules", ".git", "AppData", "site-packages", ".venv", "$Recy
 _lock = threading.Lock()
 _apps_cache: dict = {"t": 0.0, "apps": []}
 _scan: list[tuple[str, str, str, str]] = []  # (nome dobrado, nome, caminho, tipo)
+_ultimos: list[dict] = []                 # ultima lista devolvida (para registrar o uso com nome e tipo)
 _vistos: set[str] = set()                    # caminhos devolvidos: so esses podem ser abertos
 _icones: dict[str, str | None] = {}
+_USO = Path(__file__).resolve().parent / "dados" / "busca_uso.json"  # o que voce abre pela busca (so caminhos e contagem)
+_uso: dict[str, dict] = {}
+_JUNK_RE = re.compile(r"^(ms-|\{)|[=&?]|^desktop$|\.tmp$|^~\$", re.I)  # protocolos do Windows, temporarios, lixo de sistema
 
 
 def _fold(s: str) -> str:
@@ -68,12 +72,59 @@ def _apps() -> list[dict]:
     return apps
 
 
+def _carrega_uso() -> None:
+    if not _uso:
+        try:
+            _uso.update(json.loads(_USO.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+
+
+def _registra_uso(caminho: str) -> None:
+    _carrega_uso()
+    k = os.path.normcase(os.path.abspath(caminho))
+    with _lock:
+        meta = next((i for i in _ultimos if i["caminho"] == caminho), None) or {}
+        u = _uso.setdefault(k, {"n": 0})
+        u.update(n=u["n"] + 1, t=time.time(), caminho=caminho, nome=meta.get("nome") or u.get("nome") or os.path.basename(caminho),
+                 tipo=meta.get("tipo") or u.get("tipo") or _tipo(caminho))
+        try:
+            _USO.parent.mkdir(parents=True, exist_ok=True)
+            _USO.write_text(json.dumps(_uso, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
+
+
+def _sugeridos(limite: int = 5, palavras: list[str] | None = None) -> list[dict]:
+    """Os que voce mais abre pela busca (e ainda existem), mais usados e mais recentes primeiro."""
+    _carrega_uso()
+    with _lock:
+        itens = list(_uso.values())
+    itens.sort(key=lambda u: (-u["n"], -u["t"]))
+    out = []
+    for u in itens:
+        if palavras and _pontos(u["nome"] if u["tipo"] != "app" else os.path.splitext(u["nome"])[0], palavras) is None:
+            continue
+        if os.path.exists(u["caminho"]):
+            out.append({"nome": u["nome"], "caminho": u["caminho"], "tipo": u["tipo"], "sug": True})
+        if len(out) >= limite:
+            break
+    return out
+
+
 def _recentes() -> list[dict]:
+    """Recentes do Windows, sem os que sao lixo (protocolos ms-*, temporarios) nem duplicados."""
     try:
-        itens = sorted(_RECENTES.glob("*.lnk"), key=lambda p: p.stat().st_mtime, reverse=True)[:80]
+        itens = sorted(_RECENTES.glob("*.lnk"), key=lambda p: p.stat().st_mtime, reverse=True)[:150]
     except OSError:
         return []
-    return [{"nome": p.stem, "caminho": str(p), "tipo": "recente"} for p in itens]
+    out, vistos = [], set()
+    for p in itens:
+        if _JUNK_RE.search(p.stem) or p.stem.lower() in vistos:
+            continue
+        vistos.add(p.stem.lower())
+        out.append({"nome": p.stem, "caminho": str(p), "tipo": "recente"})
+    return out
 
 
 def _indice(palavras: list[str], limite: int = 60) -> list[dict]:
@@ -155,7 +206,9 @@ def buscar(q: str, limite: int = 12) -> list[dict]:
     texto = _fold((q or "").strip())
     palavras = [p for p in re.sub(r"[%_\[\]'\"]", " ", texto).split() if p]
     if not palavras:
-        r = _recentes()[:limite]
+        sug = _sugeridos()
+        ja = {os.path.normcase(i["caminho"]) for i in sug}
+        r = sug + [i for i in _recentes() if os.path.normcase(i["caminho"]) not in ja][:limite - len(sug)]
     else:
         cand: list[tuple[int, int, dict]] = []
         vistos: set[str] = set()
@@ -178,8 +231,11 @@ def buscar(q: str, limite: int = 12) -> list[dict]:
                 if len(cand) > 400:
                     break
         cand.sort(key=lambda x: (x[0], x[1]))  # estavel: dentro do empate mantem a ordem (mais recente primeiro)
-        r = [c[2] for c in cand[:limite]]
+        sug = _sugeridos(3, palavras)  # o que voce ja abriu por aqui e bate com a busca vem primeiro
+        ja = {os.path.normcase(i["caminho"]) for i in sug}
+        r = sug + [c[2] for c in cand if os.path.normcase(c[2]["caminho"]) not in ja][:limite - len(sug)]
     with _lock:
+        _ultimos[:] = r
         for i in r:
             _vistos.add(os.path.normcase(os.path.abspath(i["caminho"])))
         if len(_vistos) > 5000:
@@ -192,6 +248,8 @@ def abrir(caminho: str, pasta: bool = False) -> bool:
     with _lock:
         if p not in _vistos:
             return False
+    if not pasta:
+        _registra_uso(caminho)
     if pasta:
         subprocess.Popen(["explorer", "/select,", os.path.abspath(caminho)])  # noqa: S603,S607
     else:
