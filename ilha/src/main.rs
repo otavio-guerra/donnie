@@ -89,8 +89,9 @@ impl Spring {
 // Desenhada aqui (sincronizada com o vsync) porque o WebView do painel roda sem GPU e nao anima liso.
 // O painel so aparece depois, com o conteudo; a silhueta some quando ele ja esta por cima.
 const OV: i32 = 28; // folga para a mola passar do tamanho (esquerda e direita)
-const CLOSE_X: (f32, f32) = (20.0, 0.75); // (omega, zeta) da largura ao fechar
-const CLOSE_Y: (f32, f32) = (18.0, 0.92); // e da altura
+const CLOSE_X: (f32, f32) = (28.0, 0.75); // (omega, zeta) da largura ao fechar
+const CLOSE_Y: (f32, f32) = (25.0, 0.90); // e da altura
+const CLOSE_DELAY_X: f32 = 0.10; // a largura espera: o cartao vira uma barra larga e baixa antes de afunilar (entrada ao contrario)
 const OVB: i32 = 64; // idem embaixo (a altura passa mais, ~10% de 600 px)
 
 struct Morph {
@@ -193,7 +194,7 @@ impl Morph {
             if self.t >= 0.05 { self.sy.step(self.tgt, dt); } // a altura sai um pouco depois: da o esticar
         } else {
             self.sy.step(self.tgt, dt);
-            if self.t >= 0.04 { self.sx.step(self.tgt, dt); } // na volta e a largura que vem depois
+            if self.t >= CLOSE_DELAY_X { self.sx.step(self.tgt, dt); } // na volta e a largura que vem depois
         }
         let (px, py) = (self.sx.x, self.sy.x);
         let lerp = |a: f32, b: f32, k: f32| a + (b - a) * k;
@@ -1025,7 +1026,7 @@ mod testes {
         for _ in 0..120 {
             sy.step(0.0, 1.0 / 60.0);
             t += 1.0 / 60.0;
-            if t >= 0.04 { sx.step(0.0, 1.0 / 60.0); }
+            if t >= CLOSE_DELAY_X { sx.step(0.0, 1.0 / 60.0); }
             mnx = mnx.min(sx.x); mny = mny.min(sy.x);
             if t_leave.is_none() && sx.x < 0.06 && sy.x < 0.06 { t_leave = Some(t); }
         }
