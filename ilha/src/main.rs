@@ -807,6 +807,29 @@ fn now_playing() -> Option<(String, bool)> {
     Some((txt.split_whitespace().collect::<Vec<_>>().join(" "), app.contains("spotify")))
 }
 
+/// Notificacoes novas do Windows (as mesmas da central): (app, titulo). `seen` guarda as ja vistas; a 1a leitura so as registra.
+fn new_toasts(seen: &mut std::collections::HashSet<u32>, first: &mut bool) -> Vec<(String, String)> {
+    use windows::UI::Notifications::{Management::*, *};
+    let mut out = Vec::new();
+    let Ok(l) = UserNotificationListener::Current() else { return out };
+    if !matches!(l.GetAccessStatus(), Ok(UserNotificationListenerAccessStatus::Allowed)) { return out; }
+    let Ok(op) = l.GetNotificationsAsync(NotificationKinds::Toast) else { return out };
+    let Ok(list) = op.join() else { return out };
+    for n in list {
+        let Ok(id) = n.Id() else { continue };
+        if !seen.insert(id) || *first { continue; }
+        let app = n.AppInfo().and_then(|a| a.DisplayInfo()).and_then(|d| d.DisplayName()).map(|s| s.to_string()).unwrap_or_default();
+        let title = (|| -> windows::core::Result<String> {
+            let b = n.Notification()?.Visual()?.GetBinding(&KnownNotificationBindings::ToastGeneric()?)?;
+            let t = b.GetTextElements()?;
+            Ok(if t.Size()? > 0 { t.GetAt(0)?.Text()?.to_string() } else { String::new() })
+        })().unwrap_or_default();
+        out.push((app, title));
+    }
+    *first = false;
+    out
+}
+
 /// Vidro: no Windows 11 o backdrop acrilico do sistema (DWM); antes disso, o desfoque da barra de tarefas.
 unsafe fn acrylic(hwnd: HWND) {
     use windows_sys::Win32::Graphics::Dwm::*;
@@ -878,7 +901,16 @@ fn main() {
         let (status, quit) = (status.clone(), quit.clone());
         std::thread::spawn(move || unsafe { // le o "tocando agora" a cada segundo
             windows_sys::Win32::System::Com::CoInitializeEx(std::ptr::null(), windows_sys::Win32::System::Com::COINIT_MULTITHREADED as u32);
+            let (mut seen, mut first) = (std::collections::HashSet::new(), true);
             while !quit.load(std::sync::atomic::Ordering::SeqCst) {
+                for (app, title) in new_toasts(&mut seen, &mut first) { // notificacao nova: aviso de 3 s na ilha
+                    let mut t = if app.is_empty() { title } else if title.is_empty() { app.clone() } else { format!("{app}: {title}") };
+                    t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+                    if t.chars().count() > 24 { t = t.chars().take(23).collect::<String>() + "…"; }
+                    let unix = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+                    status.lock().unwrap().aviso = Some((t, -1.0, unix + 3.0));
+                    say(&format!("notif {}", app));
+                }
                 let m = now_playing();
                 if m.as_ref().map(|x| &x.0) != status.lock().unwrap().media.as_ref().map(|x| &x.0) { // avisa o Donnie so quando muda
                     say(&format!("media {}", m.as_ref().map(|x| x.0.as_str()).unwrap_or("-")));

@@ -119,7 +119,7 @@ class App:
 
     def _avisos_volume(self) -> None:
         """Mostra na ilha um aviso rapido quando o volume ou o mudo mudam (tecla, mouse, painel ou voz)."""
-        ult = None
+        ult = caps_ult = None
         while not self._bd_stop.wait(0.3):
             try:
                 v = pc.volume_get()
@@ -131,6 +131,10 @@ class App:
                     else:
                         self.luz.aviso(f"Volume {round(v['level'] * 100)}%", v["level"])
                 ult = v
+                caps = bool(ctypes.windll.user32.GetKeyState(0x14) & 1)
+                if caps_ult is not None and caps != caps_ult and hasattr(self.luz, "aviso") and not self._want_visible:
+                    self.luz.aviso("Caps Lock ligado" if caps else "Caps Lock desligado", -1.0)
+                caps_ult = caps
             except Exception:
                 jv.log.exception("avisos de volume")
 

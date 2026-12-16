@@ -119,6 +119,8 @@ class IlhaRust:
             elif parts[0] == "media":
                 t = line.strip()[6:].strip()
                 self.media = None if t in ("", "-") else t
+            elif parts[0] == "notif":
+                log.info("ilha: notificacao nova (%s)", line.strip()[6:].strip() or "?")
             elif parts[0] == "click":
                 threading.Thread(target=self.on_click, daemon=True).start()
             elif parts[0] == "rclick":
@@ -130,7 +132,7 @@ class IlhaRust:
     def run(self) -> None:
         try:
             p = self._proc = subprocess.Popen(
-                [str(EXE), self.anchor_name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                [str(EXE), self.anchor_name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
                 bufsize=1, creationflags=subprocess.CREATE_NO_WINDOW)
         except Exception:
             log.exception("ilha em Rust nao abriu; usando a ilha em Python")
