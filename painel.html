@@ -442,7 +442,7 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
   </filter>
 </svg>
 
-<div class="stage" id="stage">
+<div class="stage" id="stage" style="opacity:0">
   <div class="shadow"></div>
   <div class="glowring blur"></div>
   <div class="glowring"></div>
@@ -810,6 +810,7 @@ window.setDock = (top, align, pw, ph) => {
   root.setProperty("--il", side[0]); root.setProperty("--ir", side[1]); root.setProperty("--ph", Math.max(20, (ph || 34) / k) + "px");
   return [s.offsetLeft * k, s.offsetTop * k, s.offsetWidth * k, s.offsetHeight * k];
 };
+window.prepOpen = () => { document.getElementById("stage").style.opacity = "0"; };
 window.openAnim = (still) => { document.body.classList.remove("closing", "opening"); void document.body.offsetWidth; document.body.classList.add("opening"); refreshPage();
   if (still) { cancelAnimationFrame(_spr); document.getElementById("stage").style.cssText = ""; } else springIsland(true); };  // still: a ilha em Rust ja fez o morph
 window.closeAnim = () => { document.body.classList.remove("opening"); document.body.classList.add("closing"); springIsland(false); };

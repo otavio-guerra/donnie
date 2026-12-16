@@ -94,7 +94,7 @@ const OVB: i32 = 64; // idem embaixo (a altura passa mais, ~10% de 600 px)
 struct Morph {
     hwnd: HWND, mem: HDC, dib: HBITMAP, bits: *mut u8, mw: i32, mh: i32,
     card: [f32; 4], isl: [f32; 4], sx: Spring, sy: Spring, tgt: f32, t: f32,
-    active: bool, panel_up: bool, shown: bool,
+    active: bool, panel_up: bool, shown: bool, fade: f32, leaving: bool, hide_island: bool,
 }
 
 /// Silhueta preta com o topo reto (colado na borda) e so os cantos de baixo redondos, alfa em `buf` (BGRA pre-multiplicado).
@@ -124,7 +124,7 @@ impl Morph {
     unsafe fn new(hwnd: HWND, screen: HDC) -> Morph {
         Morph { hwnd, mem: CreateCompatibleDC(screen), dib: std::ptr::null_mut(), bits: std::ptr::null_mut(), mw: 0, mh: 0,
                 card: [0.0; 4], isl: [0.0; 4], sx: Spring { x: 0.0, v: 0.0, omega: 21.4, zeta: 0.61 },
-                sy: Spring { x: 0.0, v: 0.0, omega: 17.3, zeta: 0.60 }, tgt: 0.0, t: 0.0, active: false, panel_up: false, shown: false }
+                sy: Spring { x: 0.0, v: 0.0, omega: 17.3, zeta: 0.60 }, tgt: 0.0, t: 0.0, active: false, panel_up: false, shown: false, fade: 0.0, leaving: false, hide_island: false }
     }
 
     unsafe fn command(&mut self, open: bool, rects: Option<[f32; 8]>) {
@@ -152,13 +152,16 @@ impl Morph {
                 self.sx = Spring { x: 0.0, v: 0.0, omega: 21.4, zeta: 0.61 };
                 self.sy = Spring { x: 0.0, v: 0.0, omega: 17.3, zeta: 0.60 };
                 self.t = 0.0;
+                self.fade = 0.0;
             } else {
                 self.sx.omega = 21.4; self.sx.zeta = 0.61; self.sy.omega = 17.3; self.sy.zeta = 0.60;
             }
             self.tgt = 1.0;
             self.panel_up = false;
+            self.leaving = false;
         } else {
-            if !self.active { self.sx.x = 1.0; self.sy.x = 1.0; self.sx.v = 0.0; self.sy.v = 0.0; }
+            if !self.active { self.sx.x = 1.0; self.sy.x = 1.0; self.sx.v = 0.0; self.sy.v = 0.0; self.fade = 1.0; }
+            self.leaving = false;
             self.sx.omega = 33.0; self.sx.zeta = 1.0; self.sy.omega = 33.0; self.sy.zeta = 1.0;
             self.tgt = 0.0;
         }
@@ -169,6 +172,13 @@ impl Morph {
     unsafe fn frame(&mut self, dt: f32, screen: HDC) -> u8 {
         self.t += dt;
         let open = self.tgt > 0.5;
+        // a silhueta aparece/some em ~90 ms por cima da ilha: o orbe nao some de estalo
+        if open { self.fade = (self.fade + dt / 0.09).min(1.0); }
+        else {
+            if self.sx.x < 0.06 && self.sy.x < 0.06 { self.leaving = true; }
+            if self.leaving { self.fade = (self.fade - dt / 0.09).max(0.0); }
+        }
+        self.hide_island = if open { self.fade >= 1.0 } else { !self.leaving };
         self.sx.step(self.tgt, dt);
         if !open || self.t >= 0.05 { self.sy.step(self.tgt, dt); } // a altura sai um pouco depois: da o esticar
         let (px, py) = (self.sx.x, self.sy.x);
@@ -182,7 +192,7 @@ impl Morph {
         std::ptr::write_bytes(self.bits, 0, (mw * mh * 4) as usize);
         let px_buf = std::slice::from_raw_parts_mut(self.bits, (mw * mh * 4) as usize);
         raster(px_buf, mw, mh, (l + r) / 2.0 - wl, (r - l) / 2.0, t - wt, b - wt, rb);
-        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (self.fade * 255.0) as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
         let dst = POINT { x: wl.round() as i32, y: wt.round() as i32 };
         let size = SIZE { cx: mw, cy: mh };
         let src = POINT { x: 0, y: 0 };
@@ -193,7 +203,7 @@ impl Morph {
         }
         let settled = (self.sx.x - self.tgt).abs() < 0.003 && (self.sy.x - self.tgt).abs() < 0.003
             && self.sx.v.abs() < 0.05 && self.sy.v.abs() < 0.05;
-        if settled && (!open || self.panel_up) {
+        if (open && settled && self.panel_up) || (!open && self.leaving && self.fade <= 0.0) {
             ShowWindow(self.hwnd, SW_HIDE);
             self.active = false;
             self.shown = false;
@@ -896,7 +906,7 @@ fn main() {
                 let dt = (nt - mlast).clamp(0.001, 0.05);
                 mlast = nt;
                 let res = morph.frame(dt, screen);
-                { let mut st = status.lock().unwrap(); if morph.active || res == 1 { st.hidden = true; } else if res == 2 { st.hidden = false; } }
+                { let mut st = status.lock().unwrap(); st.hidden = if res == 2 { false } else { morph.hide_island }; }
                 windows_sys::Win32::Graphics::Dwm::DwmFlush();
                 continue;
             }

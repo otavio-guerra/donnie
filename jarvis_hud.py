@@ -266,6 +266,23 @@ class App:
         return
 
     def toggle_panel(self) -> None:
+        """Abrir/fechar leva ~0,3 s: um segundo clique nesse meio tempo e ignorado (virava abre-fecha piscando)."""
+        if not self._panel_lock.acquire(blocking=False):
+            return
+        try:
+            self._toggle_panel()
+        finally:
+            self._panel_lock.release()
+
+    def hide_panel(self) -> None:
+        if not self._panel_lock.acquire(blocking=False):
+            return
+        try:
+            self._hide_panel()
+        finally:
+            self._panel_lock.release()
+
+    def _toggle_panel(self) -> None:
         if not self.panel:
             return
         if self.panel_visible:
@@ -309,7 +326,7 @@ class App:
             self._setup_window()
             self.panel.hide()
 
-    def hide_panel(self) -> None:
+    def _hide_panel(self) -> None:
         if not self.panel or not self.panel_visible:
             return
         self._want_visible = False
@@ -318,6 +335,10 @@ class App:
             self.luz.morph(False)  # a silhueta aparece no tamanho do cartao e encolhe ate a ilha
             time.sleep(0.07)
             self.panel.hide()
+            try:
+                self.panel.evaluate_js("prepOpen()")  # proxima abertura nao mostra o cartao velho antes do fade
+            except Exception:
+                pass
             return
         try:
             self.panel.evaluate_js("closeAnim()")
@@ -418,6 +439,7 @@ class App:
             frameless=True, easy_drag=False, on_top=True, hidden=True, resizable=False,
             transparent=True, background_color="#000000", x=-4000, y=-4000)  # nasce fora da tela
         self._want_visible = False
+        self._panel_lock = threading.RLock()
         self.panel.events.shown += self._on_shown
         self.panel.events.loaded += self._on_shown  # o "mostrar sozinho" do pywebview acontece no carregamento
         threading.Thread(target=self.luz.run, daemon=True).start()
