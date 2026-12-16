@@ -236,6 +236,8 @@ class App:
 
     def set_card_altura(self, h: float) -> None:
         """A aba pediu um cartao mais alto ou mais baixo (o CSS ja mudou): so atualiza onde ele esta, para o clique fora e o fechar."""
+        if not hasattr(self, "_card_rect"):  # ainda nao abriu: _place_panel calcula na primeira abertura
+            return
         l, t, r, b = self._card_rect
         ch = int(round(h * self._scale))
         self._card_rect = (l, t, r, t + ch) if self.luz.top else (l, b - ch, r, b)
