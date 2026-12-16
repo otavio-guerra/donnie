@@ -277,7 +277,7 @@ class App:
                 il, it, ir, ib = self.luz.island_rect()
                 inside = l <= pt.x <= r and t <= pt.y <= b
                 on_island = il - 60 <= pt.x <= ir + 60 and it - 4 <= pt.y <= ib + 4  # largura maxima (musica)
-                if not inside and not on_island:
+                if not inside and not on_island and self.pagina != "p-prat":  # na aba Arquivos clicar fora nao fecha (da para arrastar do Explorer)
                     self.hide_panel()
                     return
             was = down
@@ -506,6 +506,7 @@ class App:
             frameless=True, easy_drag=False, on_top=True, hidden=True, resizable=False,
             transparent=True, background_color="#000000", x=-4000, y=-4000)  # nasce fora da tela
         self._want_visible = False
+        self.pagina = "p-agora"
         self.panel.events.loaded += self._ligar_soltar  # solta arquivos no painel -> prateleira
         self._panel_lock = threading.RLock()
         self.panel.events.shown += self._on_shown
@@ -1122,6 +1123,9 @@ class Api:
 
     def new_chat(self) -> None:
         self._app.assistant.clear_history()
+
+    def set_pagina(self, p: str) -> None:
+        self._app.pagina = str(p)
 
     def hide_panel(self) -> None:
         threading.Thread(target=self._app.hide_panel, daemon=True).start()
