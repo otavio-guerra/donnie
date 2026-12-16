@@ -125,6 +125,25 @@ class Tarefas:
     def _achar(self, id_: int) -> dict | None:
         return next((t for t in self.d["tarefas"] if t["id"] == int(id_)), None)
 
+    def vencidas(self, agora: dt.datetime | None = None, tolerancia_min: int = 360) -> list[dict]:
+        """Tarefas com prazo que chegou e ainda nao foram avisadas (sem hora: 09:00 do dia). Marca como avisadas.
+        As que ja venceram ha mais de `tolerancia_min` (PC desligado, Donnie fechado) so sao marcadas, sem avisar."""
+        agora = agora or dt.datetime.now()
+        out = []
+        with self._lock:
+            for t in self.d["tarefas"]:
+                if t["feita"] or t.get("avisada") or not t.get("dia"):
+                    continue
+                hh, mm = map(int, (t.get("hora") or "09:00").split(":"))
+                prazo = dt.datetime.combine(dt.date.fromisoformat(t["dia"]), dt.time(hh, mm))
+                if prazo <= agora:
+                    t["avisada"] = True
+                    if (agora - prazo).total_seconds() <= tolerancia_min * 60:
+                        out.append(dict(t))
+            if out or any(t.get("avisada") for t in self.d["tarefas"]):
+                self._salvar()
+        return out
+
     def alternar(self, id_: int) -> None:
         with self._lock:
             t = self._achar(id_)
@@ -153,6 +172,12 @@ class Tarefas:
 
 
 if __name__ == "__main__":
+    import tempfile as _tf
+    _t = Tarefas(Path(_tf.mkdtemp()) / "v.json")
+    a = _t.add("cedo hoje 08:00"); b = _t.add("antiga 20/12 10:00"); _t.add("sem prazo")
+    _t.d["tarefas"][0].update(dia="2026-12-16", hora="10:00"); _t.d["tarefas"][1].update(dia="2026-12-01", hora="10:00")
+    v = _t.vencidas(dt.datetime(2026, 12, 16, 10, 5))
+    assert [x["id"] for x in v] == [a["id"]] and _t.vencidas(dt.datetime(2026, 12, 16, 10, 6)) == [], v  # antiga: marcada sem avisar; nao repete
     seg = dt.date(2026, 12, 14)  # segunda-feira
     e = entender("pagar aluguel sexta as 18h", seg)
     assert (e["texto"], e["dia"], e["hora"]) == ("pagar aluguel", "2026-12-18", "18:00"), e

@@ -120,6 +120,24 @@ class App:
                 "learning_busy": a.learner.state == "consolidando", "timer": self._island_timer(),
                 "mode": a.mode}
 
+    def _vigia_tarefas(self) -> None:
+        """Na hora do prazo de uma tarefa: aviso na ilha, notificacao, Feed e fala (menos nos modos silenciosos)."""
+        from acoes_base import toast
+
+        a = self.assistant
+        while not self._bd_stop.wait(20):
+            try:
+                for t in self.tarefas.vencidas():
+                    quiet = a.mode in ("reuniao", "aula", "jogo", "foco") or a.settings.get("muted")
+                    a.events.add("acao", f"Tarefa: {t['texto']}", "Prazo da tarefa.", pending=True, source="lembrete")
+                    toast("Tarefa do Donnie", t["texto"])
+                    self.luz.aviso("Tarefa: " + t["texto"][:16] + ("…" if len(t["texto"]) > 16 else ""))
+                    a.sound("lembrete")
+                    if not quiet:
+                        a.say_async(f"Tarefa: {t['texto']}.")
+            except Exception:
+                jv.log.exception("vigia de tarefas")
+
     def _avisos_volume(self) -> None:
         """Mostra na ilha um aviso rapido quando o volume ou o mudo mudam (tecla, mouse, painel ou voz)."""
         ult = caps_ult = None
@@ -480,6 +498,7 @@ class App:
         self.clip = painel_clip.Historico(lambda: bool(self.assistant.settings.get("clip_on", True)))
         threading.Thread(target=self.clip.vigiar, args=(self._bd_stop,), name="copiados", daemon=True).start()
         threading.Thread(target=self._avisos_volume, name="avisos-volume", daemon=True).start()
+        threading.Thread(target=self._vigia_tarefas, name="vigia-tarefas", daemon=True).start()
         threading.Thread(target=self.assistant.run, daemon=True).start()
 
         def watch_open() -> None:  # atalho "Abrir app do Donnie" cria este arquivo
