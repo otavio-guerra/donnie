@@ -55,6 +55,27 @@ CONCLUIR_TAREFA = re.compile(r"(conclui|conclua|finaliza|finalize|termina|termin
 APAGAR_TAREFA = re.compile(r"(apaga|apague|remove|remova|exclui|exclua|deleta|delete|tira|tire|cancela|cancele) (a |o )?tarefa (de |pra |para )?(.{2,})")
 
 
+FEITA = r"(feita|feito|concluida|concluido|pronta|pronto|finalizada|resolvida)"
+MARCAR_FEITA = re.compile(rf"(marca|marque|da|de|coloca|coloque) (a |o )?tarefa (de |pra |para )?(.{{2,}}?) como {FEITA}")
+MARCAR_FEITA2 = re.compile(rf"(marca|marque|coloca|coloque) como {FEITA} (a |o )?tarefa (de |pra |para )?(.{{2,}})")
+
+
+def _gerir_tarefa(t: str):
+    """Concluir, apagar ou limpar tarefas. Aceita uma palavra sobrando no comeco (o nome do Donnie as vezes chega como "Done")."""
+    for s in (t, t.split(" ", 1)[1] if " " in t else ""):
+        if LIMPAR_TAREFAS.fullmatch(s):
+            return "gerir_tarefa", {"acao": "limpar"}
+        if m := MARCAR_FEITA.fullmatch(s):
+            return "gerir_tarefa", {"acao": "concluir", "texto": m.group(4)}
+        if m := MARCAR_FEITA2.fullmatch(s):
+            return "gerir_tarefa", {"acao": "concluir", "texto": m.group(4)}
+        if m := CONCLUIR_TAREFA.fullmatch(s):
+            return "gerir_tarefa", {"acao": "concluir", "texto": m.group(4)}
+        if m := APAGAR_TAREFA.fullmatch(s):
+            return "gerir_tarefa", {"acao": "apagar", "texto": m.group(4)}
+    return None
+
+
 def _tarefa(text: str, t: str) -> str:
     """Texto da tarefa na grafia original (acentos e maiusculas), achando as mesmas palavras no fim da frase falada."""
     k = len(t.split())
@@ -72,14 +93,10 @@ def clean(text: str, wake: re.Pattern | None = None) -> str:
 def match(text: str, wake: re.Pattern | None = None, now: dt.datetime | None = None):
     """wake: o regex do nome (Assistant.wake_re), para tirar o 'Donnie' da frase."""
     t = clean(text.replace("%", " por cento "), wake)  # o normalize apagaria o %
+    if r := _gerir_tarefa(t):  # antes do "anota tarefa": "marca a tarefa X como feita" nao e criar
+        return r
     if m := TAREFA.fullmatch(t):  # frase longa e livre: so vale se comecar assim ("anota tarefa pagar aluguel sexta as 18h")
         return "criar_tarefa", {"texto": _tarefa(text, m.group(4))}
-    if LIMPAR_TAREFAS.fullmatch(t):
-        return "gerir_tarefa", {"acao": "limpar"}
-    if m := CONCLUIR_TAREFA.fullmatch(t):
-        return "gerir_tarefa", {"acao": "concluir", "texto": m.group(4)}
-    if m := APAGAR_TAREFA.fullmatch(t):
-        return "gerir_tarefa", {"acao": "apagar", "texto": m.group(4)}
     if not t or len(t.split()) > 7:
         return None
     now = now or dt.datetime.now()
