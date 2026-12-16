@@ -273,16 +273,26 @@ class App:
             return
         self._setup_window()  # antes de mostrar, para nao piscar fundo opaco
         self._place_panel()
-        self._static_shot = None
-        self._grab_backdrop()  # o painel ainda esta escondido: captura so o que esta atras
+        morph = self.luz.top and getattr(self.luz, "morph_ok", False)
+        if morph:
+            # a ilha em Rust cresce em silhueta preta (liso, no vsync); o painel entra por cima com o conteudo
+            self.luz.morph(True, self._card_rect, self.luz.island_rect())
+            time.sleep(0.26)
+        else:
+            self._static_shot = None
+            self._grab_backdrop()  # o painel ainda esta escondido: captura so o que esta atras
         self._want_visible = True
         self.panel.show()
         self._setup_window()
         self._place_panel()
         self._hide_taskbar_button()
         self.panel_visible = True
-        self.panel.evaluate_js("openAnim()")
-        threading.Timer(0.09, lambda: getattr(self.luz, "set_hidden", lambda _h: None)(True)).start()  # a ilha vira o painel
+        self.panel.evaluate_js("openAnim(true)" if morph else "openAnim()")
+        if morph:
+            time.sleep(0.08)  # deixa o painel pintar antes de a silhueta sair de baixo
+            self.luz.morph_up()
+        else:
+            threading.Timer(0.09, lambda: getattr(self.luz, "set_hidden", lambda _h: None)(True)).start()  # a ilha vira o painel
 
         def watch() -> None:
             try:
@@ -304,6 +314,11 @@ class App:
             return
         self._want_visible = False
         self.panel_visible = False
+        if self.luz.top and getattr(self.luz, "morph_ok", False):
+            self.luz.morph(False)  # a silhueta aparece no tamanho do cartao e encolhe ate a ilha
+            time.sleep(0.07)
+            self.panel.hide()
+            return
         try:
             self.panel.evaluate_js("closeAnim()")
             time.sleep(0.2)

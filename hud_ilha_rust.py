@@ -58,6 +58,33 @@ class IlhaRust:
         except Exception:
             pass
 
+    @property
+    def morph_ok(self) -> bool:
+        """So a ilha em Rust sabe desenhar a silhueta que vira o painel."""
+        p = self._proc
+        return bool(p and not self._fallback and p.poll() is None)
+
+    def _send(self, line: str) -> None:
+        p = self._proc
+        if self._fallback or not p or p.poll() is not None:
+            return
+        try:
+            p.stdin.write(line + "\n")
+            p.stdin.flush()
+        except Exception:
+            pass
+
+    def morph(self, open_: bool, card: tuple = (), island: tuple = ()) -> None:
+        """Abre: a ilha vira o cartao (card e island em px da tela: l t r b). Fecha: o cartao volta a ser a ilha."""
+        if open_:
+            self._send("x 1 " + " ".join(str(int(v)) for v in (*card, *island)))
+        else:
+            self._send("x 0")
+
+    def morph_up(self) -> None:
+        """O painel ja esta por cima: a silhueta pode sumir quando assentar."""
+        self._send("x 2")
+
     def stop(self) -> None:
         self._quit.set()
         if self._fallback:

@@ -85,6 +85,124 @@ impl Spring {
     fn moving(&self) -> bool { self.v.abs() > 0.5 }
 }
 
+// ------------------------------------------------ morph: a silhueta preta que vira o painel
+// Desenhada aqui (sincronizada com o vsync) porque o WebView do painel roda sem GPU e nao anima liso.
+// O painel so aparece depois, com o conteudo; a silhueta some quando ele ja esta por cima.
+const OV: i32 = 28; // folga para a mola passar do tamanho (esquerda e direita)
+const OVB: i32 = 64; // idem embaixo (a altura passa mais, ~10% de 600 px)
+
+struct Morph {
+    hwnd: HWND, mem: HDC, dib: HBITMAP, bits: *mut u8, mw: i32, mh: i32,
+    card: [f32; 4], isl: [f32; 4], sx: Spring, sy: Spring, tgt: f32, t: f32,
+    active: bool, panel_up: bool, shown: bool,
+}
+
+/// Silhueta preta com o topo reto (colado na borda) e so os cantos de baixo redondos, alfa em `buf` (BGRA pre-multiplicado).
+fn raster(buf: &mut [u8], mw: i32, mh: i32, cx: f32, hw: f32, ty: f32, by: f32, rb: f32) {
+    let x0 = ((cx - hw).floor() as i32 - 1).max(0);
+    let x1 = ((cx + hw).ceil() as i32 + 1).min(mw);
+    let y1 = (by.ceil() as i32 + 1).min(mh);
+    for y in 0..y1.max(0) {
+        let yf = y as f32 + 0.5;
+        let at = clamp01(yf - ty + 0.5);
+        if at <= 0.0 { continue; }
+        let straight = yf < by - rb;
+        for x in x0..x1 {
+            let xf = x as f32 + 0.5;
+            let d = if straight { (xf - cx).abs() - hw } else {
+                let qx = (xf - cx).abs() - (hw - rb);
+                let qy = yf - (by - rb);
+                qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - rb
+            };
+            let a = clamp01(0.5 - d) * at;
+            if a > 0.0 { buf[((y * mw + x) * 4 + 3) as usize] = (a * 255.0) as u8; }
+        }
+    }
+}
+
+impl Morph {
+    unsafe fn new(hwnd: HWND, screen: HDC) -> Morph {
+        Morph { hwnd, mem: CreateCompatibleDC(screen), dib: std::ptr::null_mut(), bits: std::ptr::null_mut(), mw: 0, mh: 0,
+                card: [0.0; 4], isl: [0.0; 4], sx: Spring { x: 0.0, v: 0.0, omega: 21.4, zeta: 0.61 },
+                sy: Spring { x: 0.0, v: 0.0, omega: 17.3, zeta: 0.60 }, tgt: 0.0, t: 0.0, active: false, panel_up: false, shown: false }
+    }
+
+    unsafe fn command(&mut self, open: bool, rects: Option<[f32; 8]>) {
+        if let Some(r) = rects {
+            self.card = [r[0], r[1], r[2], r[3]];
+            self.isl = [r[4], r[5], r[6], r[7]];
+            let (mw, mh) = ((r[2] - r[0]) as i32 + 2 * OV, (r[3] - r[1]) as i32 + OVB);
+            if (mw, mh) != (self.mw, self.mh) && mw > 0 && mh > 0 {
+                let mut bmi: BITMAPINFO = std::mem::zeroed();
+                bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+                bmi.bmiHeader.biWidth = mw;
+                bmi.bmiHeader.biHeight = -mh;
+                bmi.bmiHeader.biPlanes = 1;
+                bmi.bmiHeader.biBitCount = 32;
+                let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+                let dib = CreateDIBSection(self.mem, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+                SelectObject(self.mem, dib);
+                if !self.dib.is_null() { DeleteObject(self.dib); }
+                self.dib = dib; self.bits = bits as *mut u8; self.mw = mw; self.mh = mh;
+            }
+        }
+        if self.bits.is_null() { return; }
+        if open {
+            if !self.active {
+                self.sx = Spring { x: 0.0, v: 0.0, omega: 21.4, zeta: 0.61 };
+                self.sy = Spring { x: 0.0, v: 0.0, omega: 17.3, zeta: 0.60 };
+                self.t = 0.0;
+            } else {
+                self.sx.omega = 21.4; self.sx.zeta = 0.61; self.sy.omega = 17.3; self.sy.zeta = 0.60;
+            }
+            self.tgt = 1.0;
+            self.panel_up = false;
+        } else {
+            if !self.active { self.sx.x = 1.0; self.sy.x = 1.0; self.sx.v = 0.0; self.sy.v = 0.0; }
+            self.sx.omega = 33.0; self.sx.zeta = 1.0; self.sy.omega = 33.0; self.sy.zeta = 1.0;
+            self.tgt = 0.0;
+        }
+        self.active = true;
+    }
+
+    /// Um quadro. Devolve 0 (rodando), 1 (abriu e o painel ja esta por cima) ou 2 (voltou a ser a ilha).
+    unsafe fn frame(&mut self, dt: f32, screen: HDC) -> u8 {
+        self.t += dt;
+        let open = self.tgt > 0.5;
+        self.sx.step(self.tgt, dt);
+        if !open || self.t >= 0.05 { self.sy.step(self.tgt, dt); } // a altura sai um pouco depois: da o esticar
+        let (px, py) = (self.sx.x, self.sy.x);
+        let lerp = |a: f32, b: f32, k: f32| a + (b - a) * k;
+        let (l, r) = (lerp(self.isl[0], self.card[0], px), lerp(self.isl[2], self.card[2], px));
+        let (t, b) = (lerp(self.isl[1], self.card[1], py), lerp(self.isl[3], self.card[3], py));
+        let rf = 38.0 * (self.card[2] - self.card[0]) / 400.0;
+        let rb = 13.0 + (rf - 13.0) * clamp01(py);
+        let (wl, wt) = (self.card[0] - OV as f32, self.card[1]);
+        let (mw, mh) = (self.mw, self.mh);
+        std::ptr::write_bytes(self.bits, 0, (mw * mh * 4) as usize);
+        let px_buf = std::slice::from_raw_parts_mut(self.bits, (mw * mh * 4) as usize);
+        raster(px_buf, mw, mh, (l + r) / 2.0 - wl, (r - l) / 2.0, t - wt, b - wt, rb);
+        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+        let dst = POINT { x: wl.round() as i32, y: wt.round() as i32 };
+        let size = SIZE { cx: mw, cy: mh };
+        let src = POINT { x: 0, y: 0 };
+        UpdateLayeredWindow(self.hwnd, screen, &dst, &size, self.mem, &src, 0, &blend, ULW_ALPHA);
+        if !self.shown {
+            SetWindowPos(self.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            self.shown = true;
+        }
+        let settled = (self.sx.x - self.tgt).abs() < 0.003 && (self.sy.x - self.tgt).abs() < 0.003
+            && self.sx.v.abs() < 0.05 && self.sy.v.abs() < 0.05;
+        if settled && (!open || self.panel_up) {
+            ShowWindow(self.hwnd, SW_HIDE);
+            self.active = false;
+            self.shown = false;
+            return if open { 1 } else { 2 };
+        }
+        0
+    }
+}
+
 fn ease_to(cur: f32, target: f32, dt: f32, rate: f32) -> f32 {
     cur + (target - cur) * (1.0 - (-rate * dt.min(0.1)).exp())
 }
@@ -96,7 +214,8 @@ fn norm(c: [f32; 3]) -> [f32; 3] { [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0] }
 // ------------------------------------------------ estado vindo do Donnie
 #[derive(Clone)]
 struct Status { state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)>,
-                media: Option<(String, bool)>, hidden: bool, mode: String } // ("Artista - Titulo", e Spotify?)
+                media: Option<(String, bool)>, hidden: bool, mode: String,
+    mcmd: Option<(bool, Option<[f32; 8]>)>, mup: bool } // ("Artista - Titulo", e Spotify?)
 
 struct Ilha {
     hwnd: HWND,
@@ -637,7 +756,7 @@ unsafe fn acrylic(hwnd: HWND) {
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
 
 fn main() {
-    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None, hidden: false, mode: String::new() }));
+    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None, hidden: false, mode: String::new(), mcmd: None, mup: false }));
     let quit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let (status, quit) = (status.clone(), quit.clone());
@@ -649,6 +768,14 @@ fn main() {
                     ["q"] => break,
                     ["v", h] => status.lock().unwrap().hidden = *h == "1",
                     ["m", mode] => status.lock().unwrap().mode = mode.to_string(),
+                    ["x", "0"] => status.lock().unwrap().mcmd = Some((false, None)),
+                    ["x", "2"] => status.lock().unwrap().mup = true,
+                    ["x", "1", r @ ..] if r.len() == 8 => {
+                        let v: Vec<f32> = r.iter().map(|n| n.parse().unwrap_or(0.0)).collect();
+                        let mut a = [0.0f32; 8];
+                        a.copy_from_slice(&v);
+                        status.lock().unwrap().mcmd = Some((true, Some(a)));
+                    }
                     ["t", "-"] => status.lock().unwrap().timer = None,
                     ["t", kind, due] => status.lock().unwrap().timer = due.parse().ok().map(|d| (kind.to_string(), d)),
                     ["s", st, lvl, learn, anchor] => {
@@ -718,6 +845,10 @@ fn main() {
             WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             class.as_ptr(), wide("Donnie").as_ptr(), WS_POPUP, il.x, il.y, W, H,
             std::ptr::null_mut(), std::ptr::null_mut(), hinst, std::ptr::null());
+        let mhwnd = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+            gclass.as_ptr(), wide("").as_ptr(), WS_POPUP, 0, 0, 1, 1,
+            std::ptr::null_mut(), std::ptr::null_mut(), hinst, std::ptr::null());
         ILHA = &mut *il;
 
         let screen = GetDC(std::ptr::null_mut());
@@ -733,6 +864,8 @@ fn main() {
         SelectObject(mem, dib);
         ShowWindow(il.glass, SW_SHOWNOACTIVATE);
         ShowWindow(il.hwnd, SW_SHOWNOACTIVATE);
+        let mut morph = Morph::new(mhwnd, screen);
+        let mut mlast = 0.0f32;
 
         let mut msg: MSG = std::mem::zeroed();
         let start = Instant::now();
@@ -751,6 +884,23 @@ fn main() {
                 ShowWindow(il.hwnd, if hid { SW_HIDE } else { SW_SHOWNOACTIVATE });
                 last_render = -1.0;
             }
+            {
+                let mut st = status.lock().unwrap();
+                let (cmd, up) = (st.mcmd.take(), std::mem::take(&mut st.mup));
+                drop(st);
+                if let Some((open, rects)) = cmd { morph.command(open, rects); }
+                if up { morph.panel_up = true; }
+            }
+            if morph.active {
+                let nt = start.elapsed().as_secs_f32();
+                let dt = (nt - mlast).clamp(0.001, 0.05);
+                mlast = nt;
+                let res = morph.frame(dt, screen);
+                { let mut st = status.lock().unwrap(); if morph.active || res == 1 { st.hidden = true; } else if res == 2 { st.hidden = false; } }
+                windows_sys::Win32::Graphics::Dwm::DwmFlush();
+                continue;
+            }
+            mlast = start.elapsed().as_secs_f32();
             if hid { std::thread::sleep(std::time::Duration::from_millis(16)); continue; }
             let now = start.elapsed().as_secs_f32();
             let dragging = il.drag.map(|d| d.4).unwrap_or(false);
@@ -805,5 +955,58 @@ fn main() {
         DestroyWindow(il.hwnd);
         DestroyWindow(il.glass);
         ILHA = std::ptr::null_mut();
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn quadro(l: f32, r: f32, t: f32, b: f32, rb: f32) -> (Vec<u8>, i32) {
+        let (mw, mh) = (456, 664);
+        let mut buf = vec![0u8; (mw * mh * 4) as usize];
+        raster(&mut buf, mw, mh, (l + r) / 2.0, (r - l) / 2.0, t, b, rb);
+        (buf, mw)
+    }
+    fn a(buf: &[u8], mw: i32, x: i32, y: i32) -> u8 { buf[((y * mw + x) * 4 + 3) as usize] }
+
+    #[test]
+    fn cartao_cheio_tem_topo_reto_e_cantos_de_baixo_redondos() {
+        let (b, mw) = quadro(28.0, 428.0, 0.0, 600.0, 38.0);
+        assert_eq!(a(&b, mw, 28, 0), 255, "canto de cima reto");
+        assert_eq!(a(&b, mw, 427, 0), 255);
+        assert_eq!(a(&b, mw, 228, 300), 255);
+        assert_eq!(a(&b, mw, 20, 300), 0, "fora da lateral");
+        assert!(a(&b, mw, 28, 598) < 40, "canto de baixo arredondado: {}", a(&b, mw, 28, 598));
+        assert_eq!(a(&b, mw, 228, 599), 255);
+        assert_eq!(a(&b, mw, 228, 610), 0);
+    }
+
+    #[test]
+    fn pilula_pequena_fica_no_alto() {
+        let (b, mw) = quadro(182.0, 274.0, 0.0, 32.0, 13.0);
+        assert_eq!(a(&b, mw, 228, 0), 255);
+        assert_eq!(a(&b, mw, 228, 20), 255);
+        assert_eq!(a(&b, mw, 228, 40), 0);
+        assert_eq!(a(&b, mw, 100, 10), 0);
+    }
+
+    #[test]
+    fn mola_passa_do_tamanho_mas_cabe_na_folga() {
+        let mut sx = Spring { x: 0.0, v: 0.0, omega: 21.4, zeta: 0.61 };
+        let mut sy = Spring { x: 0.0, v: 0.0, omega: 17.3, zeta: 0.60 };
+        let (mut mx, mut my, mut t) = (0.0f32, 0.0f32, 0.0f32);
+        for _ in 0..180 {
+            sx.step(1.0, 1.0 / 60.0);
+            t += 1.0 / 60.0;
+            if t >= 0.05 { sy.step(1.0, 1.0 / 60.0); }
+            mx = mx.max(sx.x); my = my.max(sy.x);
+        }
+        let extra_lado = (428.0 - 182.0) * (mx - 1.0); // cartao 400 de largura, pilula 92: cada lado anda ~154 px
+        let extra_baixo = (600.0 - 32.0) * (my - 1.0);
+        println!("overshoot x {mx:.3} y {my:.3}; lado {extra_lado:.1}px baixo {extra_baixo:.1}px; final {:.3} {:.3}", sx.x, sy.x);
+        assert!(mx > 1.02 && my > 1.02, "tem que passar um pouco (efeito de mola)");
+        assert!(extra_lado / 2.0 < OV as f32 && extra_baixo < OVB as f32, "cabe na folga da janela");
+        assert!((sx.x - 1.0).abs() < 0.003 && (sy.x - 1.0).abs() < 0.003, "assenta no tamanho final");
     }
 }
