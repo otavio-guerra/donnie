@@ -263,7 +263,7 @@ class App:
                                           0x0001 | 0x0004 | 0x0010)
 
     def _hide_taskbar_button(self) -> None:
-        """Janela de ferramenta: sem botao na barra de tarefas nem no Alt+Tab (como o Kobi)."""
+        """Janela de ferramenta: sem botao na barra de tarefas nem no Alt+Tab."""
         u = ctypes.windll.user32
         u.GetWindowLongPtrW.restype = ctypes.c_ssize_t
         h = self._hwnd_of_panel()
