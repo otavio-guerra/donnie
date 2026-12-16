@@ -451,7 +451,7 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
 
 /* ================= Fase A: ilha larga e baixa (560x250), abas no alto ================= */
 :root { --r: 30px; --pearl: #EDEDE8; }
-.stage { width: 560px; height: var(--ch, 250px); margin-left: -280px; transition: height .2s ease; } body.dock-top .stage { top: 0; }
+.stage { width: 560px; height: var(--ch, 250px); margin-left: -280px; } body.dock-top .stage { top: 0; }
 /* Ajustes em blocos que abrem um de cada vez (antes era uma pagina de 1400 px) */
 #p-ajustes .cols { column-count: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-items: start; }
 #p-ajustes .grp > .sec { margin: 0; padding: 0 14px; height: 36px; border-radius: 14px; background: #ffffff0d; cursor: pointer; }
@@ -1069,7 +1069,7 @@ window.setBackdrop = url => {
 window.setDock = (top, align, pw, ph) => {
   document.body.classList.toggle("dock-top", !!top);
   const s = $("stage"), k = devicePixelRatio || 1;
-  s.style.transition = "none"; requestAnimationFrame(() => { s.style.transition = ""; });  // quem pergunta a posicao recebe o tamanho final, sem animacao
+  chSnap();  // quem pergunta a posicao recebe o tamanho final, sem animacao
   const f = Math.min(0.9, Math.max(0.1, (pw || 92) / k / s.offsetWidth)), rest = ((1 - f) * 100).toFixed(2) + "%", mid = ((1 - f) * 50).toFixed(2) + "%";
   const side = { esquerda: ["0%", rest], direita: [rest, "0%"] }[align] || [mid, mid];
   const root = document.documentElement.style;
@@ -1130,14 +1130,29 @@ function closePanel() { api("hide_panel"); }
 /* ---------- abas */
 /* Altura do cartao por aba: cresce ate o conteudo caber (ate 330 px) e some o corte; alem disso a aba rola.
    Na mesma aba so cresce (a lista de busca nao fica pulando); ao trocar de aba mede de novo. */
-const CH_MIN = 250, CH_MAX = 380, CH_CHROME = 50; let chAtual = CH_MIN;
+const CH_MIN = 250, CH_MAX = 380, CH_CHROME = 50; let chAtual = CH_MIN, chVis = CH_MIN, chAnim = 0;
+/* Mesma mola da ilha (abre.: rigidez 300): o cartao passa um pouco do tamanho e assenta; ao abrir o painel ja nasce no tamanho certo */
+function chPoe(h) { chVis = h; document.documentElement.style.setProperty("--ch", h.toFixed(1) + "px"); }
+function chSnap() { cancelAnimationFrame(chAnim); chPoe(chAtual); }
+function chVai(alvo) {
+  cancelAnimationFrame(chAnim);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return chPoe(alvo);
+  let x = chVis, v = 0, last = performance.now();
+  const passo = now => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    v += (-300 * (x - alvo) - 22 * v) * dt; x += v * dt;
+    if (Math.abs(x - alvo) < 0.4 && Math.abs(v) < 8) return chPoe(alvo);
+    chPoe(Math.max(200, Math.min(440, x))); chAnim = requestAnimationFrame(passo);
+  };
+  chAnim = requestAnimationFrame(passo);
+}
 function fitAltura(reset) {
   const pg = document.querySelector(".page.on"); let alvo = CH_MIN;
   if (pg && !reset && pg.scrollTop > 0) return;  // esta rolando: nao mexe (medir muda o layout e jogaria a rolagem para o topo)
   if (pg) { const st = pg.scrollTop; pg.style.bottom = "auto"; const h = pg.offsetHeight; pg.style.bottom = ""; pg.scrollTop = st; alvo = Math.min(CH_MAX, Math.max(CH_MIN, h + CH_CHROME)); }
   if (!reset && pg?.id !== "p-agora") alvo = Math.max(alvo, chAtual);
   if (alvo === chAtual) return; chAtual = alvo;
-  document.documentElement.style.setProperty("--ch", alvo + "px"); api("card_altura", alvo);
+  chVai(alvo); api("card_altura", alvo);
 }
 setInterval(() => { if (!document.hidden) fitAltura(false); }, 600);
 /* Ajustes: cada titulo vira um bloco que abre e fecha */
