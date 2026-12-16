@@ -418,14 +418,19 @@ input.txt:focus, select:focus, button:focus-visible { outline: 2px solid rgba(25
 /* ---- Fase G: preto absoluto colado na borda do monitor + abertura mais fluida ---- */
 body.dock-top .rim, body.dock-top .rim2 { display: none; }  /* sem fio claro: o topo some na moldura preta do monitor */
 body.dock-top .shadow { box-shadow: none; }
-body.opening .stage { animation-duration: .6s; animation-timing-function: cubic-bezier(.16,1,.3,1); }
+body.opening .stage { animation-duration: .66s; animation-timing-function: linear; }
 body.dock-top.opening .stage { animation-name: gMorphDown; }
-body.dock-top.closing .stage { animation-name: gUnmorphDown; animation-duration: .18s; }
-@keyframes gMorphDown { from { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round 0 0 13px 13px); }
-  to { clip-path: inset(0 0 0 0 round 0 0 var(--r) var(--r)); } }
-@keyframes gUnmorphDown { from { clip-path: inset(0 0 0 0 round 0 0 var(--r) var(--r)); }
-  to { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round 0 0 13px 13px); opacity: 0; } }
-body.opening .shell, body.opening nav { animation: fadeIn .3s .2s ease-out backwards; }
+body.dock-top.closing .stage { animation-name: gUnmorphDown; animation-duration: .24s; animation-timing-function: linear; }
+/* 1) a pilula alarga e vira uma barra; 2) a barra desce ate virar o cartao. Cada trecho tem sua curva. */
+@keyframes gMorphDown {
+  0% { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round 0 0 13px 13px); animation-timing-function: cubic-bezier(.45,0,.2,1); }
+  36% { clip-path: inset(0 0 calc(100% - 96px) 0 round 0 0 30px 30px); animation-timing-function: cubic-bezier(.3,.7,.2,1); }
+  100% { clip-path: inset(0 0 0 0 round 0 0 var(--r) var(--r)); } }
+@keyframes gUnmorphDown {
+  0% { clip-path: inset(0 0 0 0 round 0 0 var(--r) var(--r)); animation-timing-function: cubic-bezier(.5,0,.8,.4); }
+  55% { clip-path: inset(0 0 calc(100% - 96px) 0 round 0 0 30px 30px); animation-timing-function: cubic-bezier(.5,0,.8,.4); }
+  100% { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round 0 0 13px 13px); opacity: 0; } }
+body.opening .shell, body.opening nav { animation: fadeIn .28s .3s ease-out backwards; }
 </style>
 </head>
 <body>
