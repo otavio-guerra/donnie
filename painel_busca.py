@@ -287,11 +287,11 @@ def _hicon_48(caminho: str):
     return fi.hIcon if sh.SHGetFileInfoW(caminho, 0, ctypes.byref(fi), ctypes.sizeof(fi), 0x100) else None  # SHGFI_ICON
 
 
-def icone(caminho: str, tam: int = 36) -> str | None:
+def icone(caminho: str, tam: int = 36, confiavel: bool = False) -> str | None:
     """Data URI PNG: miniatura se for foto, senao o icone do Windows (programa, pasta, tipo de arquivo)."""
     p = os.path.normcase(os.path.abspath(caminho))
     with _lock:
-        if p not in _vistos:
+        if p not in _vistos and not confiavel:  # confiavel: quem chama ja validou o caminho (prateleira)
             return None
         if p in _icones:
             return _icones[p]

@@ -38,6 +38,7 @@ import painel_pc as pc  # noqa: E402
 import painel_clip  # noqa: E402
 import painel_tarefas  # noqa: E402
 import painel_busca  # noqa: E402
+import painel_prateleira  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -479,6 +480,25 @@ class App:
                 pass
         threading.Timer(4.0, lambda: os._exit(0)).start()  # garantia: nada segura o processo
 
+    def _ligar_soltar(self) -> None:
+        """Arquivos soltos em qualquer lugar do painel entram na prateleira (caminho completo vem do pywebview)."""
+        from webview.dom import DOMEventHandler
+
+        def soltou(e) -> None:
+            try:
+                fs = (e.get("dataTransfer") or {}).get("files") or []
+                n = self.prateleira.add([f.get("pywebviewFullPath") for f in fs if f.get("pywebviewFullPath")])
+                if n:
+                    self.panel.evaluate_js("go('p-prat')")
+            except Exception:
+                jv.log.exception("soltar na prateleira")
+
+        try:
+            self.panel.dom.document.events.drop += DOMEventHandler(soltou, True, True)
+            self.panel.dom.document.events.dragover += DOMEventHandler(lambda e: None, True, True)
+        except Exception:
+            jv.log.exception("ligar soltar")
+
     def start(self) -> None:
         api = self._api = Api(self)
         self.panel = webview.create_window(
@@ -486,12 +506,14 @@ class App:
             frameless=True, easy_drag=False, on_top=True, hidden=True, resizable=False,
             transparent=True, background_color="#000000", x=-4000, y=-4000)  # nasce fora da tela
         self._want_visible = False
+        self.panel.events.loaded += self._ligar_soltar  # solta arquivos no painel -> prateleira
         self._panel_lock = threading.RLock()
         self.panel.events.shown += self._on_shown
         self.panel.events.loaded += self._on_shown  # o "mostrar sozinho" do pywebview acontece no carregamento
         threading.Thread(target=self.luz.run, daemon=True).start()
         threading.Thread(target=pc.contar_tela, args=(self._bd_stop,), name="tempo-de-tela", daemon=True).start()
         self.tarefas = painel_tarefas.Tarefas()
+        self.prateleira = painel_prateleira.Prateleira()
         threading.Thread(target=lambda: (time.sleep(20), painel_busca.varrer_discos()), name="busca-discos", daemon=True).start()
         self.clip = painel_clip.Historico(lambda: bool(self.assistant.settings.get("clip_on", True)))
         threading.Thread(target=self.clip.vigiar, args=(self._bd_stop,), name="copiados", daemon=True).start()
@@ -1003,6 +1025,28 @@ class Api:
 
     def busca_icone(self, caminho: str) -> str | None:
         return painel_busca.icone(caminho)
+
+    # --- aba Prateleira: arquivos soltos no painel (so o caminho fica guardado) ---
+    def prateleira_lista(self) -> list:
+        return self._app.prateleira.lista()
+
+    def prateleira_add(self, caminhos: list) -> int:
+        return self._app.prateleira.add(caminhos)
+
+    def prateleira_tirar(self, caminho: str) -> None:
+        self._app.prateleira.tirar(caminho)
+
+    def prateleira_limpar(self) -> None:
+        self._app.prateleira.limpar()
+
+    def prateleira_abrir(self, caminho: str, pasta: bool = False) -> bool:
+        return self._app.prateleira.abrir(caminho, bool(pasta))
+
+    def prateleira_copiar(self, caminho: str) -> bool:
+        return self._app.prateleira.copiar(caminho)
+
+    def prateleira_icone(self, caminho: str) -> str | None:
+        return painel_busca.icone(caminho, confiavel=True) if caminho in self._app.prateleira.itens else None
 
     # --- aba Tarefas: lista com prazo em linguagem normal + bloco de notas ---
     def tarefas_lista(self) -> list:

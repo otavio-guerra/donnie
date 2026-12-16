@@ -453,7 +453,7 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
 nav { top: 11px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); display: flex; gap: 0; padding: 3px; grid-template-columns: none;
   background: #0E0E0E; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
 nav .lens { display: none; }
-nav button { height: 30px; min-width: 28px; padding: 0 6px; flex-direction: row; gap: 5px; border-radius: 99px; font-size: 0; }
+nav button { height: 30px; min-width: 24px; padding: 0 4px; flex-direction: row; gap: 5px; border-radius: 99px; font-size: 0; }
 nav button svg { width: 16px; height: 16px; }
 nav button.on { background: var(--pearl); color: #000; font-size: 11.5px; }
 nav button.on svg { color: #000; filter: none; }
@@ -563,6 +563,18 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 .clip .cm span { margin-right: auto; }
 .clip .cm button { background: none; border: 0; color: inherit; font: inherit; padding: 2px 6px; border-radius: 8px; cursor: pointer; }
 .clip .cm button:hover { background: #ffffff1a; }
+#p-prat { display: flex; flex-direction: column; gap: 8px; }
+#pratList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-content: start; }
+.prat { background: #ffffff0d; border-radius: 14px; padding: 6px 8px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.prat img { width: 36px; height: 36px; object-fit: contain; border-radius: 8px; background: #ffffff17; flex: none; }
+.prat .pt { flex: 1; min-width: 0; font-size: 12.5px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .2s; }
+.prat .pt.done { color: #8CF0C4; }
+.prat.sumiu .pt { text-decoration: line-through; opacity: .5; cursor: default; }
+.prat .pb { display: flex; gap: 2px; flex: none; }
+.prat .pb button { background: none; border: 0; color: inherit; font: inherit; font-size: 11px; opacity: .7; padding: 3px 6px; border-radius: 8px; cursor: pointer; }
+.prat .pb button:hover { background: #ffffff1a; opacity: 1; }
+#p-prat .hint, #p-prat .empty { grid-column: 1 / -1; font-size: 11.5px; opacity: .55; text-align: center; padding: 10px 6px; }
+#p-prat.arrasta #pratList { outline: 1px dashed #ffffff66; outline-offset: 4px; border-radius: 14px; }
 #p-clip .hint, #p-clip .empty { grid-column: 1 / -1; font-size: 11.5px; opacity: .55; text-align: center; padding: 6px; }
 </style>
 </head>
@@ -731,6 +743,12 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
             <button class="chip" id="clipClear">Limpar</button></div>
           <div id="clipList"></div>
           <div class="hint" id="clipHint">Só texto, guardado na memória deste PC. Copiados de gerenciadores de senha não entram. Só o que você fixa fica salvo no disco.</div>
+        </section>
+
+        <section class="page" id="p-prat">
+          <div class="clipbar"><div class="hint" style="flex:1;text-align:left;margin:0;padding:0 4px">Solte arquivos aqui para deixar à mão.</div>
+            <button class="chip" id="pratClear">Limpar</button></div>
+          <div id="pratList"></div>
         </section>
 
         <section class="page" id="p-mem">
@@ -952,6 +970,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
       <button data-p="p-hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Hoje</button>
       <button data-p="p-tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg>Tarefas</button>
       <button data-p="p-clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>Copiados</button>
+      <button data-p="p-prat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Arquivos</button>
       <button data-p="p-mem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3v.3A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0V4zM15 4a3 3 0 0 1 3 3v.3A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0V4z"/></svg>Memória</button>
       <button data-p="p-ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
     </nav>
@@ -1091,6 +1110,7 @@ function refreshPage() {
   if (page === "p-agora") { loadBriefCard(); npTick(); }
   if (page === "p-pc") pcTick();
   if (page === "p-clip") clipTick();
+  if (page === "p-prat") pratLoad();
   if (page === "p-tarefas") tarefasLoad(true);
   if (page === "p-hoje") hojeLoad();
   if (page === "p-busca") { buscaLoad(); setTimeout(() => $("bQ").focus(), 120); }
@@ -1172,7 +1192,7 @@ $("micSel").onchange = e => api("set_setting", "mic_device", e.target.value);
 $("model").onchange = e => api("set_setting", "model", e.target.value);
 function toggleLearn() { const on = !(settings && settings.learning); api("set_setting", "learning", on); if (settings) settings.learning = on; render(); }
 
-const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-busca": "Buscar", "p-hoje": "Hoje", "p-tarefas": "Tarefas", "p-clip": "Copiados", "p-mem": "Memória" };
+const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-busca": "Buscar", "p-hoje": "Hoje", "p-tarefas": "Tarefas", "p-clip": "Copiados", "p-prat": "Arquivos", "p-mem": "Memória" };
 function applyTabs(off) {
   off = Array.isArray(off) ? off : [];
   document.querySelectorAll("nav button").forEach(b => { b.hidden = off.includes(b.dataset.p); });
@@ -1613,6 +1633,29 @@ $("tList").addEventListener("click", async e => { const row = e.target.closest("
   if (e.target.closest(".ck")) await api("tarefas_alternar", id); else if (e.target.closest(".tx")) await api("tarefas_apagar", id); else return; tarefasLoad(); });
 $("tClear").onclick = async () => { await api("tarefas_limpar"); tarefasLoad(); };
 $("nota").oninput = () => { $("nSaved").textContent = ""; clearTimeout(notaT); notaT = setTimeout(async () => { await api("nota_set", $("nota").value); $("nSaved").textContent = "Salvo"; }, 600); };
+
+/* ---------- prateleira de arquivos */
+let pratKey = "", pratIco = new Map();
+async function pratLoad() {
+  if (page !== "p-prat") return;
+  const its = (await api("prateleira_lista")) || [], key = JSON.stringify(its); if (key === pratKey) return; pratKey = key;
+  $("pratList").innerHTML = its.length ? its.map(i => `<div class="prat${i.existe ? "" : " sumiu"}" data-p="${esc(i.caminho)}"><img alt="" ${pratIco.get(i.caminho) ? `src="${pratIco.get(i.caminho)}"` : ""}><div class="pt" title="${esc(i.caminho)}">${esc(i.nome)}</div><div class="pb">${i.existe ? '<button data-a="pasta" title="Mostrar na pasta">Pasta</button><button data-a="copiar" title="Copiar para colar em outro lugar">Copiar</button>' : ""}<button data-a="tirar" title="Tirar da prateleira">×</button></div></div>`).join("")
+    : '<div class="empty">Vazia. Arraste um arquivo ou pasta para cá.</div>';
+  for (const el of document.querySelectorAll("#pratList .prat img:not([src])")) {
+    const p = el.parentElement.dataset.p; api("prateleira_icone", p).then(u => { if (u) { pratIco.set(p, u); el.src = u; } else el.style.visibility = "hidden"; });
+  }
+}
+$("pratList").addEventListener("click", async e => {
+  const row = e.target.closest(".prat"); if (!row) return; const p = row.dataset.p, a = e.target.closest("button")?.dataset.a, pt = row.querySelector(".pt");
+  if (a === "tirar") { await api("prateleira_tirar", p); pratKey = ""; return pratLoad(); }
+  if (a === "pasta") return api("prateleira_abrir", p, true);
+  if (a === "copiar") { const ok = await api("prateleira_copiar", p); if (ok) { pt.classList.add("done"); setTimeout(() => pt.classList.remove("done"), 900); } return; }
+  if (e.target.closest(".pt") && !row.classList.contains("sumiu")) api("prateleira_abrir", p, false);
+});
+$("pratClear").onclick = async () => { await api("prateleira_limpar"); pratKey = ""; pratLoad(); };
+setInterval(pratLoad, 1500);
+for (const ev of ["dragenter", "dragover"]) document.addEventListener(ev, e => { if (page === "p-prat") $("p-prat").classList.add("arrasta"); });
+for (const ev of ["dragleave", "drop"]) document.addEventListener(ev, () => $("p-prat").classList.remove("arrasta"));
 
 /* ---------- copiados */
 let clipKey = "", clipBusy = false;
