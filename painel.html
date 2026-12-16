@@ -1709,12 +1709,13 @@ let npM = null, npGot = 0, npVolSlide = false;
 const npFmt = x => { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
 const ICO_PAUSE = '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>', ICO_PLAY = '<path d="M7 5v14l11-7z"/>';
 let npCapaId = 0, npMuted = false;
+const npVisual = v => { const mudo = npMuted || v === 0; $("npVolV").textContent = mudo ? "Mudo" : v + "%"; $("npTile").classList.toggle("mudo", mudo); };  // volume 0 conta como mudo
 async function npTick() {
   if (page !== "p-agora") return;
   const d = await api("pc_musica"); if (!d) return;
   npM = d.m; npGot = Date.now();
   const cid = d.m ? d.m.capa : 0; if (cid !== npCapaId) { npCapaId = cid; const u = cid ? await api("pc_capa") : null; $("npArt").style.backgroundImage = u ? `url("${u}")` : ""; $("npArt").classList.toggle("capa", !!u); }
-  if (d.vol && !npVolSlide) { const v = Math.round(d.vol.level * 100); $("npVol").value = v; $("npVol").style.setProperty("--p", v + "%"); $("npVolV").textContent = d.vol.muted ? "Mudo" : v + "%"; npMuted = !!d.vol.muted; $("npTile").classList.toggle("mudo", npMuted); }
+  if (d.vol && !npVolSlide) { const v = Math.round(d.vol.level * 100); $("npVol").value = v; $("npVol").style.setProperty("--p", v + "%"); npMuted = !!d.vol.muted; npVisual(v); }
   npDraw();
 }
 function npDraw() {
@@ -1728,7 +1729,7 @@ function npDraw() {
 setInterval(npTick, 1500); setInterval(() => { if (page === "p-agora") npDraw(); }, 1000);
 $("npPrev").onclick = () => api("pc_media", "prev"); $("npNext").onclick = () => api("pc_media", "next"); $("npPlay").onclick = () => { api("pc_media", "playpause"); setTimeout(npTick, 400); };
 $("npMute").onclick = async () => { await api("pc_mute", !npMuted); npTick(); };
-$("npVol").addEventListener("input", e => { npVolSlide = true; const v = +e.target.value; e.target.style.setProperty("--p", v + "%"); $("npVolV").textContent = v + "%"; api("pc_volume", v / 100); });
+$("npVol").addEventListener("input", e => { npVolSlide = true; const v = +e.target.value; e.target.style.setProperty("--p", v + "%"); npVisual(v); api("pc_volume", v / 100); });
 $("npVol").addEventListener("change", () => setTimeout(() => { npVolSlide = false; }, 400));
 
 
