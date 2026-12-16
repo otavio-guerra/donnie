@@ -1716,6 +1716,7 @@ async function tarefasLoad(withNote) {
   if (withNote && !notaLoaded) { $("nota").value = (await api("nota_get")) || ""; notaLoaded = true; }
 }
 async function tarefaAdd() { const v = $("tIn").value.trim(); if (!v) return; $("tIn").value = ""; await api("tarefas_add", v); tarefasLoad(); }
+setInterval(() => { if (page === "p-tarefas" && !document.hidden) tarefasLoad(); }, 1200);  // mudou por voz ou pelo alarme: a lista acompanha
 $("tIn").onkeydown = e => { if (e.key === "Enter") tarefaAdd(); };
 $("tAdd").onclick = tarefaAdd;
 $("tList").addEventListener("click", async e => { const row = e.target.closest(".task"); if (!row) return; const id = +row.dataset.id;
