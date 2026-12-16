@@ -659,26 +659,13 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
         <!-- =========================== PC =========================== -->
         <section class="page" id="p-pc">
           <div class="pcol">
-          <div class="sec">Som e música</div>
-          <div class="list">
-            <div class="item" id="pcNow" hidden><span class="k" id="pcNowT" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
-            <div class="item col">
-              <div class="row2"><span class="k">Volume</span><span class="v" id="pcVolV">--</span></div>
-              <input type="range" id="pcVol" min="0" max="100" step="1" value="50" aria-label="Volume do PC">
-            </div>
-            <div class="item pcmedia">
-              <button class="mini" id="pcPrev" aria-label="Faixa anterior"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-              <button class="mini primary" id="pcPlay" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 5v14l6-7zM14 5h3v14h-3z"/></svg></button>
-              <button class="mini" id="pcNext" aria-label="Próxima faixa"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-              <button class="mini" id="pcMute" aria-pressed="false">Mudo</button>
-            </div>
-          </div>
-          <div class="sec" hidden></div>
-          </div><div class="pcol">
-          <div class="sec">Programas abertos <span class="hint" id="pcStats" style="float:right;font-weight:400"></span></div>
-          <div class="list" id="pcApps"></div>
+          <div class="sec">Desempenho</div>
+          <div id="pcSys"></div>
           <div class="sec">Espaço livre nos discos</div>
           <div id="discos"></div>
+          </div><div class="pcol">
+          <div class="sec">Programas abertos</div>
+          <div class="list" id="pcApps"></div>
           <div class="sec">Tempo de tela hoje <span class="hint" id="pcTotal" style="float:right;font-weight:400"></span></div>
           <div class="list" id="pcTela"></div>
           <div class="sec" style="color: var(--faint); font-weight: 400; line-height: 1.45">O tempo de tela guarda só o nome do programa em foco, nunca o título da janela, e fica neste PC.</div>
@@ -1506,15 +1493,14 @@ async function loadBriefCard() {
 setInterval(() => { if (page === "p-agora") loadBriefCard(); }, 4000);
 /* ---------- aba PC */
 const fmtT = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min` : s >= 60 ? `${Math.floor(s / 60)} min` : `${s} s`;
-let pcBusy = false, pcSlide = false, pcSure = null, pcSureT = 0, pcMuted = false;
+let pcBusy = false, pcSure = null, pcSureT = 0;
 async function pcTick() {
   if (pcBusy || page !== "p-pc") return;
   pcBusy = true;
   try {
     const d = await api("pc_overview"); if (!d) return;
-    if (d.vol && !pcSlide) { const v = Math.round(d.vol.level * 100); $("pcVol").value = v; $("pcVol").style.setProperty("--p", v + "%"); $("pcVolV").textContent = d.vol.muted ? "Mudo" : v + "%"; pcMuted = d.vol.muted; $("pcMute").setAttribute("aria-pressed", d.vol.muted); $("pcMute").textContent = d.vol.muted ? "Som ligado" : "Mudo"; }
-    $("pcNow").hidden = !d.musica; $("pcNowT").textContent = d.musica || "";
-    $("pcStats").textContent = `CPU ${d.stats.cpu}% · RAM ${d.stats.ram}%` + (d.wifi ? ` · Wi-Fi ${d.wifi.nome}${d.wifi.sinal != null ? " " + d.wifi.sinal + "%" : ""}` : "");
+    const bar = (n, v, t) => `<div class="disco"><span style="min-width:34px">${n}</span><div class="barra"><i style="width:${v}%" class="${v > 90 ? "cheio" : ""}"></i></div><small>${t}</small></div>`;
+    $("pcSys").innerHTML = bar("CPU", d.stats.cpu, d.stats.cpu + "%") + bar("RAM", d.stats.ram, d.stats.ram + "%") + (d.wifi ? bar("Wi-Fi", d.wifi.sinal ?? 0, esc(d.wifi.nome) + (d.wifi.sinal != null ? " " + d.wifi.sinal + "%" : "")) : "");
     const top = Math.max(1, ...d.apps.map(a => a.mem_mb)), box = $("pcApps"), kb = kbFocused(box);
     box.innerHTML = d.apps.length ? d.apps.map(a => `<div class="item pcapp" data-kb="${a.pid}"><div style="flex:1;min-width:0"><div class="row2"><span class="k">${esc(a.nome)}</span><span class="v">${a.mem_mb} MB</span></div><div class="bar"><i style="width:${Math.max(3, a.mem_mb / top * 100)}%"></i></div></div>
       <button class="x ${pcSure === a.pid ? "sure" : ""}" data-pid="${a.pid}" aria-label="Fechar ${esc(a.nome)}">${pcSure === a.pid ? "Fechar?" : "Fechar"}</button></div>`).join("")
@@ -1526,12 +1512,6 @@ async function pcTick() {
       : `<div class="item"><span class="hint">Ainda sem dados de hoje. O Donnie conta enquanto você usa o PC.</span></div>`;
   } finally { pcBusy = false; }
 }
-$("pcVol").addEventListener("input", e => { pcSlide = true; const v = +e.target.value; e.target.style.setProperty("--p", v + "%"); $("pcVolV").textContent = v + "%"; api("pc_volume", v / 100); });
-$("pcVol").addEventListener("change", () => setTimeout(() => { pcSlide = false; }, 400));
-$("pcPrev").onclick = () => api("pc_media", "prev");
-$("pcNext").onclick = () => api("pc_media", "next");
-$("pcPlay").onclick = () => api("pc_media", "playpause");
-$("pcMute").onclick = async () => { await api("pc_mute", !pcMuted); pcTick(); };
 $("pcApps").addEventListener("click", async e => {
   const b = e.target.closest(".x"); if (!b) return;
   const pid = +b.dataset.pid;
