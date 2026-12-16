@@ -677,6 +677,8 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
           </div><div class="pcol">
           <div class="sec">Programas abertos <span class="hint" id="pcStats" style="float:right;font-weight:400"></span></div>
           <div class="list" id="pcApps"></div>
+          <div class="sec">Espaço livre nos discos</div>
+          <div id="discos"></div>
           <div class="sec">Tempo de tela hoje <span class="hint" id="pcTotal" style="float:right;font-weight:400"></span></div>
           <div class="list" id="pcTela"></div>
           <div class="sec" style="color: var(--faint); font-weight: 400; line-height: 1.45">O tempo de tela guarda só o nome do programa em foco, nunca o título da janela, e fica neste PC.</div>
@@ -693,8 +695,6 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
           <div class="tcol">
             <div class="sec">Clima</div>
             <div class="list"><div class="item" id="clima"><span class="k">Carregando…</span></div></div>
-            <div class="sec">Espaço livre nos discos</div>
-            <div id="discos"></div>
           </div>
         </section>
 
@@ -1080,6 +1080,7 @@ function refreshPage() {
   if (page === "p-clip") clipTick();
   if (page === "p-tarefas") tarefasLoad(true);
   if (page === "p-hoje") hojeLoad();
+  if (page === "p-pc") discosLoad();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
 window.openSettings = () => go("p-ajustes");  // compatibilidade com o modo de teste
@@ -1555,7 +1556,10 @@ async function hojeLoad() {
   calDraw();
   const r = await api("hoje_info"); if (!r) return; const c = r.clima;
   $("clima").innerHTML = c ? `<span class="k">${esc(c.city)} <small style="opacity:.6">${esc(c.sky)}</small></span><span><b style="font-size:20px">${c.now}°</b> <small style="opacity:.65">${c.min}° / ${c.max}° · chuva ${c.rain}%</small></span>` : '<span class="k" style="opacity:.6">Sem clima. Escolha a cidade em Ajustes.</span>';
-  $("discos").innerHTML = r.discos.map(d => { const usado = Math.round(100 - d.livre_gb / d.total_gb * 100); return `<div class="disco"><span>${d.nome}</span><div class="barra"><i style="width:${usado}%" class="${usado > 90 ? "cheio" : ""}"></i></div><small>${d.livre_gb} GB livres</small></div>`; }).join("");
+}
+async function discosLoad() {
+  const r = await api("discos_info"); if (!r) return;
+  $("discos").innerHTML = r.map(d => { const usado = Math.round(100 - d.livre_gb / d.total_gb * 100); return `<div class="disco"><span>${d.nome}</span><div class="barra"><i style="width:${usado}%" class="${usado > 90 ? "cheio" : ""}"></i></div><small>${d.livre_gb} GB livres</small></div>`; }).join("");
 }
 $("calPrev").onclick = () => { calMes.setMonth(calMes.getMonth() - 1); calDraw(); };
 $("calNext").onclick = () => { calMes.setMonth(calMes.getMonth() + 1); calDraw(); };
