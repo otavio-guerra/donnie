@@ -64,6 +64,10 @@ class IlhaRust:
         p = self._proc
         return bool(p and not self._fallback and p.poll() is None)
 
+    def aviso(self, texto: str, valor: float = -1.0) -> None:
+        """Aviso rapido na ilha parada (~1,7 s): texto e, se valor >= 0, uma barra de 0 a 1."""
+        self._send(f"a {valor:.3f} {texto.replace(chr(10), ' ')}")
+
     def _send(self, line: str) -> None:
         p = self._proc
         if self._fallback or not p or p.poll() is not None:

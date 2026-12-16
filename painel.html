@@ -95,7 +95,7 @@ body.opening .shell, body.opening nav { animation: fadeIn .34s .1s ease-out back
 
 /* ---------------------------------------------------------------- barra de abas (capsula de vidro, lente deslizante) */
 nav { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5; display: grid;
-  grid-template-columns: repeat(5, 58px); padding: 4px; border-radius: 999px;
+  grid-template-columns: repeat(6, 58px); padding: 4px; border-radius: 999px;
   background: rgba(18,18,18,.6); backdrop-filter: blur(16px) saturate(170%);
   box-shadow: 0 10px 26px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.26), inset 0 0 0 .5px rgba(255,255,255,.1); }
 nav .lens { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 58px; border-radius: 999px;
@@ -432,6 +432,14 @@ body.dock-top.closing .stage { animation-name: gUnmorphDown; animation-duration:
   100% { clip-path: inset(0 var(--ir) calc(100% - var(--ph)) var(--il) round 0 0 13px 13px); opacity: 0; } }
 body.dock-top.opening .stage, body.dock-top.closing .stage { animation: none; }  /* a mola em JS comanda */
 body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out backwards; }
+/* ---------- aba PC */
+.pcmedia { justify-content: center; gap: 8px; }
+.pcmedia .mini { min-width: 44px; height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+.pcapp .bar, .pctela .bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,.12); margin-top: 6px; overflow: hidden; }
+.pcapp .bar i, .pctela .bar i { display: block; height: 100%; border-radius: 99px; background: var(--text); }
+.pcapp .x { border: 0; background: rgba(255,255,255,.12); color: var(--text); width: 44px; height: 30px; border-radius: 15px; cursor: pointer; font-size: 12px; font-weight: 600; flex: none; }
+.pcapp .x:hover, .pcapp .x:focus-visible { background: rgba(255,100,112,.35); }
+.pcapp .x.sure { background: #FF6470; color: #000; width: 74px; }
 </style>
 </head>
 <body>
@@ -533,6 +541,28 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
           <div class="sec">Como o Donnie trabalha agora</div>
           <div class="list" id="modeList"></div>
           <div class="sec" style="color: var(--faint); font-weight: 400; line-height: 1.45">Toque num modo para ver as opções. Em qualquer modo, Ctrl+Alt+J faz o Donnie ouvir sem você dizer o nome.</div>
+        </section>
+
+        <!-- =========================== PC =========================== -->
+        <section class="page" id="p-pc">
+          <div class="sec">Som e música</div>
+          <div class="list">
+            <div class="item col">
+              <div class="row2"><span class="k">Volume</span><span class="v" id="pcVolV">--</span></div>
+              <input type="range" id="pcVol" min="0" max="100" step="1" value="50" aria-label="Volume do PC">
+            </div>
+            <div class="item pcmedia">
+              <button class="mini" id="pcPrev" aria-label="Faixa anterior"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+              <button class="mini primary" id="pcPlay" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 5v14l6-7zM14 5h3v14h-3z"/></svg></button>
+              <button class="mini" id="pcNext" aria-label="Próxima faixa"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+              <button class="mini" id="pcMute" aria-pressed="false">Mudo</button>
+            </div>
+          </div>
+          <div class="sec">Programas abertos <span class="hint" id="pcStats" style="float:right;font-weight:400"></span></div>
+          <div class="list" id="pcApps"></div>
+          <div class="sec">Tempo de tela hoje <span class="hint" id="pcTotal" style="float:right;font-weight:400"></span></div>
+          <div class="list" id="pcTela"></div>
+          <div class="sec" style="color: var(--faint); font-weight: 400; line-height: 1.45">O tempo de tela guarda só o nome do programa em foco, nunca o título da janela, e fica neste PC.</div>
         </section>
 
         <!-- =========================== Memoria =========================== -->
@@ -738,6 +768,7 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
       <button class="on" data-p="p-agora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"/></svg>Agora</button>
       <button data-p="p-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Feed<span class="badge" id="badge">0</span></button>
       <button data-p="p-modos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="3.5"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Modos</button>
+      <button data-p="p-pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>PC</button>
       <button data-p="p-mem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3v.3A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0V4zM15 4a3 3 0 0 1 3 3v.3A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0V4z"/></svg>Memória</button>
       <button data-p="p-ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
     </nav>
@@ -875,6 +906,7 @@ function refreshPage() {
   if (page === "p-modos") { renderModes(); recTick(); }
   if (page === "p-ajustes") { loadSources(); loadActions(); }
   if (page === "p-agora") loadBriefCard();
+  if (page === "p-pc") pcTick();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
 window.openSettings = () => go("p-ajustes");  // compatibilidade com o modo de teste
@@ -887,6 +919,7 @@ document.addEventListener("keydown", e => {
 const kbFocused = box => { const a = document.activeElement; return a && box.contains(a) && a.matches("[data-kb]") ? a.dataset.kb : ""; };
 const kbRefocus = (box, k) => { if (!k) return; const el = [...box.querySelectorAll("[data-kb]")].find(x => x.dataset.kb === k); if (el) el.focus({ preventScroll: true }); };
 document.addEventListener("contextmenu", e => { if (!e.target.closest(".bubble,.t,.sub")) e.preventDefault(); });
+
 
 /* ---------- controles */
 function segTo(id, v) {
@@ -1285,6 +1318,41 @@ async function loadBriefCard() {
   card.onclick = () => $("briefAll").click();
 }
 setInterval(() => { if (page === "p-agora") loadBriefCard(); }, 4000);
+/* ---------- aba PC */
+const fmtT = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min` : s >= 60 ? `${Math.floor(s / 60)} min` : `${s} s`;
+let pcBusy = false, pcSlide = false, pcSure = null, pcSureT = 0, pcMuted = false;
+async function pcTick() {
+  if (pcBusy || page !== "p-pc") return;
+  pcBusy = true;
+  try {
+    const d = await api("pc_overview"); if (!d) return;
+    if (d.vol && !pcSlide) { const v = Math.round(d.vol.level * 100); $("pcVol").value = v; $("pcVol").style.setProperty("--p", v + "%"); $("pcVolV").textContent = d.vol.muted ? "Mudo" : v + "%"; pcMuted = d.vol.muted; $("pcMute").setAttribute("aria-pressed", d.vol.muted); $("pcMute").textContent = d.vol.muted ? "Som ligado" : "Mudo"; }
+    $("pcStats").textContent = `CPU ${d.stats.cpu}% · RAM ${d.stats.ram}%`;
+    const top = Math.max(1, ...d.apps.map(a => a.mem_mb)), box = $("pcApps"), kb = kbFocused(box);
+    box.innerHTML = d.apps.length ? d.apps.map(a => `<div class="item pcapp" data-kb="${a.pid}"><div style="flex:1;min-width:0"><div class="row2"><span class="k">${esc(a.nome)}</span><span class="v">${a.mem_mb} MB</span></div><div class="bar"><i style="width:${Math.max(3, a.mem_mb / top * 100)}%"></i></div></div>
+      <button class="x ${pcSure === a.pid ? "sure" : ""}" data-pid="${a.pid}" aria-label="Fechar ${esc(a.nome)}">${pcSure === a.pid ? "Fechar?" : "Fechar"}</button></div>`).join("")
+      : `<div class="item"><span class="hint">Nenhum programa aberto.</span></div>`;
+    kbRefocus(box, kb);
+    $("pcTotal").textContent = d.tela.total ? fmtT(d.tela.total) : "";
+    const mx = Math.max(1, ...d.tela.hoje.map(a => a.s));
+    $("pcTela").innerHTML = d.tela.hoje.length ? d.tela.hoje.map(a => `<div class="item pctela"><div style="flex:1"><div class="row2"><span class="k">${esc(a.app)}</span><span class="v">${fmtT(a.s)}</span></div><div class="bar"><i style="width:${Math.max(3, a.s / mx * 100)}%"></i></div></div></div>`).join("")
+      : `<div class="item"><span class="hint">Ainda sem dados de hoje. O Donnie conta enquanto você usa o PC.</span></div>`;
+  } finally { pcBusy = false; }
+}
+$("pcVol").addEventListener("input", e => { pcSlide = true; const v = +e.target.value; e.target.style.setProperty("--p", v + "%"); $("pcVolV").textContent = v + "%"; api("pc_volume", v / 100); });
+$("pcVol").addEventListener("change", () => setTimeout(() => { pcSlide = false; }, 400));
+$("pcPrev").onclick = () => api("pc_media", "prev");
+$("pcNext").onclick = () => api("pc_media", "next");
+$("pcPlay").onclick = () => api("pc_media", "playpause");
+$("pcMute").onclick = async () => { await api("pc_mute", !pcMuted); pcTick(); };
+$("pcApps").addEventListener("click", async e => {
+  const b = e.target.closest(".x"); if (!b) return;
+  const pid = +b.dataset.pid;
+  if (pcSure !== pid) { pcSure = pid; clearTimeout(pcSureT); pcSureT = setTimeout(() => { pcSure = null; pcTick(); }, 3000); return pcTick(); }
+  pcSure = null; await api("pc_close", pid, false); setTimeout(pcTick, 700);  // fecha com educacao: o app pode perguntar se salva
+});
+setInterval(pcTick, 2000);
+
 
 $("wakeName").onchange = e => { const v = e.target.value.trim(); if (v) api("set_setting", "wake_word", v); };
 document.querySelectorAll("#ttsSeg button").forEach(b => b.onclick = () => { segTo("ttsSeg", b.dataset.v); api("set_setting", "tts_engine", b.dataset.v); });

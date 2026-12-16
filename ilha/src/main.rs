@@ -1,6 +1,7 @@
 //! Ilha do Donnie em Rust: o mesmo desenho do `hud_ilha.py` (pilula preta, luz, brilho de borda e onda),
 //! sem Python no caminho de cada quadro. O Donnie conversa por linhas de texto:
 //!   entrada:  `s <estado> <nivel 0..1> <aprendendo 0|1> <canto>`   (e `q` ou fim da entrada = sair)
+//!             `a <valor 0..1|-1> <texto>`  (aviso rapido de 1,7 s: "Volume" com barra)
 //!             `t <foco|pausa|timer> <fim em segundos unix>` | `t -`   (contagem regressiva na ilha parada)
 //! Musica: a propria ilha le o "tocando agora" do Windows (Spotify, YouTube no navegador...), sem o Python.
 //!   saida:    `rect x0 y0 x1 y1` (ilha em repouso, na tela) | `click` | `rclick` | `moved <canto>`
@@ -27,6 +28,7 @@ const ACTIVE_H: f32 = 38.0;
 const REC_W: f32 = 150.0;
 const TIMER_W: f32 = 170.0;
 const MEDIA_W: f32 = 272.0;
+const AVISO_W: f32 = 236.0; // aviso rapido (volume, mudo...): a ilha estica um instante
 const SIDE: f32 = 14.0; // respiro entre a borda da pilula e o que vai dentro
 const ORB_K: f32 = 0.38; // raio da luz = meia altura x isto
 const BODY_A: f32 = 1.0; // corpo opaco: preto absoluto, igual ao painel aberto e a moldura do monitor
@@ -238,7 +240,7 @@ fn norm(c: [f32; 3]) -> [f32; 3] { [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0] }
 
 // ------------------------------------------------ estado vindo do Donnie
 #[derive(Clone)]
-struct Status { state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)>,
+struct Status { aviso: Option<(String, f32, f64)>, state: String, level: f32, learning: bool, anchor: String, timer: Option<(String, f64)>,
                 media: Option<(String, bool)>, hidden: bool, mode: String,
     mcmd: Option<(bool, Option<[f32; 8]>)>, mup: bool, mgo: bool } // ("Artista - Titulo", e Spotify?)
 
@@ -256,6 +258,8 @@ struct Ilha {
     level: f32,
     text_a: f32,
     timer_a: f32,
+    aviso_a: f32,
+    acache: (String, Vec<u8>, i32, i32),
     media_a: f32,
     mcache: (String, Vec<u8>, i32, i32),
     tcache: (String, Vec<u8>, i32, i32),
@@ -346,10 +350,12 @@ impl Ilha {
         }
         let live = matches!(state, "ouvindo" | "entendendo" | "pensando" | "falando" | "gerando");
         let unix = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
-        let timer = st.timer.as_ref().filter(|_| matches!(state, "aguardando" | "pausado"))
+        let aviso = st.aviso.clone().filter(|a| a.2 > unix && matches!(state, "aguardando" | "pausado"));
+        let timer = st.timer.as_ref().filter(|_| aviso.is_none() && matches!(state, "aguardando" | "pausado"))
             .map(|(k, due)| (k.clone(), (due - unix).max(0.0)));
-        let media = st.media.clone().filter(|_| timer.is_none() && matches!(state, "aguardando" | "pausado"));
+        let media = st.media.clone().filter(|_| timer.is_none() && aviso.is_none() && matches!(state, "aguardando" | "pausado"));
         let (mut tw, th) = if live { (ACTIVE_W, ACTIVE_H) } else if state == "gravando" { (REC_W, IDLE + 2.0) }
+            else if aviso.is_some() { (AVISO_W, IDLE) }
             else if timer.is_some() { (TIMER_W, IDLE) }
             else if media.is_some() { (MEDIA_W, IDLE) } else { (IDLE_W, IDLE) };
         if state == "ouvindo" {
@@ -362,6 +368,7 @@ impl Ilha {
         let bars_on = live || state == "gravando";
         self.text_a = ease_to(self.text_a, if bars_on && progress > 0.45 { 1.0 } else { 0.0 }, dt, if bars_on { 12.0 } else { 20.0 });
         let ta = self.text_a;
+        self.aviso_a = ease_to(self.aviso_a, if aviso.is_some() && progress > 0.45 { 1.0 } else { 0.0 }, dt, 14.0);
         self.timer_a = ease_to(self.timer_a, if timer.is_some() && progress > 0.45 { 1.0 } else { 0.0 }, dt, 12.0);
         self.media_a = ease_to(self.media_a, if media.is_some() && progress > 0.45 { 1.0 } else { 0.0 }, dt, 12.0);
         self.glow_x = ease_to(self.glow_x, glow_of(state) * (0.75 + 0.35 * lvl), dt, 3.0);
@@ -369,10 +376,11 @@ impl Ilha {
         self.learn_x = ease_to(self.learn_x, if st.learning { 1.0 } else { 0.0 }, dt, 4.0);
         let l_amt = self.learn_x;
         self.animating = self.sw.moving() || self.sh.moving() || (ta - if bars_on { 1.0 } else { 0.0 }).abs() > 0.01
+            || (self.aviso_a - if aviso.is_some() { 1.0 } else { 0.0 }).abs() > 0.01
             || (self.timer_a - if timer.is_some() { 1.0 } else { 0.0 }).abs() > 0.01
             || (self.media_a - if media.is_some() { 1.0 } else { 0.0 }).abs() > 0.01;
         let mic_on = !matches!(state, "pausado" | "erro" | "iniciando");
-        self.mic_x = ease_to(self.mic_x, (1.0 - ta) * (1.0 - self.timer_a) * (1.0 - self.media_a) * if mic_on { 1.0 } else { 0.0 }, dt, 8.0);
+        self.mic_x = ease_to(self.mic_x, (1.0 - ta) * (1.0 - self.timer_a) * (1.0 - self.media_a) * (1.0 - self.aviso_a) * if mic_on { 1.0 } else { 0.0 }, dt, 8.0);
 
         self.canvas.iter_mut().for_each(|v| *v = 0.0);
         let (cx, cy) = self.shape_center(w, h);
@@ -511,6 +519,9 @@ impl Ilha {
         if ta > 0.02 {
             self.wave(cx, cy, hw, hh, ta, state, ca, t);
         }
+        if let Some((txt, val, _)) = aviso.filter(|_| self.aviso_a > 0.02) {
+            self.aviso(&txt, val, ox + r0 + 12.0, cx + hw - SIDE - 2.0, cy);
+        }
         if let Some((kind, left)) = timer.filter(|_| self.timer_a > 0.02) {
             self.countdown(&kind, left, cx + hw - SIDE - 2.0, cy);
         }
@@ -571,6 +582,50 @@ impl Ilha {
                     for c in 0..3 { self.canvas[k + c] = bar[c] * cov + self.canvas[k + c] * (1.0 - cov); }
                     self.canvas[k + 3] = cov + self.canvas[k + 3] * (1.0 - cov);
                 }
+            }
+        }
+    }
+
+    /// Aviso rapido: texto a esquerda ("Volume") e, se `val` >= 0, uma barra fina que enche ate `val` (0..1).
+    fn aviso(&mut self, txt: &str, val: f32, left: f32, right: f32, cy: f32) {
+        if self.acache.0 != txt {
+            let (m, w, h) = unsafe { text_mask(txt, 13) };
+            self.acache = (txt.to_string(), m, w, h);
+        }
+        let e = self.aviso_a.min(1.0);
+        let fade = e * e * (3.0 - 2.0 * e);
+        let col = norm(TEXT);
+        let (w, h) = (self.acache.2, self.acache.3);
+        let (x0, y0) = (left.round() as i32, (cy - h as f32 / 2.0).round() as i32);
+        for y in 0..h {
+            for x in 0..w {
+                let (px, py) = (x0 + x, y0 + y);
+                if px < 0 || py < 0 || px >= W || py >= H { continue; }
+                let m = self.acache.1[(y * w + x) as usize] as f32 / 255.0 * fade;
+                if m <= 0.0 { continue; }
+                let k = ((py * W + px) * 4) as usize;
+                for c in 0..3 { self.canvas[k + c] = col[c] * m + self.canvas[k + c] * (1.0 - m); }
+                self.canvas[k + 3] = m + self.canvas[k + 3] * (1.0 - m);
+            }
+        }
+        if val < 0.0 { return; }
+        // barra: trilho cinza escuro e enchimento perola, pontas redondas, na ponta direita
+        let (bw, bh) = (84.0f32, 5.0f32);
+        let bx = right - bw;
+        let fill = bw * clamp01(val);
+        for py in (cy - bh).floor() as i32..(cy + bh).ceil() as i32 {
+            for px in bx.floor() as i32..(bx + bw).ceil() as i32 {
+                if px < 0 || py < 0 || px >= W || py >= H { continue; }
+                let (fx, fy) = (px as f32 + 0.5 - bx, py as f32 + 0.5 - cy);
+                let dx = (fx - (bh / 2.0)).max(0.0).min(bw - bh) ; // capsula: distancia ate o eixo central
+                let d = ((fx - (bh / 2.0 + dx)).powi(2) + fy * fy).sqrt() - bh / 2.0;
+                let cov = clamp01(0.5 - d) * fade;
+                if cov <= 0.0 { continue; }
+                let on = fx <= fill;
+                let c3 = if on { [0.93, 0.93, 0.91] } else { [0.20, 0.20, 0.20] };
+                let k = ((py * W + px) * 4) as usize;
+                for c in 0..3 { self.canvas[k + c] = c3[c] * cov + self.canvas[k + c] * (1.0 - cov); }
+                self.canvas[k + 3] = cov + self.canvas[k + 3] * (1.0 - cov);
             }
         }
     }
@@ -779,7 +834,7 @@ unsafe fn acrylic(hwnd: HWND) {
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() }
 
 fn main() {
-    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, media: None, hidden: false, mode: String::new(), mcmd: None, mup: false, mgo: false }));
+    let status = Arc::new(Mutex::new(Status { state: "iniciando".into(), level: 0.0, learning: false, anchor: String::new(), timer: None, aviso: None, media: None, hidden: false, mode: String::new(), mcmd: None, mup: false, mgo: false }));
     let quit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let (status, quit) = (status.clone(), quit.clone());
@@ -799,6 +854,10 @@ fn main() {
                         let mut a = [0.0f32; 8];
                         a.copy_from_slice(&v);
                         status.lock().unwrap().mcmd = Some((true, Some(a)));
+                    }
+                    ["a", val, txt @ ..] if !txt.is_empty() => { // aviso rapido: valor (-1 = sem barra) e texto
+                        let unix = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+                        status.lock().unwrap().aviso = Some((txt.join(" "), val.parse().unwrap_or(-1.0), unix + 1.7));
                     }
                     ["t", "-"] => status.lock().unwrap().timer = None,
                     ["t", kind, due] => status.lock().unwrap().timer = due.parse().ok().map(|d| (kind.to_string(), d)),
@@ -852,7 +911,7 @@ fn main() {
             hwnd: std::ptr::null_mut(), glass: std::ptr::null_mut(), glass_rect: (0, 0, 0, 0), hit: (0, 0, 0, 0), clickthru: false, x: 0, y: 0, anchor: String::new(),
             sw: Spring { x: IDLE_W, v: 0.0, omega: 11.0, zeta: 0.80 },
             sh: Spring { x: IDLE, v: 0.0, omega: 13.0, zeta: 0.90 },
-            level: 0.0, text_a: 0.0, timer_a: 0.0, tcache: (String::new(), Vec::new(), 0, 0), media_a: 0.0, mcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, dot: [1.0, 0.62, 0.04], bars: [0.0; 7],
+            level: 0.0, text_a: 0.0, timer_a: 0.0, aviso_a: 0.0, acache: (String::new(), Vec::new(), 0, 0), tcache: (String::new(), Vec::new(), 0, 0), media_a: 0.0, mcache: (String::new(), Vec::new(), 0, 0), glow_x: 0.0, learn_x: 0.0, mic_x: 0.0, dot: [1.0, 0.62, 0.04], bars: [0.0; 7],
             last_active: 0.0, animating: false, t0: Instant::now(), last_t: 0.0, drag: None,
             canvas: vec![0.0; (W * H * 4) as usize],
         });

@@ -34,6 +34,7 @@ from PIL import ImageGrab  # noqa: E402
 import hud_ilha  # noqa: E402
 import hud_ilha_rust  # noqa: E402
 import hud_luz  # noqa: E402
+import painel_pc as pc  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -115,6 +116,23 @@ class App:
                 "learning": bool(a.settings.get("learning")) and not a.settings.get("muted"),
                 "learning_busy": a.learner.state == "consolidando", "timer": self._island_timer(),
                 "mode": a.mode}
+
+    def _avisos_volume(self) -> None:
+        """Mostra na ilha um aviso rapido quando o volume ou o mudo mudam (tecla, mouse, painel ou voz)."""
+        ult = None
+        while not self._bd_stop.wait(0.3):
+            try:
+                v = pc.volume_get()
+                if v is None:
+                    continue
+                if ult is not None and v != ult and hasattr(self.luz, "aviso") and not self._want_visible:
+                    if v["muted"] != ult["muted"]:
+                        self.luz.aviso("Mudo" if v["muted"] else "Som ligado", -1.0)
+                    else:
+                        self.luz.aviso(f"Volume {round(v['level'] * 100)}%", v["level"])
+                ult = v
+            except Exception:
+                jv.log.exception("avisos de volume")
 
     def _island_timer(self) -> tuple[str, float] | None:
         """Timer ou fase do pomodoro mais proximo (ate 3 h) para a contagem na ilha; le o banco a cada 2 s."""
@@ -449,6 +467,8 @@ class App:
         self.panel.events.shown += self._on_shown
         self.panel.events.loaded += self._on_shown  # o "mostrar sozinho" do pywebview acontece no carregamento
         threading.Thread(target=self.luz.run, daemon=True).start()
+        threading.Thread(target=pc.contar_tela, args=(self._bd_stop,), name="tempo-de-tela", daemon=True).start()
+        threading.Thread(target=self._avisos_volume, name="avisos-volume", daemon=True).start()
         threading.Thread(target=self.assistant.run, daemon=True).start()
 
         def watch_open() -> None:  # atalho "Abrir app do Donnie" cria este arquivo
@@ -911,6 +931,28 @@ class Api:
             code = getattr(e, "code", None)
             why = "chave recusada" if code in (401, 403) else f"{type(e).__name__}"
             return {"ok": False, "msg": f"Chave salva, mas o teste falhou ({why})."}
+
+    # --- aba PC: volume, musica, apps abertos e tempo de tela ---
+    def pc_overview(self) -> dict:
+        return {"vol": pc.volume_get(), "apps": pc.apps_abertos(), "stats": pc.pc_stats(), "tela": pc.tempo_de_tela()}
+
+    def pc_volume(self, level: float) -> dict | None:
+        return pc.volume_set(float(level))
+
+    def pc_mute(self, on: bool) -> dict | None:
+        return pc.volume_mute(bool(on))
+
+    def pc_media(self, cmd: str) -> None:
+        vk = {"playpause": 0xB3, "next": 0xB0, "prev": 0xB1}.get(cmd)
+        if vk:
+            u = ctypes.windll.user32
+            u.keybd_event(vk, 0, 0, 0)
+            u.keybd_event(vk, 0, 2, 0)
+
+    def pc_close(self, pid: int, force: bool = False) -> bool:
+        ok = pc.fechar_app(int(pid), bool(force))
+        jv.log.info("painel: fechar app pid=%s forcar=%s -> %s", pid, force, ok)
+        return ok
 
     def anim_stats(self, info: str) -> None:
         jv.log.info("painel anim: %s", info)
