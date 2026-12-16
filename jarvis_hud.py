@@ -37,6 +37,7 @@ import hud_luz  # noqa: E402
 import painel_pc as pc  # noqa: E402
 import painel_clip  # noqa: E402
 import painel_tarefas  # noqa: E402
+import painel_busca  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -971,6 +972,13 @@ class Api:
             except OSError:
                 pass
         return discos
+
+    # --- aba Buscar: programas do Menu Iniciar e arquivos recentes ---
+    def busca(self, q: str = "") -> list:
+        return painel_busca.buscar(q)
+
+    def busca_abrir(self, caminho: str) -> bool:
+        return painel_busca.abrir(caminho)
 
     # --- aba Tarefas: lista com prazo em linguagem normal + bloco de notas ---
     def tarefas_lista(self) -> list:

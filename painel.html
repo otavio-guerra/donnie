@@ -450,10 +450,10 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
 .headtxt { flex: 0 1 112px; } .head .round:first-of-type { margin-left: auto; }
 .state { font-size: 16px; } .live { font-size: 11.5px; min-height: 0; margin-top: 1px; }
 .round { width: 30px; height: 30px; }
-nav { top: 11px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; grid-template-columns: none;
+nav { top: 11px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); display: flex; gap: 0; padding: 3px; grid-template-columns: none;
   background: #0E0E0E; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
 nav .lens { display: none; }
-nav button { height: 30px; min-width: 32px; padding: 0 8px; flex-direction: row; gap: 6px; border-radius: 99px; font-size: 0; }
+nav button { height: 30px; min-width: 28px; padding: 0 6px; flex-direction: row; gap: 5px; border-radius: 99px; font-size: 0; }
 nav button svg { width: 16px; height: 16px; }
 nav button.on { background: var(--pearl); color: #000; font-size: 11.5px; }
 nav button.on svg { color: #000; filter: none; }
@@ -503,6 +503,14 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
 #p-ajustes .cols { column-count: 2; column-gap: 12px; }
 #p-ajustes .cols > .list, #p-ajustes .cols > .seg, #p-ajustes .cols > .slider { break-inside: avoid; }
 #p-ajustes .cols > .sec { break-after: avoid; margin-top: 8px; }
+/* ---------- buscar */
+#p-busca { display: flex; flex-direction: column; gap: 8px; }
+#p-busca input { height: 38px; border-radius: 19px; border: 1px solid #ffffff1f; background: #ffffff0d; color: inherit; padding: 0 16px; font: inherit; font-size: 14px; }
+#bList { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+.res { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #ffffff0d; border: 0; border-radius: 12px; padding: 8px 12px; color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-align: left; min-width: 0; }
+.res span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .res small { flex: none; opacity: .5; font-size: 11px; }
+.res.sel, .res:hover { background: #F2F2EE; color: #0B0B0B; } .res.sel small, .res:hover small { opacity: .6; }
+#p-busca .empty { grid-column: 1 / -1; font-size: 11.5px; opacity: .55; text-align: center; padding: 8px; }
 /* ---------- hoje */
 #p-hoje { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
 #p-hoje .tcol { min-width: 0; display: flex; flex-direction: column; gap: 8px; } #p-hoje .sec { display: flex; align-items: center; } #calTitulo::first-letter { text-transform: uppercase; }
@@ -673,6 +681,12 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
         </section>
 
         <!-- =========================== Memoria =========================== -->
+        <!-- =========================== BUSCAR =========================== -->
+        <section class="page" id="p-busca">
+          <input id="bQ" type="search" placeholder="Programa ou arquivo recente" autocomplete="off">
+          <div id="bList"></div>
+        </section>
+
         <!-- =========================== HOJE =========================== -->
         <section class="page" id="p-hoje">
           <div class="tcol">
@@ -923,6 +937,7 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
       <button data-p="p-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Feed<span class="badge" id="badge">0</span></button>
       <button data-p="p-modos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="3.5"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Modos</button>
       <button data-p="p-pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>PC</button>
+      <button data-p="p-busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar</button>
       <button data-p="p-hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Hoje</button>
       <button data-p="p-tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg>Tarefas</button>
       <button data-p="p-clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>Copiados</button>
@@ -1067,6 +1082,7 @@ function refreshPage() {
   if (page === "p-clip") clipTick();
   if (page === "p-tarefas") tarefasLoad(true);
   if (page === "p-hoje") hojeLoad();
+  if (page === "p-busca") { buscaLoad(); setTimeout(() => $("bQ").focus(), 120); }
   if (page === "p-pc") discosLoad();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.p));
@@ -1145,7 +1161,7 @@ $("micSel").onchange = e => api("set_setting", "mic_device", e.target.value);
 $("model").onchange = e => api("set_setting", "model", e.target.value);
 function toggleLearn() { const on = !(settings && settings.learning); api("set_setting", "learning", on); if (settings) settings.learning = on; render(); }
 
-const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-hoje": "Hoje", "p-tarefas": "Tarefas", "p-clip": "Copiados", "p-mem": "Memória" };
+const TAB_NAMES = { "p-feed": "Feed", "p-modos": "Modos", "p-pc": "PC", "p-busca": "Buscar", "p-hoje": "Hoje", "p-tarefas": "Tarefas", "p-clip": "Copiados", "p-mem": "Memória" };
 function applyTabs(off) {
   off = Array.isArray(off) ? off : [];
   document.querySelectorAll("nav button").forEach(b => { b.hidden = off.includes(b.dataset.p); });
@@ -1519,6 +1535,20 @@ $("pcApps").addEventListener("click", async e => {
   pcSure = null; await api("pc_close", pid, false); setTimeout(pcTick, 700);  // fecha com educacao: o app pode perguntar se salva
 });
 setInterval(pcTick, 2000);
+
+/* ---------- buscar */
+let bKey = "", bSel = 0, bSeq = 0;
+async function buscaLoad() {
+  const seq = ++bSeq, rs = (await api("busca", $("bQ").value)) || []; if (seq !== bSeq) return;
+  const key = JSON.stringify(rs); if (key !== bKey) { bKey = key; bSel = 0; }
+  $("bList").innerHTML = rs.length ? rs.map((r, i) => `<button class="res${i === bSel ? " sel" : ""}" data-p="${esc(r.caminho)}"><span>${esc(r.nome)}</span><small>${r.tipo === "app" ? "Programa" : "Recente"}</small></button>`).join("") : '<div class="empty">Nada encontrado.</div>';
+}
+async function buscaAbrir(el) { if (el) await api("busca_abrir", el.dataset.p); }
+$("bQ").oninput = () => { bKey = ""; buscaLoad(); };
+$("bQ").onkeydown = e => { const rs = [...document.querySelectorAll("#bList .res")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); bSel = Math.max(0, Math.min(rs.length - 1, bSel + (e.key === "ArrowDown" ? 1 : -1))); rs.forEach((r, i) => r.classList.toggle("sel", i === bSel)); }
+  else if (e.key === "Enter") buscaAbrir(rs[bSel]); };
+$("bList").addEventListener("click", e => buscaAbrir(e.target.closest(".res")));
 
 /* ---------- hoje: calendario, clima, discos */
 let calMes = new Date(); calMes.setDate(1); let calDias = {};
