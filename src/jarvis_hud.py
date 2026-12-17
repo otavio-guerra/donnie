@@ -42,6 +42,7 @@ import painel_prateleira  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent  # dados, icones e flags ficam na raiz do projeto
 PANEL_W, PANEL_H = 640, 460  # (460: sobra altura para o cartao crescer ate 380 px por aba)
 # antes: 640x330 # janela pedida (ilha larga 560x250 + margem para sombra); o Windows
 # desconta a borda, entao a posicao do cartao e perguntada a pagina (setDock) em vez de calculada
@@ -556,7 +557,7 @@ class App:
         threading.Thread(target=self.assistant.run, daemon=True).start()
 
         def watch_open() -> None:  # atalho "Abrir app do Donnie" cria este arquivo
-            flag = HERE / "ABRIR_APP"
+            flag = ROOT / "ABRIR_APP"
             while not self._bd_stop.is_set():
                 if flag.exists():
                     try:
@@ -568,7 +569,7 @@ class App:
                         self.toggle_panel()
                     else:
                         self.open_app(page)
-                brief = HERE / "BOM_DIA"  # atalho "Bom dia do Donnie"
+                brief = ROOT / "BOM_DIA"  # atalho "Bom dia do Donnie"
                 if brief.exists():
                     try:
                         brief.unlink()
@@ -583,7 +584,7 @@ class App:
 
         a = self.assistant
         self.tray = tray.Tray(
-            HERE / "jarvis.ico", "Donnie", lambda: self.open_app(),
+            ROOT / "jarvis.ico", "Donnie", lambda: self.open_app(),
             [("Abrir o Donnie", lambda: self.open_app()),
              ("Painel rápido", self.toggle_panel),
              (lambda: "Ligar o microfone" if a.settings.get("muted") else "Pausar o microfone", self.toggle_mute),
@@ -642,8 +643,8 @@ class App:
 
         # o WebView2 guarda app.html/painel.html no cache HTTP e mostra a tela velha depois de uma atualizacao;
         # so o cache de paginas sai (localStorage e logins ficam)
-        shutil.rmtree(HERE / ".webview" / "EBWebView" / "Default" / "Cache", ignore_errors=True)
-        webview.start(after_start, private_mode=False, storage_path=str(HERE / ".webview"))
+        shutil.rmtree(ROOT / ".webview" / "EBWebView" / "Default" / "Cache", ignore_errors=True)
+        webview.start(after_start, private_mode=False, storage_path=str(ROOT / ".webview"))
         self._bd_stop.set()
         self.assistant.stop()
         self.luz.stop()

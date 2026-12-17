@@ -24,7 +24,7 @@ import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "src"))
 REAL_DATA = Path(os.environ.get("OPENJARVIS_HOME") or HERE.parent)
 TMP = Path(tempfile.mkdtemp(prefix="donnie-teste-"))
 if (REAL_DATA / "config.toml").exists():

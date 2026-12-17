@@ -94,13 +94,10 @@ $dados = Join-Path $Pasta 'dados'
 New-Item -ItemType Directory -Force $app, $dados | Out-Null
 $origem = $PSScriptRoot
 $pular = @('ajustes*', 'Iniciar_Jarvis*', 'Parar_Jarvis*', 'jarvis_painel.py', '*.log')  # coisas so da maquina do autor
-Get-ChildItem $origem -File | Where-Object { $n = $_.Name; $_.Extension -in '.py', '.html', '.txt', '.md', '.ps1' -and -not ($pular | Where-Object { $n -like $_ }) } |
+Get-ChildItem $origem -File | Where-Object { $n = $_.Name; $_.Extension -in '.py', '.txt', '.md', '.ps1', '.ico', '.png' -and -not ($pular | Where-Object { $n -like $_ }) } |
     Copy-Item -Destination $app -Force
-foreach ($pasta in 'agente', 'partes', 'ferramentas') {  # modulos do Donnie divididos em pastas (2026-12)
-    $destino = Join-Path $app $pasta
-    New-Item -ItemType Directory -Force $destino | Out-Null
-    Get-ChildItem (Join-Path $origem $pasta) -File -Filter *.py | Copy-Item -Destination $destino -Force
-}
+Copy-Item (Join-Path $origem 'src') $app -Recurse -Force  # codigo do Donnie (2026-12: tudo em src/)
+Get-ChildItem (Join-Path $app 'src') -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
 Ok "App copiado para $app"
 if (-not (Test-Path (Join-Path $venv 'Scripts\python.exe'))) {
     Info "Criando o ambiente Python..."
@@ -125,7 +122,7 @@ Set env = sh.Environment("Process")
 env("JARVIS_HOME") = "$dados"
 env("HF_HOME") = "$($env:HF_HOME)"
 sh.CurrentDirectory = "$app"
-sh.Run """$(Join-Path $venv 'Scripts\pythonw.exe')"" ""$(Join-Path $app 'jarvis_hud.py')""", 0, False
+sh.Run """$(Join-Path $venv 'Scripts\pythonw.exe')"" ""$(Join-Path $app 'src\jarvis_hud.py')""", 0, False
 "@ | Set-Content $vbs -Encoding ASCII
 $parar = Join-Path $Pasta 'Desligar Jarvis.cmd'
 "@echo off`r`ntype nul > `"$app\PARAR`"`r`necho Desligando o Donnie...`r`nping -n 3 127.0.0.1 >nul" | Set-Content $parar -Encoding ASCII

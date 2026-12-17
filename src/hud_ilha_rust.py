@@ -15,7 +15,7 @@ from pathlib import Path
 import hud_ilha
 
 log = logging.getLogger("jarvis_voz.ilha")
-EXE = Path(__file__).resolve().parent / "ilha" / "target" / "release" / "donnie-ilha.exe"
+EXE = Path(__file__).resolve().parent.parent / "ilha" / "target" / "release" / "donnie-ilha.exe"
 
 
 def available() -> bool:

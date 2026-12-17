@@ -39,7 +39,7 @@ _scan: list[tuple[str, str, str, str]] = []  # (nome dobrado, nome, caminho, tip
 _ultimos: list[dict] = []                 # ultima lista devolvida (para registrar o uso com nome e tipo)
 _vistos: set[str] = set()                    # caminhos devolvidos: so esses podem ser abertos
 _icones: dict[str, str | None] = {}
-_USO = Path(__file__).resolve().parent / "dados" / "busca_uso.json"  # o que voce abre pela busca (so caminhos e contagem)
+_USO = Path(__file__).resolve().parent.parent / "dados" / "busca_uso.json"  # o que voce abre pela busca (so caminhos e contagem)
 _uso: dict[str, dict] = {}
 _JUNK_RE = re.compile(r"^(ms-|\{)|[=&?]|^desktop$|\.tmp$|^~\$", re.I)  # protocolos do Windows, temporarios, lixo de sistema
 

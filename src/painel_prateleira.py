@@ -14,7 +14,7 @@ import subprocess
 import threading
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 ARQ = HERE / "dados" / "prateleira.json"
 MAX = 40
 CF_HDROP = 15

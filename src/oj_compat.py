@@ -61,7 +61,7 @@ class Config:
 def data_dir() -> Path:
     """Pasta de dados: OPENJARVIS_HOME (instalacao junto do OpenJarvis) ou JARVIS_HOME."""
     p = os.environ.get("OPENJARVIS_HOME") or os.environ.get("JARVIS_HOME")
-    return Path(p) if p else Path(__file__).resolve().parent / "dados"
+    return Path(p) if p else Path(__file__).resolve().parent.parent / "dados"
 
 
 def load_config() -> Config:

@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 FIXAS = HERE / "dados" / "copias_fixas.json"
 MAX_ITENS, MAX_CHARS = 40, 5000
 CF_UNICODETEXT = 13

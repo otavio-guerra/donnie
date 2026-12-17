@@ -8,8 +8,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-DADOS = Path(__file__).resolve().parent / "jogo" / "poe2"
-ESTADO = Path(__file__).resolve().parent / "dados" / "poe2_estado.json"  # onde voce esta (pessoal, fora do git)
+DADOS = Path(__file__).resolve().parent.parent / "jogo" / "poe2"
+ESTADO = Path(__file__).resolve().parent.parent / "dados" / "poe2_estado.json"  # onde voce esta (pessoal, fora do git)
 NUM = {"um": 1, "uma": 1, "dois": 2, "tres": 3, "quatro": 4, "1": 1, "2": 2, "3": 3, "4": 4}
 CAT = {"resistencia": "resist", "resistencias": "resist", "espirito": "spirit", "spirit": "spirit",
        "vida": "vitals", "passivo": "passive", "passivos": "passive", "pontos passivos": "passive"}

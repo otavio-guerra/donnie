@@ -72,6 +72,8 @@ O HUD foi feito para pesar pouco (cerca de 1% de CPU em repouso). Se a sua placa
 
 ## Estrutura
 
+Todo o código Python e as páginas (`.html`) ficam em `src/`. Na raiz ficam os dados (`dados/`, `ajustes.json`), a ilha em Rust (`ilha/`), ícones, sons e os atalhos de inicialização. Os caminhos abaixo são relativos a `src/`.
+
 | Arquivo | Papel |
 |---|---|
 | `jarvis_hud.py` | Ponto de entrada: ilha, painel e ponte com a página |

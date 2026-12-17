@@ -35,7 +35,7 @@ from pathlib import Path
 
 log = logging.getLogger("jarvis_voz.mente")
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 OLLAMA = "http://127.0.0.1:11434"
 UA = {"User-Agent": "DonnieAssistant/0.1 (assistente local; pesquisa pessoal)"}
 

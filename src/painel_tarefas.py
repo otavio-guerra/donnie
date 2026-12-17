@@ -13,7 +13,7 @@ import threading
 import unicodedata
 from pathlib import Path
 
-ARQ = Path(__file__).resolve().parent / "dados" / "tarefas.json"
+ARQ = Path(__file__).resolve().parent.parent / "dados" / "tarefas.json"
 SEMANA = ["segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo"]
 HORA_RE = re.compile(r"\b(?:as\s+|às\s+)?(\d{1,2})\s*(?:h|:)\s*(\d{2})?\s*(?:min)?\b|\b(?:as|às)\s+(\d{1,2})\b")
 DATA_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})\b")

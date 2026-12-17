@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 
 SR = 44100
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 CACHE = HERE / "sons" / "cache"
 
 PACKS = {

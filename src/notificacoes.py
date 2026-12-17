@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 EPOCH = datetime(1601, 1, 1, tzinfo=timezone.utc)  # FILETIME: centenas de nanossegundos desde 1601
 
 # nome falado de cada app, pelo pedaco do AppUserModelID (o banco nao guarda o nome bonito)

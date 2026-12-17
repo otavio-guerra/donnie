@@ -24,7 +24,7 @@ def donnie_pids() -> list[int]:
 
 
 def idle_seconds() -> float:
-    sys.path.insert(0, str(HERE))
+    sys.path.insert(0, str(HERE / "src"))
     import bomdia
 
     return bomdia.user_idle_seconds()

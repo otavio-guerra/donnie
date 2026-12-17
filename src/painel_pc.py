@@ -17,7 +17,7 @@ from pathlib import Path
 
 import psutil
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 TELA_FILE = HERE / "dados" / "tempo_de_tela.json"
 u32, ole32 = ctypes.windll.user32, ctypes.windll.ole32
 

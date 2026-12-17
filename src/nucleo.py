@@ -29,7 +29,7 @@ import listas
 import notificacoes
 import rotinas
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 LOG_FILE = HERE / "jarvis_voz.log"
 STOP_FILE = HERE / "PARAR"
 SETTINGS_FILE = HERE / "ajustes.json"
