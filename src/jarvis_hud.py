@@ -280,11 +280,20 @@ class App:
         if not u.RegisterHotKey(None, 1, 0x1 | 0x4000, 0x20):  # Alt | NOREPEAT, Espaco (Ctrl+Alt+Espaco ja e do app Claude)
             jv.log.warning("atalho da busca: Alt+Espaco ja esta em uso por outro programa")
             return
+        # Ctrl+Alt+D: "falar agora" sem dizer Donnie (corta a fala dele, se estiver falando)
+        falar = bool(u.RegisterHotKey(None, 2, 0x1 | 0x2 | 0x4000, ord("D")))
+        if not falar:
+            jv.log.warning("atalho de falar: Ctrl+Alt+D ja esta em uso por outro programa")
         msg = ctypes.wintypes.MSG()
         while not self._bd_stop.is_set():
             if u.PeekMessageW(ctypes.byref(msg), None, 0x312, 0x312, 1):  # WM_HOTKEY
                 try:
                     st = self.assistant.settings
+                    if msg.wParam == 2:
+                        if st.get("atalho_falar", True):
+                            self.assistant.interrupt_speech()
+                            self.assistant.listen_now()
+                        continue
                     if st.get("atalho_busca", True) and st.get("mode") != "jogo" and self.assistant.mode != "jogo":
                         if not self.panel_visible:
                             self.toggle_panel()
@@ -298,6 +307,8 @@ class App:
                     jv.log.exception("atalho da busca")
             time.sleep(0.05)
         u.UnregisterHotKey(None, 1)
+        if falar:
+            u.UnregisterHotKey(None, 2)
 
     def _watch_outside_click(self) -> None:
         """Clique fora do cartao (e fora da ilha, que ja alterna o painel) fecha o painel."""
