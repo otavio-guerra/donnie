@@ -72,8 +72,12 @@ class App:
         self._scale = 1.0
         self._bd_stop = threading.Event()
         self.assistant = jv.Assistant(self._on_event)
+        import oj_compat
+
         self.celular = celular.Servidor(lambda t: self.assistant.ask_text(t, False, via="celular"),
-                                        lambda: self.assistant.settings.get("celular_token", ""))
+                                        lambda: self.assistant.settings.get("celular_token", ""),
+                                        transcribe=lambda a: self.assistant._transcribe(a),
+                                        cert_dir=oj_compat.data_dir() / "celular")
         s = self.assistant.settings
         # ilha em Rust (leve, nao engasga) quando o exe existe; se cair, ela mesma volta para a do Python
         ilha = hud_ilha_rust.IlhaRust if (s.get("island_engine", "rust") == "rust" and hud_ilha_rust.available()) \
