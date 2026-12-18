@@ -889,17 +889,8 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
                 <div class="row2"><span class="ok-msg" id="imapMsg"></span><button class="mini" onclick="saveImap()">Salvar e testar</button></div></div>
             </details>
           </div>
-          <div class="sec">Ações</div>
-          <div class="list">
-            <div class="item"><div><div class="k">Deixar o Donnie fazer coisas</div><div class="hint">Lembretes, notas, abrir apps, pesquisar e pedir tarefas a agentes.</div></div>
-              <label class="sw"><input type="checkbox" id="actOn"><span></span></label></div>
-            <details>
-              <summary class="item"><span class="k">Permissões</span>
-                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
-              <div id="permList"></div>
-            </details>
-            <details id="celDet">
-              <summary class="item"><span class="k">Falar pelo celular</span><span class="v" id="celCount"></span></summary>
+          <div class="sec">Celular</div>
+              <div class="item"><span class="k">Falar pelo celular</span><span class="v" id="celCount"></span></div>
               <div class="item"><div><div class="k" style="font-size:12.5px">Ligar</div><div class="hint">Mesmo Wi-Fi. Só quem escanear o QR consegue falar com o Donnie.</div></div>
                 <label class="sw"><input type="checkbox" id="celOn"><span></span></label></div>
               <div id="celBox" style="display:none;text-align:center;padding:8px 0">
@@ -909,6 +900,14 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
                 <div class="hint" style="margin-top:6px">A conexão é HTTP simples: use só no Wi-Fi de casa. Se perder o celular, gere um novo link.</div>
               </div>
               <div class="hint bad" id="celErr"></div>
+          <div class="sec">Ações</div>
+          <div class="list">
+            <div class="item"><div><div class="k">Deixar o Donnie fazer coisas</div><div class="hint">Lembretes, notas, abrir apps, pesquisar e pedir tarefas a agentes.</div></div>
+              <label class="sw"><input type="checkbox" id="actOn"><span></span></label></div>
+            <details>
+              <summary class="item"><span class="k">Permissões</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+              <div id="permList"></div>
             </details>
             <details id="logDet">
               <summary class="item"><span class="k">Registro de ações</span><span class="v" id="logCount"></span></summary>
