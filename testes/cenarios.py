@@ -258,7 +258,7 @@ def no_loops(calls):
 SCENARIOS = [
     {"nome": "tempo: pergunta a cidade e usa a resposta",
      "falas": ["Vai chover hoje?", "Então, minha cidade que eu tô aqui é Belo Horizonte, Minas Gerais."],
-     "ok": lambda c, r: called(c, "tempo", cidade="itabira") and ("88" in r[-1] or "chuva" in norm(r[-1]))},
+     "ok": lambda c, r: called(c, "tempo", cidade="belo horizonte") and ("88" in r[-1] or ("chuva" in norm(r[-1]) or "chover" in norm(r[-1])))},
     {"nome": "tempo: cidade e dia na mesma frase",
      "falas": ["Como vai estar o tempo amanhã em Belo Horizonte?"],
      "ok": lambda c, r: called(c, "tempo", cidade="belo horizonte", quando="amanha")},
@@ -302,7 +302,7 @@ SCENARIOS = [
      "falas": ["O que você acha do filme Donnie Darko?"], "ok": lambda c, r: not c and len(r[-1]) > 10},
     {"nome": "tempo duas vezes seguidas", "limpo": True,
      "falas": ["Vai chover hoje em Belo Horizonte?", "E amanhã, vai chover?"],
-     "ok": lambda c, r: called(c, "tempo", cidade="itabira") and called(c, "tempo", quando="amanha")},
+     "ok": lambda c, r: called(c, "tempo", cidade="belo horizonte") and called(c, "tempo", quando="amanha")},
     {"nome": "tempo em outra cidade sem mudar a salva",
      "falas": ["Qual que é o tempo agora em Maceió?"],
      "ok": lambda c, r: called(c, "tempo", cidade="maceio")},
