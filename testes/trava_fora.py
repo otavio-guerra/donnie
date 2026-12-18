@@ -43,4 +43,12 @@ assert ac.handle("lista", {"acao": "ver"}).get("confirm") is None, "acao inofens
 log = [json.loads(x) for x in (tmp / "acoes.jsonl").read_text(encoding="utf-8").splitlines()]
 mail = [x for x in log if x["acao"] == "ler_email"]
 assert mail and mail[0]["fora"] is True and not any(x["acao"] == "executar_comando" and "format" in x["args"] for x in log), log
-print("ok: trava de fora e log das acoes")
+import webbrowser  # noqa: E402
+
+abertos = []
+webbrowser.open = lambda u, *a, **k: abertos.append(u)
+for ruim in ("file:///C:/Windows/System32/calc.exe", "smb://10.0.0.1/x"):
+    assert ac._do_abrir(url=ruim).startswith("RECUSADO"), ruim
+assert not abertos, abertos
+assert ac._do_abrir(url="https://exemplo.com") and abertos == ["https://exemplo.com"], abertos
+print("ok: trava de fora, log das acoes e so http(s) no abrir")

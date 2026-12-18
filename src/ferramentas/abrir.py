@@ -180,6 +180,9 @@ class AbrirMixin:
                        else f"https://kick.com/{who}" if "kick" in _norm(alvo) else f"https://www.twitch.tv/{who}")
         if url:
             url, note = self.resolve_channel(self._fix_url(url))
+            if not re.match(r"https?://", url, re.I):  # file://, smb://, ms-*: o Windows entregaria ao sistema, nao ao navegador
+                self.a.events.add("erro", "Recusei abrir um endereço que não é de site", url[:120])
+                return "RECUSADO: so abro enderecos de site (http ou https). Diga isso ao usuario em uma frase."
             say = self._open_url(url, browser)
             return f"{say} {note}".strip()
         if browser and _norm(alvo) in (browser, _norm(BROWSER_NAME[browser]), "navegador " + browser, ""):
