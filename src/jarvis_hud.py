@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import ctypes
 import re
 import shutil
@@ -867,6 +868,21 @@ class Api:
             "delegate_edits": bool(a.settings.get("delegate_edits", False)),
             "projects": len(a.actions.projects()),
         }
+
+    def actions_log(self, n: int = 40) -> list[dict]:
+        """As ultimas acoes executadas (acoes.jsonl), a mais recente primeiro."""
+        path = self._app.assistant.actions.db_path.parent / "acoes.jsonl"
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()[-int(n):]
+        except OSError:
+            return []
+        out = []
+        for ln in reversed(lines):
+            try:
+                out.append(json.loads(ln))
+            except ValueError:
+                continue
+        return out
 
     def set_action_perm(self, cat: str, tier: str) -> None:
         if tier in ("auto", "perguntar", "bloquear"):

@@ -898,6 +898,10 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
                 <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
               <div id="permList"></div>
             </details>
+            <details id="logDet">
+              <summary class="item"><span class="k">Registro de ações</span><span class="v" id="logCount"></span></summary>
+              <div id="logList"></div>
+            </details>
             <details>
               <summary class="item"><span class="k">Lembretes agendados</span><span class="v" id="remCount"></span></summary>
               <div id="remList"></div>
@@ -1884,6 +1888,11 @@ async function loadActions() {
     <div class="seg tight" id="perm_${p.id}"><div class="thumb"></div>${TIER.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("")}</div></div>`).join("");
   a.perm.forEach(p => { segTo("perm_" + p.id, p.tier);
     document.querySelectorAll(`#perm_${p.id} button`).forEach(b => b.onclick = () => { segTo("perm_" + p.id, b.dataset.v); api("set_action_perm", p.id, b.dataset.v); }); });
+  const lg = await api("actions_log", 40) || [];
+  $("logCount").textContent = lg.length ? `últimas ${lg.length}` : "Nenhuma";
+  $("logList").innerHTML = lg.length ? lg.map(r => `<div class="item"><div><div class="k" style="font-size:12.5px">${esc(r.acao)} ${esc(r.args === "{}" ? "" : r.args)}</div>
+    <div class="hint">${esc(r.ts.slice(5, 16))} · ${r.origem === "aprovado" ? "você aprovou" : "por voz"}${r.fora ? " · depois de ler algo de fora" : ""} · ${esc(r.resultado.slice(0, 80))}</div></div></div>`).join("")
+    : '<div class="empty-list">Tudo que o Donnie fizer aparece aqui (e fica no arquivo acoes.jsonl, só no seu PC).</div>';
   $("remCount").textContent = a.reminders.length || "Nenhum";
   $("remList").innerHTML = a.reminders.length ? a.reminders.map(r => `<div class="item"><div><div class="k" style="font-size:12.5px">${esc(r.text)}</div><div class="hint">${esc(r.when)}</div></div>
     <button class="mini" data-r="${r.id}">Cancelar</button></div>`).join("") : '<div class="empty-list">Diga, por exemplo, “Donnie, me lembra de beber água daqui a 30 minutos”.</div>';
