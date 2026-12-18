@@ -44,6 +44,8 @@ import jarvis_voz as jv  # noqa: E402
 from api_abas import AbasApi  # noqa: E402
 from api_acoes import AcoesApi  # noqa: E402
 from api_briefing import BriefingApi  # noqa: E402
+from api_celular import CelularApi  # noqa: E402
+import celular  # noqa: E402
 from api_memoria import MemoriaApi  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -70,6 +72,8 @@ class App:
         self._scale = 1.0
         self._bd_stop = threading.Event()
         self.assistant = jv.Assistant(self._on_event)
+        self.celular = celular.Servidor(lambda t: self.assistant.ask_text(t, False, via="celular"),
+                                        lambda: self.assistant.settings.get("celular_token", ""))
         s = self.assistant.settings
         # ilha em Rust (leve, nao engasga) quando o exe existe; se cair, ela mesma volta para a do Python
         ilha = hud_ilha_rust.IlhaRust if (s.get("island_engine", "rust") == "rust" and hud_ilha_rust.available()) \
@@ -518,6 +522,7 @@ class App:
 
     def shutdown(self) -> None:
         self._bd_stop.set()
+        self.celular.stop()
         if getattr(self, "tray", None):
             self.tray.stop()
         self.assistant.stop()
@@ -570,6 +575,8 @@ class App:
         threading.Thread(target=self._avisos_volume, name="avisos-volume", daemon=True).start()
         threading.Thread(target=self._vigia_tarefas, name="vigia-tarefas", daemon=True).start()
         threading.Thread(target=self._atalho_busca, name="atalho-busca", daemon=True).start()
+        if self.assistant.settings.get("celular_ligado", False) and self.assistant.settings.get("celular_token"):
+            self.celular.start()
         threading.Thread(target=self.assistant.run, daemon=True).start()
 
         def watch_open() -> None:  # atalho "Abrir app do Donnie" cria este arquivo
@@ -666,7 +673,7 @@ class App:
         self.luz.stop()
 
 
-class Api(AbasApi, MemoriaApi, AcoesApi, BriefingApi):
+class Api(AbasApi, MemoriaApi, AcoesApi, BriefingApi, CelularApi):
     """Funcoes chamadas pelo painel (window.pywebview.api.*)."""
 
     def __init__(self, app: App) -> None:

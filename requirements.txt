@@ -8,3 +8,4 @@ numpy>=1.24
 pywebview>=5.0           # painel (WebView2 do Windows)
 pillow>=10               # desenho da ilha
 psutil>=5.9              # limites de CPU/RAM do aprendizado
+qrcode>=7.4          # QR para falar pelo celular

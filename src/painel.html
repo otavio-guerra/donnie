@@ -898,6 +898,18 @@ nav .badge { font-size: 10px; top: 0; right: 0; }
                 <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></summary>
               <div id="permList"></div>
             </details>
+            <details id="celDet">
+              <summary class="item"><span class="k">Falar pelo celular</span><span class="v" id="celCount"></span></summary>
+              <div class="item"><div><div class="k" style="font-size:12.5px">Ligar</div><div class="hint">Mesmo Wi-Fi. Só quem escanear o QR consegue falar com o Donnie.</div></div>
+                <label class="sw"><input type="checkbox" id="celOn"><span></span></label></div>
+              <div id="celBox" style="display:none;text-align:center;padding:8px 0">
+                <img id="celQr" alt="QR para abrir o Donnie no celular" style="width:168px;height:168px;border-radius:10px;background:#fff">
+                <div class="hint" id="celUrl" style="word-break:break-all;margin-top:6px"></div>
+                <button class="mini" id="celNovo" style="margin-top:6px">Gerar novo link</button>
+                <div class="hint" style="margin-top:6px">A conexão é HTTP simples: use só no Wi-Fi de casa. Se perder o celular, gere um novo link.</div>
+              </div>
+              <div class="hint bad" id="celErr"></div>
+            </details>
             <details id="logDet">
               <summary class="item"><span class="k">Registro de ações</span><span class="v" id="logCount"></span></summary>
               <div id="logList"></div>
@@ -1888,6 +1900,7 @@ async function loadActions() {
     <div class="seg tight" id="perm_${p.id}"><div class="thumb"></div>${TIER.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("")}</div></div>`).join("");
   a.perm.forEach(p => { segTo("perm_" + p.id, p.tier);
     document.querySelectorAll(`#perm_${p.id} button`).forEach(b => b.onclick = () => { segTo("perm_" + p.id, b.dataset.v); api("set_action_perm", p.id, b.dataset.v); }); });
+  showCel(await api("celular_info") || {});
   const lg = await api("actions_log", 40) || [];
   $("logCount").textContent = lg.length ? `últimas ${lg.length}` : "Nenhuma";
   $("logList").innerHTML = lg.length ? lg.map(r => `<div class="item"><div><div class="k" style="font-size:12.5px">${esc(r.acao)} ${esc(r.args === "{}" ? "" : r.args)}</div>
@@ -1907,6 +1920,13 @@ async function loadActions() {
     : '<div class="empty-list">Nenhum servidor MCP encontrado no Claude Code.</div>';
   $("mcpList").querySelectorAll("[data-mcp]").forEach(c => c.onchange = () => api("set_mcp", c.dataset.mcp, c.checked));
 }
+async function showCel(c) {
+  $("celOn").checked = !!c.on; $("celBox").style.display = c.on ? "block" : "none";
+  $("celCount").textContent = c.on ? "ligado" : "desligado"; $("celErr").textContent = c.erro || "";
+  if (c.on) { $("celQr").src = c.qr; $("celUrl").textContent = c.url; }
+}
+$("celOn").onchange = async e => showCel(await api("set_celular", e.target.checked) || {});
+$("celNovo").onclick = async () => showCel(await api("celular_novo_link") || {});
 $("actOn").onchange = e => api("set_setting", "actions_enabled", e.target.checked);
 $("projOpen").onchange = e => api("set_setting", "project_open", e.target.value);
 $("delEdits").onchange = e => api("set_setting", "delegate_edits", e.target.checked);

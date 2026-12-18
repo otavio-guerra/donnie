@@ -339,7 +339,7 @@ class AgenteMixin:
         self._save_turn(turn, text, messages, start, answer)
         return answer
 
-    def ask_text(self, text: str, speak: bool = False) -> str:
+    def ask_text(self, text: str, speak: bool = False, via: str = "texto") -> str:
         """Pedido digitado no app: mesmo cerebro, mesmas ferramentas; fala a resposta so se voce quiser."""
         with self._turn_lock:
             self.on_event("heard", text)
@@ -365,7 +365,7 @@ class AgenteMixin:
                 sp.finish()
             self.on_event("answer", answer)
             self.events.add("conversa", text, answer, meta={"model": self.settings.get("model") or self.default_model,
-                                                            "secs": round(time.monotonic() - t0, 1), "via": "texto"})
+                                                            "secs": round(time.monotonic() - t0, 1), "via": via})
             self._set_state(self._idle_state())
             return answer
 

@@ -416,6 +416,8 @@ LENGTHS = {
 
 DEFAULTS = {
     "tarefas_voz": True,  # tarefa vencida toca som e fala (testado em 16/12 sem crash; o toast do Windows e que ficou desligado)
+    "celular_ligado": False,  # falar pelo celular (mesmo Wi-Fi): desligado ate voce ligar nos Ajustes
+    "celular_token": "",  # segredo do link/QR do celular (so neste PC)
     "atalho_falar": True,  # Ctrl+Alt+D: o proximo som vira pedido, sem dizer Donnie
     "atalho_busca": True,  # Alt+Espaco abre o painel direto na aba Buscar
     "clip_on": True,  # guardar o historico de copiados (so texto, so na memoria)
