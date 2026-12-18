@@ -77,6 +77,7 @@ Todo o código Python e as páginas (`.html`) ficam em `src/`. Na raiz ficam os 
 | Arquivo | Papel |
 |---|---|
 | `jarvis_hud.py` | Ponto de entrada: ilha, painel e ponte com a página |
+| `api_abas.py`, `api_acoes.py`, `api_briefing.py`, `api_memoria.py` | Funções que o painel chama, por assunto (a classe `Api` do `jarvis_hud.py` herda delas) |
 | `jarvis_voz.py` | Classe `Assistant` (estado, alarme, controles do painel, laço principal) |
 | `nucleo.py` | Ajustes, constantes, travas do agente (dicas de ferramenta, argumentos forçados) e utilitários |
 | `audio.py` | Microfone (escuta com VAD) e fala progressiva |

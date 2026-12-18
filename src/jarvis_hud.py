@@ -41,6 +41,10 @@ import painel_tarefas  # noqa: E402
 import painel_busca  # noqa: E402
 import painel_prateleira  # noqa: E402
 import jarvis_voz as jv  # noqa: E402
+from api_abas import AbasApi  # noqa: E402
+from api_acoes import AcoesApi  # noqa: E402
+from api_briefing import BriefingApi  # noqa: E402
+from api_memoria import MemoriaApi  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent  # dados, icones e flags ficam na raiz do projeto
@@ -662,23 +666,13 @@ class App:
         self.luz.stop()
 
 
-class Api:
+class Api(AbasApi, MemoriaApi, AcoesApi, BriefingApi):
     """Funcoes chamadas pelo painel (window.pywebview.api.*)."""
 
     def __init__(self, app: App) -> None:
         self._app = app
 
-    def pc_musica(self) -> dict:
-        luz = self._app.luz
-        txt, mp = getattr(luz, "media", None), getattr(luz, "media_pos", None)
-        m = None
-        if txt:
-            pos, dur = (mp[0] + max(0.0, time.time() - mp[2]), mp[1]) if mp else (0.0, 0.0)
-            m = {"texto": txt, "pos": min(pos, dur) if dur else 0.0, "dur": dur, "capa": getattr(luz, "capa_id", 0) if getattr(luz, "capa", None) else 0}
-        return {"m": m, "vol": pc.volume_get()}
 
-    def pc_capa(self) -> str | None:
-        return getattr(self._app.luz, "capa", None)
 
     def status(self) -> dict:
         a = self._app.assistant
@@ -725,27 +719,11 @@ class Api:
     def mics(self) -> list[str]:
         return jv.list_mics()
 
-    def insights(self) -> list[dict]:
-        return self._app.assistant.learner.insights()
 
-    def categories(self) -> dict:
-        from voz_aprendizado import CATEGORIES
 
-        return CATEGORIES
 
-    def update_insight(self, iid: int, text: str, category: str | None = None) -> bool:
-        return self._app.assistant.learner.update_insight(int(iid), text, category)
 
-    def add_insight(self, category: str, text: str) -> bool:
-        return self._app.assistant.learner.add_insight(category, text)
 
-    def delete_insight(self, iid: int) -> bool:
-        return self._app.assistant.learner.delete_insight(int(iid))
-
-    def clear_learning(self) -> None:
-        self._app.assistant.learner.clear_all()
-        self._app.assistant.events.resolve_kind("aprendizado", "revisao")
-        self._app.assistant.events.add("sistema", "Aprendizado apagado", "Tudo o que eu tinha aprendido foi removido.")
 
     # ---------------- feed
     def feed(self, kind: str = "", limit: int = 60, before: float | None = None) -> list[dict]:
@@ -757,9 +735,6 @@ class Api:
     def resolve(self, eid: int) -> None:
         self._app.assistant.events.resolve(int(eid))
 
-    def reviewed_memory(self) -> None:
-        """Abriu a Memoria: a pendencia de revisao some."""
-        self._app.assistant.events.resolve_kind("aprendizado", "revisao")
 
     def clear_feed(self) -> None:
         self._app.assistant.events.clear()
@@ -848,162 +823,30 @@ class Api:
         self._app.settings_rev += 1
 
     # ---------------- acoes
-    def actions_info(self) -> dict:
-        import acoes
 
-        a = self._app.assistant
-        perm = {**acoes.DEFAULT_PERM, **(a.settings.get("actions_perm") or {})}
-        rems = []
-        for r in a.actions.reminders():
-            import datetime as _dt
 
-            rems.append({"id": r["id"], "text": r["text"], "when": a.actions._when(_dt.datetime.fromtimestamp(r["due"]))})
-        return {
-            "enabled": a.settings.get("actions_enabled", True),
-            "perm": [{"id": k, "label": acoes.CATEGORY_LABEL[k], "tier": perm.get(k, "perguntar")} for k in acoes.CATEGORY_LABEL],
-            "reminders": rems,
-            "notes_dir": str(a.actions.notes_dir()),
-            "project_roots": "\n".join(a.settings.get("project_roots") or []),
-            "project_open": a.settings.get("project_open", "explorer"),
-            "delegate_edits": bool(a.settings.get("delegate_edits", False)),
-            "projects": len(a.actions.projects()),
-        }
 
-    def actions_log(self, n: int = 40) -> list[dict]:
-        """As ultimas acoes executadas (acoes.jsonl), a mais recente primeiro."""
-        path = self._app.assistant.actions.db_path.parent / "acoes.jsonl"
-        try:
-            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()[-int(n):]
-        except OSError:
-            return []
-        out = []
-        for ln in reversed(lines):
-            try:
-                out.append(json.loads(ln))
-            except ValueError:
-                continue
-        return out
 
-    def set_action_perm(self, cat: str, tier: str) -> None:
-        if tier in ("auto", "perguntar", "bloquear"):
-            p = dict(self._app.assistant.settings.get("actions_perm") or {})
-            p[cat] = tier
-            self._app.assistant.update_setting("actions_perm", p)
 
-    def set_notes_dir(self, path: str) -> str:
-        p = Path(path.strip().strip('"')) if path.strip() else None
-        if p and not p.exists():
-            return "Essa pasta não existe."
-        self._app.assistant.update_setting("notes_dir", str(p) if p else "")
-        return "Salvo."
 
-    def set_project_roots(self, text: str) -> int:
-        roots = [r.strip().strip('"') for r in (text or "").splitlines() if r.strip()]
-        roots = [r for r in roots if Path(r).exists()]
-        self._app.assistant.update_setting("project_roots", roots)
-        return len(self._app.assistant.actions.projects())
 
-    def cancel_reminder(self, rid: int) -> None:
-        self._app.assistant.actions.cancel(int(rid))
 
-    def stop_alarm(self) -> None:
-        self._app.assistant.stop_alarm()
 
-    def snooze_alarm(self, minutes: int = 5) -> None:
-        self._app.assistant.snooze_alarm(int(minutes))
 
-    def approve_action(self, eid: int, ok: bool) -> str:
-        a = self._app.assistant
-        if a._awaiting == int(eid):
-            a._awaiting = None
-        if ok and a._paused and a._paused.get("eid") == int(eid):
-            # fazia parte de um pedido maior: continua em segundo plano e fala o resultado no fim
-            threading.Thread(target=lambda: a.say_async(a.resolve_pending(int(eid), True)), daemon=True).start()
-            return "Aprovado. Continuando o pedido."
-        msg = a.resolve_pending(int(eid), bool(ok))
-        if ok:
-            a.say_async(msg)
-        return msg
 
-    def mcp_info(self) -> list[dict]:
-        hub = self._app.assistant.mcp
-        on = set(hub.enabled())
-        return [{"name": n, "origem": s.get("origem", ""), "command": s.get("command", ""), "on": n in on,
-                 "running": bool(hub.servers.get(n) and hub.servers[n].proc and hub.servers[n].proc.poll() is None),
-                 "tools": len(hub.servers[n].tools) if n in hub.servers else None}
-                for n, s in hub.known().items()]
-
-    def set_mcp(self, name: str, on: bool) -> None:
-        a = self._app.assistant
-        m = dict(a.settings.get("mcp_enabled") or {})
-        m[name] = bool(on)
-        a.update_setting("mcp_enabled", m)
-        if not on and name in a.mcp.servers:
-            a.mcp.servers.pop(name).stop()
-
-    def open_notes(self) -> None:
-        import os as _os
-
-        _os.startfile(str(self._app.assistant.actions.notes_dir()))
 
     # ---------------- bom dia
-    def briefing_now(self) -> None:
-        self._app.assistant.briefing("pedido")
 
-    def briefing_sources(self) -> list[dict]:
-        import bomdia
-
-        on = self._app.assistant.settings.get("briefing_sources") or {}
-        return [{"id": k, "nome": v[0], "desc": v[1], "enabled": on.get(k, True) is not False}
-                for k, v in bomdia.SOURCES.items()]
 
     def set_briefing_source(self, sid: str, enabled: bool) -> None:
         s = dict(self._app.assistant.settings.get("briefing_sources") or {})
         s[sid] = bool(enabled)
         self._app.assistant.update_setting("briefing_sources", s)
 
-    def set_ics(self, urls: str) -> int:
-        lst = [u.strip() for u in re.split(r"[\s,;]+", urls or "") if u.strip().startswith(("http", "webcal"))]
-        self._app.assistant.update_setting("ics_urls", lst)
-        return len(lst)
 
-    def set_imap(self, host: str, user: str, password: str = "", port: int = 993) -> dict:
-        """A senha (de app) fica criptografada com a conta do Windows; nunca vai para o log."""
-        import bomdia
 
-        cfg = dict(self._app.assistant.settings.get("imap") or {})
-        cfg.update({"host": (host or "").strip(), "user": (user or "").strip(), "port": int(port or 993)})
-        if password:
-            cfg["secret"] = bomdia.protect(password)
-        if not cfg["host"]:
-            cfg = {}
-        self._app.assistant.update_setting("imap", cfg)
-        return self.test_imap() if cfg else {"ok": True, "msg": "E-mail desligado."}
 
-    def test_imap(self) -> dict:
-        import imaplib
 
-        import bomdia
-
-        cfg = self._app.assistant.settings.get("imap") or {}
-        if not cfg.get("secret"):
-            return {"ok": False, "msg": "Falta a senha de app."}
-        try:
-            box = imaplib.IMAP4_SSL(cfg["host"], int(cfg.get("port") or 993), timeout=20)
-            box.login(cfg["user"], bomdia.unprotect(cfg["secret"]))
-            box.logout()
-            return {"ok": True, "msg": "Conectado. Só leitura: nada é marcado como lido."}
-        except Exception as e:
-            return {"ok": False, "msg": f"Não conectou: {type(e).__name__}. Confira o servidor e a senha de app."}
-
-    def email_info(self) -> dict:
-        cfg = self._app.assistant.settings.get("imap") or {}
-        return {"host": cfg.get("host", ""), "user": cfg.get("user", ""), "has_secret": bool(cfg.get("secret")),
-                "ics": "\n".join(self._app.assistant.settings.get("ics_urls") or [])}
-
-    def latest_briefing(self) -> dict:
-        items = self._app.assistant.events.list(limit=1, kind="briefing")
-        return items[0] if items else {}
 
     def speak_text(self, text: str) -> None:
         a = self._app.assistant
@@ -1029,8 +872,6 @@ class Api:
         vol = float(volume if volume is not None else self._app.assistant.settings.get("sound_volume", 0.55))
         sons.play(pack, event, vol)
 
-    def consolidate_now(self) -> None:
-        self._app.assistant.learner.consolidate_now()
 
     def set_setting(self, key: str, value) -> None:
         if key in jv.DEFAULTS:
@@ -1057,121 +898,40 @@ class Api:
             return {"ok": False, "msg": f"Chave salva, mas o teste falhou ({why})."}
 
     # --- aba Hoje: clima (Open-Meteo, cidade dos Ajustes, cache de 10 min) ---
-    def hoje_info(self) -> dict:
-        import bomdia
 
-        c = getattr(self, "_clima_cache", None)
-        if not c or time.time() - c[0] > 600:
-            w = bomdia.weather(self._app.assistant.settings)
-            c = self._clima_cache = (time.time() if w else time.time() - 540, w)  # falha: tenta de novo em 1 min
-        return {"clima": c[1]}
-
-    def discos_info(self) -> list:  # aba PC
-        import shutil
-
-        discos = []
-        for letra in "CDEFGH":
-            try:
-                u = shutil.disk_usage(f"{letra}:\\")
-                discos.append({"nome": letra + ":", "livre_gb": round(u.free / 2**30), "total_gb": round(u.total / 2**30)})
-            except OSError:
-                pass
-        return discos
 
     # --- aba Buscar: programas do Menu Iniciar e arquivos recentes ---
-    def busca(self, q: str = "") -> list:
-        return painel_busca.buscar(q)
 
-    def busca_conteudo(self, q: str = "") -> list:
-        return painel_busca.buscar_conteudo(q)
 
-    def busca_abrir(self, caminho: str, pasta: bool = False) -> bool:
-        return painel_busca.abrir(caminho, bool(pasta))
 
-    def busca_icone(self, caminho: str) -> str | None:
-        return painel_busca.icone(caminho)
 
     # --- aba Prateleira: arquivos soltos no painel (so o caminho fica guardado) ---
-    def prateleira_lista(self) -> list:
-        return self._app.prateleira.lista()
 
-    def prateleira_add(self, caminhos: list) -> int:
-        return self._app.prateleira.add(caminhos)
 
-    def prateleira_tirar(self, caminho: str) -> None:
-        self._app.prateleira.tirar(caminho)
 
-    def prateleira_limpar(self) -> None:
-        self._app.prateleira.limpar()
 
-    def prateleira_abrir(self, caminho: str, pasta: bool = False) -> bool:
-        return self._app.prateleira.abrir(caminho, bool(pasta))
 
-    def prateleira_copiar(self, caminho: str) -> bool:
-        return self._app.prateleira.copiar(caminho)
 
-    def prateleira_icone(self, caminho: str) -> str | None:
-        return painel_busca.icone(caminho, confiavel=True) if caminho in self._app.prateleira.itens else None
 
     # --- aba Tarefas: lista com prazo em linguagem normal + bloco de notas ---
-    def tarefas_lista(self) -> list:
-        return self._app.tarefas.lista()
 
-    def tarefas_add(self, texto: str) -> dict | None:
-        return self._app.tarefas.add(texto)
 
-    def tarefas_alternar(self, id_: int) -> None:
-        self._app.tarefas.alternar(id_)
 
-    def tarefas_apagar(self, id_: int) -> None:
-        self._app.tarefas.apagar(id_)
 
-    def tarefas_limpar(self) -> None:
-        self._app.tarefas.limpar_feitas()
 
-    def nota_get(self) -> str:
-        return self._app.tarefas.nota()
 
-    def nota_set(self, texto: str) -> None:
-        self._app.tarefas.nota(texto)
 
     # --- aba Copiados: historico da area de transferencia (so texto) ---
-    def clip_lista(self, q: str = "") -> list:
-        return self._app.clip.lista(q)
 
-    def clip_usar(self, id_: int) -> bool:
-        return self._app.clip.usar(id_)
 
-    def clip_fixar(self, id_: int) -> None:
-        self._app.clip.fixar(id_)
 
-    def clip_apagar(self, id_: int) -> None:
-        self._app.clip.apagar(id_)
 
-    def clip_limpar(self) -> None:
-        self._app.clip.limpar()
 
     # --- aba PC: volume, musica, apps abertos e tempo de tela ---
-    def pc_overview(self) -> dict:
-        return {"musica": getattr(self._app.luz, "media", None), "wifi": pc.wifi(), "vol": pc.volume_get(), "apps": pc.apps_abertos(), "stats": pc.pc_stats(), "tela": pc.tempo_de_tela()}
 
-    def pc_volume(self, level: float) -> dict | None:
-        return pc.volume_set(float(level))
 
-    def pc_mute(self, on: bool) -> dict | None:
-        return pc.volume_mute(bool(on))
 
-    def pc_media(self, cmd: str) -> None:
-        vk = {"playpause": 0xB3, "next": 0xB0, "prev": 0xB1}.get(cmd)
-        if vk:
-            u = ctypes.windll.user32
-            u.keybd_event(vk, 0, 0, 0)
-            u.keybd_event(vk, 0, 2, 0)
 
-    def pc_close(self, pid: int, force: bool = False) -> bool:
-        ok = pc.fechar_app(int(pid), bool(force))
-        jv.log.info("painel: fechar app pid=%s forcar=%s -> %s", pid, force, ok)
-        return ok
 
     def anim_stats(self, info: str) -> None:
         jv.log.info("painel anim: %s", info)
@@ -1235,117 +995,27 @@ class Api:
         if text:
             threading.Thread(target=self._app.assistant.ask_text, args=(text, bool(speak)), daemon=True).start()
 
-    def vocab(self) -> list[str]:
-        return list(self._app.assistant.settings.get("vocab") or [])
 
-    def set_vocab(self, words: list[str]) -> None:
-        clean: list[str] = []
-        for w in words or []:
-            w = str(w).strip()
-            if w and w.lower() not in {c.lower() for c in clean}:
-                clean.append(w[:40])
-        self._app.assistant.update_setting("vocab", clean[:200])
 
-    def clear_working_memory(self) -> None:
-        self._app.assistant.brain.clear()
 
     # ---------------- cofre do Obsidian (aba Memoria)
-    def vault_graph(self) -> dict:
-        import cofre
 
-        return cofre.graph(self._app.assistant.settings.get("vault", ""))
 
-    def vault_note(self, rel: str) -> dict:
-        import cofre
 
-        return cofre.note(str(rel), self._app.assistant.settings.get("vault", ""))
 
-    def vault_search(self, query: str) -> list:
-        import cofre
 
-        return cofre.search(str(query)[:80], self._app.assistant.settings.get("vault", ""))
-
-    def vault_open(self, rel: str) -> bool:
-        import cofre
-
-        return cofre.open_in_obsidian(str(rel), self._app.assistant.settings.get("vault", ""))
-
-    def vault_set(self, path: str) -> bool:
-        if Path(str(path)).is_dir():
-            self._app.assistant.update_setting("vault", str(path))
-            return True
-        return False
-
-    def working_memory(self) -> dict:
-        b = self._app.assistant.brain
-        return {"turns": len(b.turns), "task": bool(b.task)}
 
     # ------------------------------------------------ mente (memoria longa, reflexao, curiosidade, evolucao)
-    def mind_info(self) -> dict:
-        a = self._app.assistant
-        m = a.mind
-        pick = lambda kind, n, status=None: [
-            {"id": i["id"], "ts": i["ts"], "text": i["text"], "status": i["status"], "source": i["source"],
-             "meta": i["meta"]} for i in m.items(kind, limit=n, status=status)]
-        return {
-            "enabled": a.settings.get("mind_enabled", True), "initiative": a.settings.get("mind_initiative", True),
-            "busy": m.busy, "last_reflection": float(m.state("ultima_reflexao", "0") or 0),
-            "last_research": float(m.state("ultima_pesquisa", "0") or 0), "counts": m.counts(),
-            "who": m.who_am_i(), "who_versions": len(m.items("eu", limit=100)),
-            "reflections": pick("reflexao", 30), "changes": pick("mudanca", 20),
-            "questions": pick("pergunta", 40, ""), "answered": pick("pergunta", 20, "respondida"),
-            "discoveries": pick("descoberta", 30), "facts": pick("fato", 200), "proposals": pick("proposta", 30),
-        }
 
-    def mind_docs(self) -> dict:
-        m = self._app.assistant.mind
-        return {"constitution": m.constitution(), "foundations": m.foundations()}
 
-    def mind_think_now(self) -> str:
-        a = self._app.assistant
-        if a.mode != "normal":
-            return "Agora não: ele não pensa sozinho em modo " + a.mode + "."
-        a.mind.think_now()
-        return "Ele vai refletir e pesquisar agora (leva uns 30 segundos)."
 
-    def mind_delete(self, iid: int) -> None:
-        item = self._app.assistant.mind.get(int(iid))
-        if item and item["kind"] in ("fato", "pergunta", "descoberta", "reflexao", "conversa", "mudanca"):
-            self._app.assistant.mind.delete(int(iid))
 
-    def mind_add_question(self, text: str) -> None:
-        text = (text or "").strip()
-        if text:
-            self._app.assistant.mind.add("pergunta", text[:300], source="usuario")
 
-    def proposal(self, iid: int, action: str) -> str:
-        ev = self._app.assistant.evolution
-        try:
-            return {"aprovar": ev.approve, "recusar": ev.reject, "aplicar": ev.apply, "desfazer": ev.undo,
-                    "descartar": ev.reject}[action](int(iid))
-        except KeyError:
-            return "Ação desconhecida."
-        except Exception as e:
-            return f"Não deu certo: {e}"
 
-    def proposal_diff(self, iid: int) -> str:
-        return self._app.assistant.evolution.diff(int(iid))
 
     # ------------------------------------------------ mudancas dos agentes (revisar antes de aplicar)
-    def agent_changes(self) -> list[dict]:
-        return self._app.assistant.reviews.list()
 
-    def agent_change(self, cid: int, action: str) -> str:
-        rv = self._app.assistant.reviews
-        try:
-            return {"aplicar": rv.apply, "descartar": rv.discard, "desfazer": rv.undo}[action](int(cid))
-        except KeyError:
-            return "Ação desconhecida."
-        except Exception as e:
-            return f"Não deu certo: {e}"
 
-    def agent_change_diff(self, cid: int) -> str:
-        return self._app.assistant.reviews.diff(int(cid))
 
     def files(self, kind: str) -> list[dict]:
         """Arquivos que o Donnie gerou: reunioes, aulas, agentes, notas."""
@@ -1368,117 +1038,14 @@ class Api:
             return ""
 
     # ------------------------------------------------ conexoes (e-mail e sincronizacao)
-    def _save_accounts(self, accs: list[dict]) -> None:
-        self._app.assistant.update_setting("email_accounts", [a for a in accs if not a.get("legacy")])
 
-    def providers(self) -> list[dict]:
-        import conexoes
 
-        return [{"id": k, **{x: v[x] for x in ("name", "color", "help", "link", "auth", "host", "port")}}
-                for k, v in conexoes.PROVIDERS.items()]
 
-    def email_accounts(self) -> list[dict]:
-        import conexoes
 
-        return [conexoes.public(a) for a in conexoes.accounts(self._app.assistant.settings)]
 
-    def add_email(self, provider: str, user: str, password: str = "", host: str = "", port: int = 0,
-                  client_id: str = "") -> dict:
-        import conexoes
 
-        if not (user or "").strip():
-            return {"ok": False, "msg": "Falta o e-mail."}
-        acc = conexoes.make_account(provider, user, password, host, port, "", client_id)
-        accs = list(self._app.assistant.settings.get("email_accounts") or [])
-        accs.append(acc)
-        if acc["auth"] == "oauth":
-            if not client_id:
-                return {"ok": False, "msg": "Falta o ID do aplicativo (cliente) da Azure."}
-            self._save_accounts(accs)
-            return {"ok": True, "id": acc["id"], "oauth": True, "msg": "Conta criada. Agora faça o login da Microsoft."}
-        if not password:
-            return {"ok": False, "msg": "Falta a senha de app."}
-        res = conexoes.test(acc)
-        if res["ok"]:
-            self._save_accounts(accs)
-        return {**res, "id": acc["id"]}
 
-    def remove_email(self, aid: str) -> None:
-        s = self._app.assistant.settings
-        if aid == "legacy":
-            self._app.assistant.update_setting("imap", {})
-            return
-        self._save_accounts([a for a in (s.get("email_accounts") or []) if a["id"] != aid])
 
-    def test_email(self, aid: str) -> dict:
-        import conexoes
-
-        accs = conexoes.accounts(self._app.assistant.settings)
-        acc = next((a for a in accs if a["id"] == aid), None)
-        if not acc:
-            return {"ok": False, "msg": "Conta não encontrada."}
-        res = conexoes.test(acc)
-        self._save_accounts(accs)
-        return res
-
-    def ms_login_start(self, aid: str) -> dict:
-        """Login da Microsoft por codigo: voce entra em microsoft.com/devicelogin e digita o codigo."""
-        import conexoes
-
-        accs = list(self._app.assistant.settings.get("email_accounts") or [])
-        acc = next((a for a in accs if a["id"] == aid), None)
-        if not acc or not (acc.get("oauth") or {}).get("client_id"):
-            return {"ok": False, "msg": "Conta sem ID do aplicativo."}
-        cid = acc["oauth"]["client_id"]
-        r = conexoes.ms_device_start(cid)
-        if "device_code" not in r:
-            return {"ok": False, "msg": r.get("error_description") or r.get("error") or "A Microsoft recusou o pedido."}
-        flows = self.__dict__.setdefault("_ms_flows", {})
-        flows[aid] = {"state": "esperando", "msg": ""}
-
-        def poll() -> None:
-            end = time.time() + int(r.get("expires_in", 900))
-            while time.time() < end:
-                time.sleep(int(r.get("interval", 5)))
-                tok = conexoes.ms_device_poll(cid, r["device_code"])
-                if "access_token" in tok:
-                    cur = list(self._app.assistant.settings.get("email_accounts") or [])
-                    a = next((x for x in cur if x["id"] == aid), None)
-                    if a:
-                        conexoes.store_ms_tokens(a, tok)
-                        res = conexoes.test(a)
-                        self._save_accounts(cur)
-                        flows[aid] = {"state": "ok" if res["ok"] else "erro", "msg": res["msg"]}
-                    return
-                if tok.get("error") not in ("authorization_pending", "slow_down"):
-                    flows[aid] = {"state": "erro", "msg": tok.get("error_description", tok.get("error", ""))[:200]}
-                    return
-            flows[aid] = {"state": "erro", "msg": "O código expirou. Tente de novo."}
-
-        threading.Thread(target=poll, name="login-microsoft", daemon=True).start()
-        return {"ok": True, "code": r["user_code"], "url": r.get("verification_uri", "https://microsoft.com/devicelogin")}
-
-    def ms_login_status(self, aid: str) -> dict:
-        return self.__dict__.get("_ms_flows", {}).get(aid, {"state": "nenhum", "msg": ""})
-
-    def sync_info(self) -> dict:
-        import shutil as _sh
-
-        import conexoes
-
-        s = self._app.assistant.settings
-        gh_ok = False
-        if _sh.which("gh"):
-            try:
-                import subprocess as _sp
-
-                gh_ok = _sp.run([_sh.which("gh"), "auth", "status"], capture_output=True, timeout=10,
-                                creationflags=0x08000000).returncode == 0
-            except Exception:
-                pass
-        return {"clouds": [{"name": n, "path": str(p)} for n, p in conexoes.cloud_folders()],
-                "github": gh_ok, "ics": "\n".join(s.get("ics_urls") or []),
-                "weather_city": s.get("weather_city", ""), "weather_name": (s.get("weather_geo") or {}).get("name", "")}
 
     def open_url(self, url: str) -> None:
         if str(url).startswith("https://"):
@@ -1487,26 +1054,9 @@ class Api:
             webbrowser.open(url)
 
     # ------------------------------------------------ overlay do bom dia
-    def overlay_data(self) -> dict:
-        return getattr(self._app, "overlay_payload", None) or {}
 
-    def close_overlay(self) -> None:
-        threading.Thread(target=self._app.close_overlay, daemon=True).start()
 
-    def show_last_briefing(self) -> bool:
-        """Abre o overlay com o ultimo resumo (sem montar de novo)."""
-        b = getattr(self._app.assistant, "last_brief", None)
-        if not b:
-            ev = self._app.assistant.events.list(limit=1, kind="briefing")
-            if not ev:
-                return False
-            m = ev[0].get("meta") or {}
-            b = {"spoken": m.get("spoken", ""), "sections": m.get("sections", []), "metrics": m.get("metrics", {})}
-        threading.Thread(target=self._app._brief_overlay, args=({**b, "at_screen": True},), daemon=True).start()
-        return True
 
-    def briefing_app(self) -> None:
-        self._app.assistant.briefing("app")
 
     def set_weather_city(self, city: str) -> dict:
         import bomdia
