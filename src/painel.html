@@ -453,17 +453,19 @@ body.opening .shell, body.opening nav { animation: fadeIn .22s .1s ease-out back
 :root { --r: 30px; --pearl: #EDEDE8; }
 .stage { width: 560px; height: var(--ch, 250px); margin-left: -280px; } body.dock-top .stage { top: 0; }
 /* Ajustes em blocos que abrem um de cada vez (antes era uma pagina de 1400 px) */
-#p-ajustes .cols { column-count: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: dense; gap: 6px 8px; align-items: start; }
+#p-ajustes .cols { column-count: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-items: start; }
 #p-ajustes .grp > .sec { margin: 0; padding: 0 12px 0 10px; height: 40px; border-radius: 14px; background: #ffffff0d; cursor: pointer; justify-content: flex-start; color: var(--text, #f2f2f2); font-size: 13px; font-weight: 600; }
 #p-ajustes .grp > .sec .ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 9px; background: #ffffff10; color: var(--soft); transition: background .2s, color .2s; }
 #p-ajustes .grp > .sec .ic svg { width: 15px; height: 15px; }
 #p-ajustes .grp.open > .sec { background: #ffffff1a; } #p-ajustes .grp.open > .sec .ic { background: var(--pearl); color: #111; }
+/* toque num grupo = abre so ele (os outros somem e voltam no mesmo lugar); a seta vira "voltar" */
+#p-ajustes .cols.sub > .grp:not(.open) { display: none; }
+#p-ajustes .grp.open > .sec::after { order: -1; margin: 0 4px 0 0; transform: rotate(135deg); opacity: .9; }
 #p-ajustes .grp > .sec { white-space: nowrap; overflow: hidden; gap: 8px; } #p-ajustes .grp > .sec .link { margin-left: auto; } #p-ajustes .grp:not(.open) > .sec .link { display: none; }
 #p-ajustes .grp > .sec:hover, #p-ajustes .grp > .sec:focus-visible { background: #ffffff1a; outline: none; }
 #p-ajustes .grp > .sec::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); margin: -3px 0 0 auto; transition: transform .2s; flex: none; opacity: .6; }
-#p-ajustes .grp.open > .sec::after { transform: rotate(-135deg); margin-top: 3px; }
 #p-ajustes .grp.open { grid-column: 1 / -1; }
-#p-ajustes .gb { display: none; padding-top: 6px; } #p-ajustes .grp.open .gb { display: block; column-count: 2; column-gap: 12px; }
+#p-ajustes .gb { display: none; padding-top: 6px; } #p-ajustes .grp.open .gb { display: block; column-count: 1; }
 #p-ajustes .gb > * { break-inside: avoid; }
 .head { padding: 12px 14px 6px 16px; gap: 10px; }
 .orb { width: 32px; height: 32px; }
@@ -1202,6 +1204,7 @@ const ICONES_AJ = [
     const alterna = e => { if (e.target.closest(".link")) return; const abre = !grp.classList.contains("open");
       cols.querySelectorAll(".grp.open").forEach(g => { g.classList.remove("open"); g.firstElementChild.setAttribute("aria-expanded", "false"); });
       if (abre) { grp.classList.add("open"); sec.setAttribute("aria-expanded", "true"); }
+      cols.classList.toggle("sub", abre); const pg = $("p-ajustes"); pg.scrollTop = 0; cols.scrollTop = 0;
       fitAltura(true); setTimeout(() => fitAltura(false), 120); };
     sec.onclick = alterna; sec.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alterna(e); } };
   }
