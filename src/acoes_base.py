@@ -212,6 +212,8 @@ TOOLS = [
             "required": ["destino"]}}},
 ]
 
+# ferramentas que trazem texto de fora (alguem pode ter escrito uma ordem la): depois delas, acao de risco pede "sim"
+OUTSIDE_READS = {"ler_whatsapp", "ler_email", "ler_tela", "buscar_web"}
 CATEGORY = {"criar_lembrete": "lembrete", "criar_alarme": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
             "pomodoro": "lembrete", "copiar_texto": "nota", "habito": "lembrete", "gerar_senha": "nota", "criar_tarefa": "nota", "gerir_tarefa": "nota", "anotar": "nota", "lista": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
@@ -327,4 +329,4 @@ def toast(title: str, text: str) -> None:
 
 
 
-__all__ = ["AGENT_NAME", "APP_ALIASES", "BROWSERS", "BROWSER_NAME", "CATEGORY", "CATEGORY_LABEL", "CHANNEL_SITES", "DEFAULT_PERM", "FILE_REQ_RE", "HOME", "NOT_CHANNELS", "PROTECTED", "Path", "SITES", "TOOLS", "VK", "_best", "_norm", "_skeleton", "_task", "contextmanager", "difflib", "dt", "json", "log", "logging", "os", "re", "shutil", "sounds_like", "sqlite3", "subprocess", "threading", "time", "toast", "unicodedata", "urllib", "webbrowser"]
+__all__ = ["AGENT_NAME", "APP_ALIASES", "BROWSERS", "BROWSER_NAME", "CATEGORY", "CATEGORY_LABEL", "CHANNEL_SITES", "DEFAULT_PERM", "FILE_REQ_RE", "HOME", "NOT_CHANNELS", "OUTSIDE_READS", "PROTECTED", "Path", "SITES", "TOOLS", "VK", "_best", "_norm", "_skeleton", "_task", "contextmanager", "difflib", "dt", "json", "log", "logging", "os", "re", "shutil", "sounds_like", "sqlite3", "subprocess", "threading", "time", "toast", "unicodedata", "urllib", "webbrowser"]

@@ -13,6 +13,8 @@ class AgenteMixin:
                     says: list[str] | None = None, start: int = 1, turn: str = "", think: bool = False) -> str:
         """Pensa -> usa ferramentas -> le os resultados -> repete (ate 6 rodadas) -> responde.
         Se uma acao precisa do seu "sim", a conversa para ali e continua quando voce responder."""
+        if not says:  # fala nova do usuario (nao e a retomada depois de um "sim"): comeca sem nada de fora
+            self.actions.tainted = False
         says = says or []
         turn = turn or f"t{time.time():.3f}"
         t0 = time.monotonic()

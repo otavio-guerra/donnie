@@ -35,6 +35,7 @@ class Actions(LembretesMixin, NotasMixin, AbrirMixin, CanaisMixin, SistemaMixin,
         self.base = base_dir
         self._apps: dict[str, str] | None = None
         self._lock = threading.Lock()
+        self.tainted = False  # nesta conversa o Donnie leu algo de fora (e-mail, WhatsApp, tela, internet)
         with self._db() as c:
             c.execute("""CREATE TABLE IF NOT EXISTS jarvis_reminders (
                 id INTEGER PRIMARY KEY, due REAL NOT NULL, text TEXT NOT NULL, created REAL,
@@ -78,12 +79,24 @@ class Actions(LembretesMixin, NotasMixin, AbrirMixin, CanaisMixin, SistemaMixin,
             tier = "auto"  # voce ja liberou este servidor nesta sessao
         if name == "energia" and (args or {}).get("acao") in ("bloquear", "cancelar") and tier == "perguntar":
             tier = "auto"  # bloquear a tela ou cancelar um desligamento nao perde nada
+        if self.tainted and tier == "auto" and self._risky(name, args, mcp):
+            tier = "perguntar"  # texto de fora nao manda no PC: acao de risco depois de ler algo de fora pede o seu "sim"
+            log.warning("acao %s depois de ler conteudo de fora: pedindo confirmacao", name)
         if tier == "perguntar" and name not in ("listar_lembretes",):
             desc = self.describe(name, args)
             eid = self.a.events.add("acao", f"Posso {desc}?", "Responda “sim” ou aprove aqui.", pending=True,
                                     source="aprovacao", meta={"action": name, "args": args})
             return {"say": f"Posso {desc}?", "confirm": eid}
         return {"say": self.execute(name, args, source)}
+
+    @staticmethod
+    def _risky(name: str, args: dict, mcp) -> bool:
+        a = args or {}
+        if mcp or name in ("executar_comando", "fechar_app", "delegar"):
+            return True
+        if name == "energia":
+            return a.get("acao") not in ("bloquear", "cancelar")
+        return name == "abrir" and bool(a.get("url") or a.get("navegador"))
 
     def mcp_target(self, name: str) -> tuple[str, str] | None:
         hub = getattr(self.a, "mcp", None)
@@ -150,6 +163,27 @@ class Actions(LembretesMixin, NotasMixin, AbrirMixin, CanaisMixin, SistemaMixin,
         return self.execute(meta["action"], meta.get("args") or {}, "aprovado")
 
     def execute(self, name: str, args: dict, source: str = "voz") -> str:
+        if name in OUTSIDE_READS:
+            self.tainted = True
+        out = self._execute(name, args, source)
+        self._audit(name, args, source, out)
+        return out
+
+    def _audit(self, name: str, args: dict, source: str, out: str) -> None:
+        """Uma linha por acao em acoes.jsonl, ao lado do banco (so no seu PC): quando, o que, de onde veio e o que devolveu."""
+        try:
+            path = self.db_path.parent / "acoes.jsonl"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.exists() and path.stat().st_size > 1_000_000:  # guarda so a ultima parte
+                path.replace(path.with_suffix(".antigo.jsonl"))
+            row = {"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "acao": name, "args": json.dumps(args or {}, ensure_ascii=False)[:300],
+                   "origem": source, "fora": self.tainted, "resultado": str(out)[:160]}
+            with path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        except Exception:
+            log.exception("registro da acao")
+
+    def _execute(self, name: str, args: dict, source: str = "voz") -> str:
         mcp = self.mcp_target(name)
         if mcp:
             try:
