@@ -131,6 +131,8 @@ class Actions(LembretesMixin, NotasMixin, AbrirMixin, CanaisMixin, SistemaMixin,
             return f"{'abrir' if args.get('abrir') else 'procurar'} o arquivo {args.get('busca') or args.get('tipo') or ''}".strip()
         if name == "pesquisar":
             return f"pesquisar {args.get('consulta', '')}"
+        if name == "consultar_notas":
+            return f"procurar \u201c{args.get('busca', '')}\u201d nas suas notas"
         if name == "anotar":
             return f"anotar \u201c{args.get('texto', '')}\u201d"
         if name == "lista":

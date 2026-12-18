@@ -150,6 +150,7 @@ def alarm_text(text: str) -> str:
 TOOL_HINTS = [
     ("criar_alarme", ALARM_RX),  # antes da rotina: "todo dia util as 6h me acorda" e alarme que se repete
     ("criar_rotina", ROUTINE_RX),  # antes de todas: "todo dia as 8h me fala o dolar" nao e buscar o dolar agora
+    ("consultar_notas", re.compile(r"\b(minhas notas|meu segundo cerebro|segundo cerebro|obsidian|o que (eu )?(anotei|escrevi) sobre)\b")),
     ("ler_copiado", re.compile(r"\b(copiei|copiado|copiou|ctrl c|area de transferencia)\b")),
     # antes do WhatsApp: "tem notificacao do zap?" e a central de notificacoes do Windows (ler_tela("notificacoes"),
     # sem ferramenta nova: cada ferramenta a mais no prompt muda o comportamento do modelo de 4B no resto)

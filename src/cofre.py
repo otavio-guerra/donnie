@@ -121,6 +121,49 @@ def note(rel: str, configured: str = "") -> dict:
     return {"ok": True, "title": p.stem, "text": text[:1400] + ("…" if len(text) > 1400 else "")}
 
 
+def titles(vault: Path) -> list[str]:
+    """Titulos das notas oficiais (sem Inbox nem templates), os mais longos primeiro: servem de alvo para [[links]]."""
+    names = {f.stem for f in _files(vault) if len(f.stem) >= 4 and not re.match(r"\d{4}-\d{2}-\d{2}$", f.stem)}
+    return sorted(names, key=len, reverse=True)
+
+
+def link_notes(text: str, vault: Path, limit: int = 5) -> tuple[str, list[str]]:
+    """Troca a primeira mencao de cada nota existente por [[Nota]] (ignora o que ja e link). Devolve (texto, ligadas)."""
+    done: list[str] = []
+    for name in titles(vault):
+        if len(done) >= limit:
+            break
+        rx = re.compile(r"(?<![\[\w])" + re.escape(name) + r"(?![\w\]])", re.I)
+        m = rx.search(text)
+        if m and not any(name.lower() in d.lower() or d.lower() in name.lower() for d in done):
+            text = text[:m.start()] + f"[[{name}]]" + text[m.end():] if m.group(0) == name else (
+                text[:m.start()] + f"[[{name}|{m.group(0)}]]" + text[m.end():])
+            done.append(name)
+    return text, done
+
+
+def inbox_voice_note(text: str, configured: str = "") -> list[str] | None:
+    """Anota na Inbox IA do cofre (uma nota por dia), ligada as notas que o texto menciona. Nunca toca nas notas oficiais.
+    Devolve as notas ligadas, ou None se nao ha cofre."""
+    import time
+
+    vault = find_vault(configured)
+    if not vault:
+        return None
+    linked, done = link_notes(text, vault)
+    pend = vault / "00 - Inbox IA" / "Pendentes"
+    pend.mkdir(parents=True, exist_ok=True)
+    day = time.strftime("%Y-%m-%d")
+    f = pend / f"{day} Donnie - notas por voz.md"
+    head = ""
+    if not f.exists():
+        head = (f"---\ntype: proposta\nstatus: pendente\ndata: {day}\norigem: Donnie, nota por voz\ntags: [inbox, proposta]\n---\n"
+                f"# Notas por voz do Donnie ({day})\n\nO que o Otavio pediu para anotar. Mova o que valer para a nota certa.\n\n")
+    with f.open("a", encoding="utf-8") as fh:
+        fh.write(head + f"- {time.strftime('%H:%M')} {' '.join(linked.split())}\n")
+    return done
+
+
 def open_in_obsidian(rel: str, configured: str = "") -> bool:
     vault = find_vault(configured)
     p = vault and _resolve(vault, rel)

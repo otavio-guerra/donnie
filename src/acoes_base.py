@@ -83,6 +83,12 @@ TOOLS = [
                                                         "tipo": {"type": "string", "enum": ["nota", "tarefa"]}},
                        "required": ["texto", "tipo"]}}},
     {"type": "function", "function": {
+        "name": "consultar_notas", "description": ("Procura nas notas do Segundo Cerebro (Obsidian) do usuario e le o que"
+                                                    " ele anotou sobre um assunto. Use para 'o que eu anotei sobre X',"
+                                                    " 'nas minhas notas', 'no meu segundo cerebro'."),
+        "parameters": {"type": "object", "properties": {"busca": {"type": "string", "description": "o assunto, em poucas palavras"}},
+                       "required": ["busca"]}}},
+    {"type": "function", "function": {
         "name": "lista", "description": ("Lista de compras, de tarefas ou outra lista do usuario: colocar itens, dizer o"
                                          " que tem, tirar o que ele ja comprou/fez ou limpar. Use para 'poe X na lista',"
                                          " 'o que tem na lista?', 'tira X da lista', 'ja comprei X', 'limpa a lista'."),
@@ -217,7 +223,7 @@ OUTSIDE_READS = {"ler_whatsapp", "ler_email", "ler_tela", "buscar_web"}
 CATEGORY = {"criar_lembrete": "lembrete", "criar_alarme": "lembrete", "criar_rotina": "lembrete", "listar_lembretes": "lembrete", "cancelar_lembrete": "lembrete",
             "pomodoro": "lembrete", "copiar_texto": "nota", "habito": "lembrete", "gerar_senha": "nota", "criar_tarefa": "nota", "gerir_tarefa": "nota", "anotar": "nota", "lista": "nota", "abrir": "abrir", "pesquisar": "pesquisar", "delegar": "delegar",
             "fechar_app": "fechar", "executar_comando": "comando", "midia": "midia", "janela": "janela",
-            "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_email": "ler", "ler_tela": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
+            "ler_copiado": "ler", "tempo": "ler", "buscar_web": "ler", "ler_whatsapp": "ler", "ler_email": "ler", "ler_tela": "ler", "consultar_notas": "ler", "agenda": "ler", "arquivos": "abrir", "energia": "energia", "whatsapp": "abrir"}
 CATEGORY_LABEL = {"lembrete": "Lembretes e timers", "nota": "Notas, tarefas e listas", "abrir": "Abrir apps, sites, projetos e arquivos",
                   "fechar": "Fechar programas", "midia": "Música, vídeo e volume", "janela": "Mexer nas janelas",
                   "ler": "Ler (copiado, tempo, agenda, internet, WhatsApp, e-mail, notificações e janelas)", "pesquisar": "Pesquisar na internet",
