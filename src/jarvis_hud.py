@@ -21,6 +21,7 @@ import io
 import os
 import sys
 import threading
+import winreg
 import time
 from pathlib import Path
 
@@ -248,6 +249,27 @@ class App:
         sc = self._scale  # reserva: valores do CSS
         return int(40 * sc), int((0 if top else 66) * sc), int(560 * sc), int(250 * sc)
 
+    def _recorta_janela(self) -> None:
+        """Com os efeitos de transparencia do Windows desligados a sobra da janela fica cinza:
+        recorta a janela no formato do cartao. Com eles ligados, sem recorte (a sombra aparece)."""
+        u, gdi = ctypes.windll.user32, ctypes.windll.gdi32
+        h = self._hwnd_of_panel()
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+                transparente = winreg.QueryValueEx(k, "EnableTransparency")[0] != 0
+        except OSError:
+            transparente = True
+        rgn = None
+        if not transparente:
+            wl, wt, _r, _b = self._rect()
+            l, t, r, b = self._card_rect
+            d = int(60 * self._scale)  # 2x o raio do cartao (--r: 30px)
+            gdi.CreateRoundRectRgn.restype = ctypes.c_void_p
+            rgn = gdi.CreateRoundRectRgn(l - wl, t - wt, r - wl + 1, b - wt + 1, d, d)
+        u.SetWindowRgn.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+        u.SetWindowRgn(h, rgn, 1)  # o Windows passa a ser dono da regiao
+
     def set_card_altura(self, h: float) -> None:
         """A aba pediu um cartao mais alto ou mais baixo (o CSS ja mudou): so atualiza onde ele esta, para o clique fora e o fechar."""
         if not hasattr(self, "_card_rect"):  # ainda nao abriu: _place_panel calcula na primeira abertura
@@ -255,6 +277,7 @@ class App:
         l, t, r, b = self._card_rect
         ch = int(round(h * self._scale))
         self._card_rect = (l, t, r, t + ch) if self.luz.top else (l, b - ch, r, b)
+        self._recorta_janela()
 
     def _place_panel(self) -> None:
         """Cartao colado na ilha. No topo ele encosta na borda da tela e a ilha fica por cima da beirada
@@ -275,6 +298,7 @@ class App:
         x, y = card_x - card_dx, card_y - card_dy
         ctypes.windll.user32.SetWindowPos(self._hwnd_of_panel(), 0, int(x), int(y), 0, 0,
                                           0x0001 | 0x0004 | 0x0010)
+        self._recorta_janela()
 
     def _hide_taskbar_button(self) -> None:
         """Janela de ferramenta: sem botao na barra de tarefas nem no Alt+Tab."""
